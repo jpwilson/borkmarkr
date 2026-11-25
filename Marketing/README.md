@@ -11,9 +11,17 @@ this repo, in `../borkmarkr-marketing`.
 - `screenshots-6.5/` — the same panels at 1284 × 2778, named `…-6.5in.png`.
   Slot: iPhone with Face ID (large display), optional.
 - `captures/` — raw simulator captures the panels are made from. Not committed.
-- `brand/` — share cards, hero art and their sources; see `brand/README.md`.
-- `launch/` — launch-month copy: handles, hooks, video scripts, posts, press,
-  the App Store featuring nomination, the calendar.
+- `brand/` — share cards, hero art and their sources for the website and
+  socials; see `brand/README.md`. The app's own icons and illustration style
+  are in `Branding/` at the repo root (see `Branding/README.md`).
+- `app-store-nomination.md` — the App Store featuring nomination ("App Launch").
+- Launch-month copy (handles, hooks, video scripts, posts, press, the calendar)
+  moved to the outreach folder: `../borkmarkr-marketing/copy/launch/`.
+- The outreach folder's `demo/DemoTour.swift` is a UI-test tour that records the
+  demo clips; it is kept outside this repo on purpose (see its `demo/README.md`).
+- Old notes and hand-offs (the marketing brief and reply, the v2 design
+  hand-off, the old brk_dark/brk_light images) are in `archive/` at the repo
+  root, kept for history.
 
 All three screenshot sets come from `Scripts/make_screenshots.py`
 (`bash Scripts/refresh_screenshots.sh` retakes the captures and rebuilds

@@ -1,6 +1,6 @@
 # Engineering decisions
 
-Where this implementation deliberately departs from `design_handoff_borkmarkr/README.md`.
+Where this implementation deliberately departs from `archive/design_handoff_borkmarkr/README.md`.
 
 The handoff is authoritative on look, feel and flow. It was produced from a
 prototype with 26 fixed sample items, so it doesn't model what happens at three
