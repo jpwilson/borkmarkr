@@ -34,3 +34,6 @@ node_modules/
 
 # Python (the page generators import a sibling module, so they leave this behind)
 __pycache__/
+
+# Hand-outs made for the owner (App Store cheat sheet, server steps); generated, not committed.
+release/
