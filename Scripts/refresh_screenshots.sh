@@ -2,7 +2,7 @@
 # Retake the screenshots and rebuild everything made from them:
 #
 #   1. the simulator captures, `-neutral` twins included   (capture_screenshots.sh)
-#   2. the App Store panels, 6.9" and 6.5", neutral covers  (make_screenshots.py)
+#   2. the App Store panels, 6.9", 6.3" and 6.5", neutral covers (make_screenshots.py)
 #   3. the website's screenshots and live covers           (make_web_screenshots.py)
 #   4. docs/llms-full.txt, which quotes the press images' sizes
 #

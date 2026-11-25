@@ -491,11 +491,26 @@ archive, open the dashboard and confirm the project says ACTIVE (it does as of
 
 ## Screenshots
 
-Required size: 6.9" iPhone — **1320 × 2868**. The finished files are in
-`Marketing/screenshots/`, ready to upload as-is: no resizing. 1.4 is a set of
-five, in this order — `01-library.png`, `02-dial.png`, `03-scoped.png`,
-`04-import.png`, `05-topic.png`: the Library, the dial with a topic chosen, a
-scoped search showing results, Import, and a topic page opened on its art. That
+App Store Connect has one slot per iPhone display class (Previews and
+Screenshots → **View All Sizes in Media Manager**). Each takes its own folder,
+ready to upload as-is: no resizing.
+
+| App Store Connect slot | Set | Pixels | Folder | Needed? |
+|---|---|---|---|---|
+| iPhone with Dynamic Island (large display) | 6.9" | 1320 × 2868 | `Marketing/screenshots/` | yes |
+| iPhone with Dynamic Island (medium display) | 6.1"/6.3" | 1206 × 2622 | `Marketing/screenshots-6.3/` | **yes, required** |
+| iPhone with Face ID (large display) | 6.5" | 1284 × 2778 | `Marketing/screenshots-6.5/` | optional |
+
+**File names say the size**, so a set can't land in the wrong slot unnoticed:
+the 6.9" files are plain (`01-library.png` — the website and docs refer to
+them), the others carry it (`01-library-6.3in.png`, `01-library-6.5in.png`).
+The 6.3" and 6.5" sets are the 6.9" panels scaled to cover the smaller canvas
+and trimmed evenly by a few pixels; `make_screenshots.py` writes all three.
+
+1.4 is a set of five, in this order — `01-library.png`, `02-dial.png`,
+`03-scoped.png`, `04-import.png`, `05-topic.png` (with the size suffix in the
+other two folders): the Library, the dial with a topic chosen, a scoped search
+showing results, Import, and a topic page opened on its art. That
 is the order and the captions the ASO proposal at the end of this file suggests;
 its fifth frame (the web library) isn't a simulator capture, so the topic page
 stands in. The panels are 1.4's clay grounds with ink type in the app's own
@@ -506,10 +521,6 @@ frame on a coloured panel with a headline — which is what nearly every top
 listing does and is allowed, because the UI shown is genuine. Apple's rule is
 that the screenshots show the app as it actually is; it is not that they must
 be raw captures.
-
-A 6.5" set (1284 × 2778) is in `Marketing/screenshots-6.5/` for the other iPhone
-slot; App Store Connect shows whichever slot it feels like first — "View All
-Sizes in Media Manager" reveals both.
 
 **To regenerate after a UI change**, run `bash Scripts/refresh_screenshots.sh`.
 It builds for the iPhone 17 Pro Max simulator, seeds demo data, sets 9:41 and
@@ -637,3 +648,51 @@ App Store Connect → App Analytics → Acquisition → Campaigns (it adds your
 `ct=reddit`, `ct=tiktok-ad`). The /get smart link currently sends iPhones to
 the plain store URL; whether /get should forward `utm_campaign` as `ct` is a
 decision for the owner, because it touches /get's redirect.
+
+---
+
+## After 1.4: what App Store Connect now asks for and offers (researched 25 Nov 2026)
+
+Read from Apple's own pages on 25 Nov 2026 (links below). 1.4 (23) was
+submitted that day with the 6.9" and 6.3" sets; nothing here blocked it.
+
+### Deadlines
+
+| By | What | For bookmarker |
+| --- | --- | --- |
+| 12 Jan 2027 (the banner says 15 Jan; Apple's news post says the 12th) | Age rating: two new declarations, **Shared Location** and **Dating and Relationships** | Both **No**. App Information → Age Rating → Edit. Five minutes. |
+| 31 Jan 2027 | China mainland: every app available there must complete the **App Compliance** declarations (AI-generation services, and features needing a Security Assessment). A "Yes" needs a CAC-filed model's filing number and a passed assessment with a company seal. | Those filings are out of reach for an app that calls a US model from its own server. Either remove China mainland in Pricing and Availability, or answer "No", which is honest only if the AI features are switched off there. If nothing is done the app stays up everywhere else and becomes unavailable in China mainland. Whether topic suggestion counts as an "AI-generation service" is not addressed by Apple. |
+| April 2027 | **iPhone Duo** screenshots become required for apps built with the iOS 27.1 SDK or later (this Mac builds with Xcode 27.2). Outer display 1398 × 2034, inner 2007 × 2853; whether both are needed was not found. | The panels are near-square there, so they need their own layout: run the app in the Duo simulator in both poses, then add a Duo capture and panel to `make_screenshots.py`. Uploading them earns a "made for iPhone Duo" badge. |
+
+### Optional, worth doing
+
+- **Product-page header** (a "creative asset" at the top of the page, for
+  people on iOS 27 or later). Image: 21:9, 3840 × 1646 PNG, no alpha, key art
+  inside the 1646 × 661 safe area at x 1097, y 493. Video: same frame, 5 to
+  30 s, loops, muted by default. No prices, URLs, copyright symbols or other
+  platforms' logos (guideline 2.3.14). It can be submitted by itself through
+  **Asset Library** and published to a live version with no new build. Nothing
+  we have fits (everything is 9:16): a static header from the clay art is two
+  to four hours.
+- **App previews.** 15 to 30 s, 886 × 1920, H.264, at most 30 fps, up to three
+  per size. They must be screen captures of the app itself (guideline 2.3.4),
+  so the two ad videos can't be used (animated graphics, 1080 × 1920). The
+  outreach folder's `demo/DemoTour.swift` flow can be re-recorded on 1.4 with
+  `-neutralCovers`: about a day. Previews ship with a version or a custom
+  product page.
+- **Search-result asset.** A 3:2 image or video (1920 × 1280 to 3840 × 2560)
+  shown in search instead of the first screenshots. Low priority: test it with
+  Product Page Optimization before trusting it.
+- **Custom Product Pages** (up to 70, each can target keywords): wait until
+  there is traffic to send to them.
+
+### Sources
+
+- Screenshot sizes and which slots are required: <https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications>
+- Creative assets (header, search): <https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications>, <https://developer.apple.com/app-store/asset-best-practices/>
+- Asset Library: <https://developer.apple.com/help/app-store-connect/manage-app-information/manage-your-app-store-assets>
+- App previews: <https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications>
+- iPhone Duo: <https://developer.apple.com/iphone-duo/prepare/>, <https://developer.apple.com/news/?id=kkphp5qo>
+- Age rating: <https://developer.apple.com/news/?id=yxkh08us>
+- China mainland compliance: <https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information/>
+
