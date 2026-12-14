@@ -247,6 +247,12 @@ enum ScreenshotDefaults {
     /// photographed. Consumer: RootView (wired).
     static var toast: String? { value(for: "-toast") }
 
+    /// `-filingSections` opens the filing screen's sections alone (rails,
+    /// fields, the dock and Done) over made-up data, so they can be used and
+    /// photographed before the screen is assembled. Consumer: BorkmarkrApp
+    /// (`FilingSectionsHarness`).
+    static var openFilingSections: Bool { contains("-filingSections") }
+
     private static func contains(_ flag: String) -> Bool {
         #if DEBUG
         return CommandLine.arguments.contains(flag)
