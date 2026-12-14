@@ -247,6 +247,21 @@ enum ScreenshotDefaults {
     /// photographed. Consumer: RootView (wired).
     static var toast: String? { value(for: "-toast") }
 
+    // MARK: - 1.5 filing screen
+
+    /// `-wheelLab` opens the spinning wheel alone over a fake 52-topic list
+    /// (`QuickFileWheelLab`), for judging its feel. Consumer: BorkmarkrApp.
+    static var wheelLab: Bool { contains("-wheelLab") }
+
+    /// `-wheelLabSize 262`: the lab wheel's diameter (default 300).
+    static var wheelLabSize: CGFloat? { value(for: "-wheelLabSize").flatMap(Double.init).map { CGFloat($0) } }
+
+    /// `-wheelLabOnce`: the lab wheel in triage's `.once` mode.
+    static var wheelLabOnce: Bool { contains("-wheelLabOnce") }
+
+    /// `-wheelLabUnfiled`: the lab list leads with "Not filed yet".
+    static var wheelLabUnfiled: Bool { contains("-wheelLabUnfiled") }
+
     private static func contains(_ flag: String) -> Bool {
         #if DEBUG
         return CommandLine.arguments.contains(flag)

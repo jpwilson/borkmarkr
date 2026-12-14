@@ -116,18 +116,67 @@ struct QuickFileDialGeometry {
     /// The label's centre. B sets the 96 × 84 label boxes a little further out
     /// at 12 and 6 o'clock (r 124) than at 3 and 9 (r 117), so the tall stack
     /// sits square in the slab whichever way it runs.
-    func labelRadius(seat: Int) -> CGFloat {
-        (121 + 3.5 * CGFloat(cos(Double(seat) * .pi / 2))) * scale
-    }
+    func labelRadius(seat: Int) -> CGFloat { labelRadius(degrees: Double(seat) * 45) }
 
-    func labelPoint(seat: Int) -> CGPoint {
-        point(degrees: Double(seat) * 45, radius: labelRadius(seat: seat))
-    }
+    func labelPoint(seat: Int) -> CGPoint { labelPoint(degrees: Double(seat) * 45) }
 
     /// The lit slab's offset: straight out from the centre.
-    func liftOffset(seat: Int) -> CGSize {
-        let p = point(degrees: Double(seat) * 45, radius: lift)
+    func liftOffset(seat: Int) -> CGSize { liftOffset(degrees: Double(seat) * 45) }
+
+    // MARK: Continuous (the spinning wheel)
+
+    /// `labelRadius(seat:)` for any angle: 124.5 at 12 and 6, 117.5 at 3
+    /// and 9, 121 on the diagonals (`121 + 3.5·cos 2θ` at 360 pt), so a
+    /// label travelling round the ring passes through every seat's point.
+    func labelRadius(degrees: Double) -> CGFloat {
+        (121 + 3.5 * CGFloat(cos(2 * degrees * .pi / 180))) * scale
+    }
+
+    func labelPoint(degrees: Double) -> CGPoint {
+        point(degrees: degrees, radius: labelRadius(degrees: degrees))
+    }
+
+    /// The lit slab's offset at any angle: straight out from the centre.
+    func liftOffset(degrees: Double) -> CGSize {
+        let p = point(degrees: degrees, radius: lift)
         return CGSize(width: p.x - centre.x, height: p.y - centre.y)
+    }
+
+    /// The fixed "All topics" slab's angle (seat 7, 10:30), where the list
+    /// enters and leaves the ring.
+    static let fadeCentre: Double = 315
+    /// Inside this many degrees of `fadeCentre` a slab is wholly gone...
+    static let fadeInner: Double = 8
+    /// ...and from this far out it is wholly there, so every resting seat
+    /// (45° away or more) is fully drawn.
+    static let fadeOuter: Double = 40
+
+    /// How much of a slab at `degrees` shows (0...1): 0 under "All topics",
+    /// 1 at every other seat, a smooth ramp between.
+    static func visibility(degrees: Double) -> Double {
+        var d = (degrees - fadeCentre).truncatingRemainder(dividingBy: 360)
+        if d > 180 { d -= 360 } else if d < -180 { d += 360 }
+        let t = (abs(d) - fadeInner) / (fadeOuter - fadeInner)
+        let x = min(1, max(0, t))
+        return x * x * (3 - 2 * x)
+    }
+
+    /// A slab's scale at `degrees`: 0.9 under "All topics", 1 elsewhere.
+    static func fadeScale(degrees: Double) -> CGFloat {
+        0.9 + 0.1 * CGFloat(visibility(degrees: degrees))
+    }
+
+    /// The seat a point is on once the ring has turned `turned` degrees
+    /// clockwise from rest, so a tap on a moving ring hits the slab under
+    /// the finger. "All topics" does not turn: seat 7 stays where it is.
+    func region(at point: CGPoint, turned: Double) -> QuickFileDialRegion {
+        let fixed = region(at: point)
+        guard case .seat(let seat) = fixed, seat != 7, turned != 0 else { return fixed }
+        let radians = -turned * .pi / 180
+        let dx = Double(point.x - centre.x), dy = Double(point.y - centre.y)
+        let back = region(at: CGPoint(x: centre.x + CGFloat(dx * cos(radians) - dy * sin(radians)),
+                                      y: centre.y + CGFloat(dx * sin(radians) + dy * cos(radians))))
+        return back == .seat(7) ? fixed : back
     }
 
     func distance(_ point: CGPoint) -> CGFloat {
@@ -219,18 +268,27 @@ final class QuickFileDragTracker {
 /// One slab of the ring: an annular sector with parallel-sided gaps to its
 /// neighbours and softly rounded corners, like a keycap of clay.
 struct QuickFileSlab: Shape {
-    var seat: Int
+    /// The slab's middle, degrees clockwise from 12 o'clock (seat × 45 at rest).
+    var degrees: Double
     var inner: CGFloat
     var outer: CGFloat
     var gap: CGFloat
     var corner: CGFloat
 
     init(seat: Int, geometry g: QuickFileDialGeometry) {
-        self.init(seat: seat, inner: g.inner, outer: g.outer, gap: g.gap, corner: g.corner)
+        self.init(degrees: Double(seat) * 45, geometry: g)
+    }
+
+    init(degrees: Double, geometry g: QuickFileDialGeometry) {
+        self.init(degrees: degrees, inner: g.inner, outer: g.outer, gap: g.gap, corner: g.corner)
     }
 
     init(seat: Int, inner: CGFloat, outer: CGFloat, gap: CGFloat, corner: CGFloat) {
-        self.seat = seat
+        self.init(degrees: Double(seat) * 45, inner: inner, outer: outer, gap: gap, corner: corner)
+    }
+
+    init(degrees: Double, inner: CGFloat, outer: CGFloat, gap: CGFloat, corner: CGFloat) {
+        self.degrees = degrees
         self.inner = inner
         self.outer = outer
         self.gap = gap
@@ -240,7 +298,7 @@ struct QuickFileSlab: Shape {
     func path(in rect: CGRect) -> Path {
         let c = CGPoint(x: rect.midX, y: rect.midY)
         // SwiftUI angles: 0 at 3 o'clock, increasing clockwise on screen.
-        let mid = (Double(seat) * 45 - 90) * .pi / 180
+        let mid = (degrees - 90) * .pi / 180
         let half = 22.5 * .pi / 180
         let inset = Double(gap / 2)
         let a0o = mid - half + asin(inset / Double(outer)), a1o = mid + half - asin(inset / Double(outer))
