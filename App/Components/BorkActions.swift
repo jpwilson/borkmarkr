@@ -32,8 +32,8 @@ extension EnvironmentValues {
 
 extension View {
     /// Press and hold a bork for what you would otherwise open it to do:
-    /// open it where it lives, copy or share the link, put it on a side
-    /// quest, or delete it. Every item says exactly what it does.
+    /// open it where it lives, copy or share the link, change it ("Edit…",
+    /// the filing screen), put it on a side quest, or delete it. Every item says exactly what it does.
     ///
     /// Off in select mode, where a press picks the bork instead.
     func borkActions(_ bookmark: Bookmark, enabled: Bool = true) -> some View {
@@ -48,6 +48,7 @@ private struct BorkActionsModifier: ViewModifier {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
     @Environment(\.sideQuests) private var quests
+    @Environment(\.editSave) private var editSave
     @State private var confirmingDelete = false
 
     func body(content: Content) -> some View {
@@ -82,6 +83,14 @@ private struct BorkActionsModifier: ViewModifier {
             }
             ShareLink(item: url, preview: SharePreview(bookmark.displayTitle)) {
                 Label("Share link", systemImage: "square.and.arrow.up")
+            }
+        }
+
+        if let editSave {
+            Button {
+                editSave(bookmark)
+            } label: {
+                Label("Edit…", systemImage: "pencil")
             }
         }
 
