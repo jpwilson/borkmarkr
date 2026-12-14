@@ -240,7 +240,7 @@ struct TagLedger: Equatable, Sendable {
         entries.firstIndex { $0.tag == tag }
     }
 
-    /// Trimmed and lowercased, as `QuickFileTags` keys tags; nil when empty.
+    /// Trimmed and lowercased, as the library keys tags; nil when empty.
     private static func clean(_ raw: String) -> String? {
         let tag = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return tag.isEmpty ? nil : tag

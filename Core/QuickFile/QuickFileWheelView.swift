@@ -465,13 +465,28 @@ private struct QuickFileWheelRing: View {
     }
 
     /// The topic's name: one or two lines, scaled down rather than clipped.
+    /// Under 262 pt a name that needs two lines is set a little smaller
+    /// (12 rather than 13.5), so its second line clears the art of the slab
+    /// below ("Anime & comics" over "Cars & motors" at 232 pt).
+    @ViewBuilder
     private func name(_ text: String, _ g: QuickFileDialGeometry) -> some View {
+        if g.size < 262 {
+            ViewThatFits(in: .horizontal) {
+                nameText(text, size: 13.5 * g.textScale, lines: 1)
+                nameText(text, size: 12 * g.textScale, lines: 2)
+            }
+        } else {
+            nameText(text, size: 13.5 * g.textScale, lines: 2)
+        }
+    }
+
+    private func nameText(_ text: String, size: CGFloat, lines: Int) -> some View {
         Text(text)
-            .font(style.ui(13.5 * g.textScale, .bold))
-            .lineLimit(2)
-            // Shrinks to fit the label box, so two lines on a small wheel
-            // never run into the next slab.
-            .minimumScaleFactor(0.6)
+            .font(style.ui(size, .bold))
+            .lineLimit(lines)
+            // Shrinks to fit the label box rather than clipping.
+            .minimumScaleFactor(lines == 1 ? 1 : 0.6)
+            .fixedSize(horizontal: lines == 1, vertical: false)
     }
 
     /// ✨ for the guess, a small check for a filing of yours.
@@ -670,7 +685,7 @@ private struct QuickFileWheelRing: View {
                 let delta = follow(value.location, g)
                 if !finger.turning {
                     finger.pending += delta
-                    if hypot(value.translation.width, value.translation.height) >= QuickFileDragTracker.tapTravel {
+                    if hypot(value.translation.width, value.translation.height) >= QuickFileDialGeometry.tapTravel {
                         finger.turning = true
                         if held != nil { held = nil }
                         turn(by: finger.pending)

@@ -146,7 +146,7 @@ enum ChipSize: Sendable {
     case filter
     /// Topic and subtopic chips in lists (SYSTEM.md: 36).
     case topic
-    /// The refine panel's pills (B: 44).
+    /// Large pills (B: 44).
     case refine
 
     var height: CGFloat {
@@ -227,7 +227,7 @@ struct FilterChip: View {
 /// white text and a small check.
 ///
 /// Use it wherever a chip names a topic or subtopic (topic page, picker,
-/// refine panel, triage tallies). `palette` is the topic's
+/// filing screen, triage tallies). `palette` is the topic's
 /// (`Taxonomy.category(id:)?.palette ?? NeutralPalette.value`).
 struct TopicChip: View {
     let title: String
@@ -265,7 +265,7 @@ struct TopicChip: View {
 /// A tag pill, "#tag": on = ink fill, white text; off = sand with ink text.
 /// `isAdd` draws B's dashed "+ Tag" instead.
 ///
-/// Use it for tags only — in the refine panel, the detail sheet and search.
+/// Use it for tags only — on the detail sheet and in search.
 struct TagChip: View {
     let tag: String
     let isOn: Bool

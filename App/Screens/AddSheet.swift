@@ -171,7 +171,8 @@ struct AddSheet: View {
         // "All topics" on the wheel. Opened with nothing picked, so closing
         // it changes nothing; a pick spins the wheel to it.
         .sheet(isPresented: $showingPicker, onDismiss: filePick) {
-            TopicPickerSheet(categoryID: $pickedTopic, subcategory: $pickedSub)
+            TopicPickerSheet(categoryID: $pickedTopic, subcategory: $pickedSub,
+                             current: (filing?.topicID, filing?.subtopic))
                 .environment(\.accent, accent)
         }
         .sheet(isPresented: $showingNewJourney, onDismiss: attachNewQuest) {

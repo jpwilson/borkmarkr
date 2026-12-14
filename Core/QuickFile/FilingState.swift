@@ -721,10 +721,20 @@ final class FilingState {
         return FilingOrder.preselectedSubtopic(rail)
     }
 
+    /// The catalog's subtopics of `topic` (built-in and yours), plus any
+    /// added on this screen, plus the save's own subtopic when the catalog
+    /// doesn't list it (a custom one from another device, or an old filing),
+    /// so the save's subtopic always has a chip to show selected.
     private func allSubs(_ topic: String) -> [String] {
         let base = catalog.subs(topic)
-        let added = (addedSubs[topic] ?? []).filter { name in
-            !base.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
+        var extra = addedSubs[topic] ?? []
+        if let pin, pin.topicID == topic, let own = pin.subtopic,
+           !own.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            extra.append(own)
+        }
+        var added: [String] = []
+        for name in extra where !(base + added).contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+            added.append(name)
         }
         return added.isEmpty ? base : TopicPickerQuery.alphabetical(base + added)
     }

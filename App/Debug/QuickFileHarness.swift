@@ -22,9 +22,6 @@ import UIKit
 ///     -quickFileShareKey    ask with the app's share key, as a share sheet
 ///                           does once the token it borrows has run out (the
 ///                           app gets one when it syncs, signed in)
-///     -quickFileChosen      accepted and ignored (the old dial's "already
-///                           chosen" start; the filing screen shows
-///                           everything from the start)
 struct QuickFileHarness: View {
     let url: URL
 

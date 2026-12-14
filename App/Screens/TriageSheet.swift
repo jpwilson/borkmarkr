@@ -461,7 +461,7 @@ struct TriageSheet: View {
     private func subtopicChips(_ card: Bookmark, _ dealt: Dealt) -> some View {
         if let topicID = dealt.wheel.selection.item.topicID, !dealt.wheel.isFolded {
             let centre = candidate(topicID, in: dealt.ranking)
-            let subs = QuickFileDialFooter.chipSubs(for: centre)
+            let subs = Self.chipSubs(for: centre)
             ViewThatFits(in: .horizontal) {
                 chips(subs, centre: centre, card: card, ranking: dealt.ranking)
                 chips(Array(subs.dropLast()), centre: centre, card: card, ranking: dealt.ranking)
@@ -861,6 +861,22 @@ extension TriageSheet {
         if !unfiled(library).isEmpty { return .unfiled }
         let order = QuickFileBridge.taxonomyOrder(customIDs: customIDs)
         return guesses(library, memory: QuickFileBridge.memory(library), order: order).isEmpty ? nil : .guesses
+    }
+
+    /// The chips under the wheel for a candidate: its other subtopics with
+    /// evidence (up to three), topped up from the topic's own list until
+    /// there are three chips counting "Just Fitness". (Moved here from the
+    /// old dial's footer, which went with the filing-screen rebuild.)
+    static func chipSubs(for candidate: FilingCandidate) -> [String] {
+        var subs = Array(candidate.altSubs.filter { $0 != candidate.subcategory }.prefix(3))
+        let room = candidate.subcategory == nil ? 3 : 2
+        if subs.count < room, let topic = Taxonomy.category(id: candidate.categoryID) {
+            for sub in topic.subs where sub != candidate.subcategory && !subs.contains(sub) {
+                subs.append(sub)
+                if subs.count == room { break }
+            }
+        }
+        return subs
     }
 }
 

@@ -364,7 +364,7 @@ struct FilingSnapshot: Codable, Sendable {
     /// Custom subtopic names by topic id.
     var customSubs: [String: [String]]
     /// Your most-used subtopics by topic id (`QuickFileRefine.subUse`), for
-    /// the refine panel. Optional, so a file from an older app still reads.
+    /// the share sheet's Subtopics row. Optional, so a file from an older app still reads.
     var subUse: [String: [String]]? = nil
     /// Recent tags by filing (`QuickFileRefine.recentTagTable`).
     var recentTags: [String: [String]]? = nil

@@ -171,6 +171,24 @@ final class ShareFilingTests: XCTestCase {
         XCTAssertTrue(chip(app, startingWith: name).isSelected, "\(name) not selected")
         keep("06-subtopic-selected")
 
+        // The subtopic search offers no "+ Add … as a subtopic" here (the
+        // extension can't create one); Return with no match does nothing.
+        app.buttons["Search subtopics"].tap()
+        let subSearch = app.textFields["Subtopic search"]
+        XCTAssertTrue(subSearch.waitForExistence(timeout: 5), "No subtopic search")
+        settledAbove(app, subSearch, "Subtopic search")
+        app.typeText("Zzq")
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertFalse(app.buttons["Add subtopic"].exists, "The share sheet offers to add a subtopic")
+        keep("06a-subtopic-search-no-add")
+        app.typeText("\n")
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertTrue(subSearch.exists, "Return with no match closed the search")
+        waitFor(any(app, "Readout"), labelContaining: "Fitness › \(name)")
+        app.buttons["Close search"].tap()
+        waitGone(app.keyboards.firstMatch, "Keyboard after closing the subtopic search")
+        Thread.sleep(forTimeInterval: 0.6)
+
         // "All topics" marks the current topic and subtopic; Back returns.
         at(315).tap()
         let marked = chip(app, startingWith: name)

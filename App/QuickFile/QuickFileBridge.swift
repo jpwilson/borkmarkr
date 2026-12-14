@@ -12,7 +12,7 @@ import UIKit
 ///
 /// - the **snapshot** (`<AppGroup>/quickfile/snapshot-v1.json`): your memory,
 ///   plus your own topics and subtopics so it can draw and offer them, and
-///   for the refine panel your most-used subtopics, recent tags and every
+///   for the share sheet's filing screen your most-used subtopics, recent tags and every
 ///   tag in your library;
 /// - a **240 px thumbnail** of every topic's clay scene
 ///   (`<AppGroup>/quickfile/art/<id>.jpg`), so its dial's hub has the art

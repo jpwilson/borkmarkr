@@ -8,7 +8,7 @@ import SwiftUI
 /// chip lists that should show every item (picker subtopics, onboarding
 /// interests, Revisit's topic chips). For a fixed-height chip area that can
 /// grow without limit, use a two-row `LazyHGrid` in a horizontal `ScrollView`
-/// instead (the refine panel's subtopics).
+/// instead.
 ///
 /// Children are measured at their ideal size, so give each a `.fixedSize()` or
 /// a natural width; a child wider than the row gets a row of its own.

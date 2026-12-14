@@ -20,7 +20,7 @@ struct QuickFileStyle: Sendable {
     var ui: @Sendable (CGFloat, Font.Weight) -> Font
     /// A topic's clay picture, or nil for the colour disc with its initial.
     var art: @MainActor @Sendable (String) -> UIImage?
-    /// Done, the drain on "Not now", and the tag field's ring. Nowhere else.
+    /// Done and the tag field's ring. Nowhere else.
     var accent: Color
     /// The header and text buttons, in the accent's family.
     var accentDeep: Color

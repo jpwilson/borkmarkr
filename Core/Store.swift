@@ -67,7 +67,7 @@ enum Store {
                 existing.categoryID = draft.categoryID; existing.subcategory = draft.subcategory
                 existing.filingSource = draft.filingSource ?? "automatic"
             }
-            // From the share sheet's refine panel, which can't see the bork's
+            // From the share sheet's filing screen, which can't see the bork's
             // own tags: yours stay, less the ones turned off there.
             if draft.tagsEdited == true, let removed = draft.tagsRemoved {
                 existing.tags = Array(Set(existing.tags + draft.tags).subtracting(removed)).sorted()

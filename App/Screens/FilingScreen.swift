@@ -122,6 +122,13 @@ struct FilingScreen<Header: View>: View {
             state.commitText()
         }
         .onChange(of: state.wheel.unwrapped, initial: true) { _, _ in preloadArt() }
+        .task {
+            // `-filingTag <text>` (DEBUG): a tag being typed, for the captures.
+            guard let typed = ScreenshotDefaults.filingTag else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            docked = .tagField
+            tagQuery = typed
+        }
     }
 
     // MARK: The page

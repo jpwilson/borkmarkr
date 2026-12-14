@@ -253,6 +253,45 @@ final class FilingStateTests: XCTestCase {
         XCTAssertEqual(state.subtopic, "Yoga")
     }
 
+    func testEditShowsTheSavesCustomSubtopicSelected() throws {
+        let context = try container()
+        let mine = CustomSubtopic(categoryID: "fitness", name: "Kettlebells")
+        context.insert(mine)
+        let bork = try savedBork(blandURL, blandTitle, in: context)
+        bork.categoryID = "fitness"
+        bork.subcategory = "Kettlebells"
+        bork.filingSource = "user"
+        try context.save()
+
+        let state = FilingHost.editing(bork, bookmarks: [bork], customTopics: [], customSubtopics: [mine],
+                                       context: context)
+        XCTAssertEqual(state.subtopic, "Kettlebells")
+        XCTAssertEqual(state.readout, "Fitness › Kettlebells")
+        XCTAssertTrue(state.subtopicChips.contains { $0.name == "Kettlebells" }, "your subtopic has no chip")
+        XCTAssertEqual(state.allSubtopics.filter { $0 == "Kettlebells" }.count, 1, "listed once")
+        XCTAssertTrue(state.allSubtopics.contains("Yoga"), "the built-ins are still there")
+    }
+
+    func testEditShowsASubtopicItsTopicDoesNotListSelected() {
+        let writer = FakeWriter()
+        // An old filing: Health doesn't list "Afternoon naps".
+        XCTAssertFalse(Taxonomy.category(id: "health")?.subs.contains("Afternoon naps") ?? true)
+        let record = FilingValues(topicID: "health", subtopic: "Afternoon naps", source: "user",
+                                  tags: [], title: blandTitle)
+        let state = editing(record, url: blandURL, writer: writer)
+        XCTAssertEqual(state.subtopic, "Afternoon naps")
+        XCTAssertEqual(state.readout, "Health › Afternoon naps")
+        XCTAssertTrue(state.subtopicChips.contains { $0.name == "Afternoon naps" }, "the save's subtopic has no chip")
+        XCTAssertEqual(state.subtopicCount, (Taxonomy.category(id: "health")?.subs.count ?? 0) + 1)
+        XCTAssertTrue(writer.writes.isEmpty || writer.last?.subtopic == "Afternoon naps", "opening rewrote it")
+
+        // Away and back: the chip is still there; another topic doesn't get it.
+        state.pick(topicID: "fitness")
+        XCTAssertFalse(state.subtopicChips.contains { $0.name == "Afternoon naps" })
+        state.pick(topicID: "health")
+        XCTAssertTrue(state.subtopicChips.contains { $0.name == "Afternoon naps" })
+    }
+
     // MARK: Tags
 
     func testTheTagFieldsThreeOutcomesAreWritten() {

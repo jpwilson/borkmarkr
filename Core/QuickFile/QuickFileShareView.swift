@@ -236,7 +236,10 @@ struct QuickFileShareView: View {
                 query: $subQuery, expanded: $subExpanded,
                 nudgeKey: nudgeKey, nudges: nudges, typing: typing, style: style,
                 onToggle: { state.tapSubtopic($0) },
-                onAdd: { state.addSubtopic($0) },
+                // No "+ Add … as a subtopic" here: the extension can't
+                // create a custom subtopic, so a typed name would reach the
+                // app as one its topic doesn't list.
+                onAdd: nil,
                 onOpen: { docked = .subtopicSearch })
         } else {
             // Not filed: the section is there, and says what it waits for.

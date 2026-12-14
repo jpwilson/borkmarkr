@@ -228,7 +228,9 @@ private struct FieldSurface: ViewModifier {
 /// With `typing` (the docked copy) the label row is the search field "Find
 /// a subtopic": the row filters as you type, and when nothing matches
 /// exactly a trailing chip offers "+ Add “…” as a subtopic of Fitness".
-/// Return picks the first match (or adds), then closes.
+/// Return picks the first match (or adds), then closes. Without `onAdd`
+/// (the share sheet, which can't create a custom subtopic) there is no add
+/// chip, and Return with no match does nothing.
 struct SubtopicSection: View {
     let topicID: String
     let chips: [FilingOrder.SubChip]
@@ -241,8 +243,8 @@ struct SubtopicSection: View {
     var typing: FilingTyping?
     var style: QuickFileStyle = .system
     let onToggle: (String) -> Void
-    /// A new subtopic of this topic, as typed (trimmed).
-    let onAdd: (String) -> Void
+    /// A new subtopic of this topic, as typed (trimmed). Nil: no adding.
+    let onAdd: ((String) -> Void)?
     /// The magnifier: dock the search.
     let onOpen: () -> Void
 
@@ -259,7 +261,7 @@ struct SubtopicSection: View {
 
     /// Nothing is called exactly what was typed.
     private var offersAdd: Bool {
-        typing != nil && !trimmed.isEmpty
+        onAdd != nil && typing != nil && !trimmed.isEmpty
             && !chips.contains { $0.name.caseInsensitiveCompare(trimmed) == .orderedSame }
     }
 
@@ -283,7 +285,7 @@ struct SubtopicSection: View {
                 if offersAdd {
                     addChip
                 } else if chips.isEmpty, typing == nil {
-                    Text("None yet. Search to add one.")
+                    Text(onAdd == nil ? "None yet." : "None yet. Search to add one.")
                         .font(style.ui(chipFont, .medium))
                         .foregroundStyle(QuickFileStyle.inkSecondary)
                         .frame(height: chipHeight)
@@ -312,7 +314,7 @@ struct SubtopicSection: View {
                     Image(systemName: "sparkles")
                         .font(.system(size: chipFont * 0.8, weight: .semibold))
                 }
-                Text(chip.name)
+                Text(Self.shortName(chip.name))
                     .font(style.ui(chipFont, .semibold))
                     .lineLimit(1)
             }
@@ -331,6 +333,13 @@ struct SubtopicSection: View {
         .accessibilityLabel(chip.fromPost ? "\(chip.name), about this post" : chip.name)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityHint(on ? QuickFileCopy.clearSubtopic : QuickFileCopy.fileUnder(topicID, chip.name))
+    }
+
+    /// A chip's words, cut at 32 characters: a very long subtopic (an old
+    /// or custom one) must not fill the row and push every other chip out
+    /// of reach. VoiceOver still reads the whole name.
+    static func shortName(_ name: String, limit: Int = 32) -> String {
+        name.count <= limit ? name : String(name.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 
     private var addChip: some View {
@@ -356,7 +365,7 @@ struct SubtopicSection: View {
     }
 
     private func add() {
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty, let onAdd else { return }
         onAdd(trimmed)
         query = ""
         typing?.close()
@@ -370,8 +379,12 @@ struct SubtopicSection: View {
             if !isSelected(first.name) { onToggle(first.name) }
             query = ""
             typing.close()
-        } else {
+        } else if onAdd != nil {
             add()
+        } else {
+            // Nothing to pick and nothing to add: keep the field and the
+            // keyboard (the field resigns on Return by itself).
+            typing.keep()
         }
     }
 }

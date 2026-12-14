@@ -121,18 +121,6 @@ enum ScreenshotDefaults {
             .filter { !$0.isEmpty }
     }
 
-    /// `-quickFileChosen` starts the share harness already chosen on the top
-    /// candidate, as a tap would leave it, so the refine panel can be
-    /// photographed. The Add sheet accepts it and ignores it: its filing
-    /// screen has no "chosen" state any more.
-    static var quickFileChosen: Bool {
-        #if DEBUG
-        return CommandLine.arguments.contains("-quickFileChosen")
-        #else
-        return false
-        #endif
-    }
-
     /// `-dumpShareCard <path>` writes the rendered share card to a PNG.
     ///
     /// The card is an `ImageRenderer` product, not a screen: nothing exists
@@ -282,6 +270,11 @@ enum ScreenshotDefaults {
     /// `-filingNoGuess`: the Add sheet's filing screen opens with no guess
     /// ("Not filed yet"), and nothing that arrives later makes one.
     static var filingNoGuess: Bool { contains("-filingNoGuess") }
+
+    /// `-filingTag <text>`: the filing screen opens with the tag field
+    /// docked and <text> typed in it, so the capture scripts can photograph
+    /// a tag being typed (no keyboard is driven; the dock raises it).
+    static var filingTag: String? { value(for: "-filingTag") }
 
     /// A made-up late answer from the model, for the filing screen.
     struct LateAI {

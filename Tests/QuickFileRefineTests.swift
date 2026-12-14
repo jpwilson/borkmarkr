@@ -2,8 +2,9 @@ import XCTest
 import SwiftData
 @testable import borkmarkr
 
-/// The old refine panel's tags (`QuickFileTags`, until the cleanup step
-/// removes it), the snapshot fields and `Store.save`'s `tagsRemoved` merge.
+/// The snapshot fields and `Store.save`'s `tagsRemoved` merge. (The old
+/// refine panel's tag test went with `QuickFileTags` in the cleanup step;
+/// tags are pinned against `TagLedger` in TagLedgerTests.)
 /// Done's drain and the share session's writes went with the share sheet's
 /// move to the filing screen: "nothing closes by itself", Done, swipe and
 /// the inbox writes are pinned in QuickFileShareTests.
@@ -18,42 +19,6 @@ final class QuickFileRefineTests: XCTestCase {
     // testSubtopicChipsSelectClearAndComeBackWithTheirTopic,
     // testALateAnswerAfterAChangeOnlyBecomesTheChip and
     // testEditOpensOnTheSavesOwnFilingThenTheGuess.
-
-    // MARK: Tags
-
-    func testTagsToggleAddAndSuggest() {
-        let tags = QuickFileTags(chosen: ["run"], suggested: ["run", "TikTok"])
-        var changes = 0
-        tags.onChange = { changes += 1 }
-        XCTAssertEqual(tags.suggested, ["run"], "site names never suggested")
-
-        XCTAssertTrue(tags.suggest(["cardio", "instagram"]))
-        XCTAssertEqual(tags.chosen, ["run", "cardio"])
-        XCTAssertEqual(changes, 0, "a suggestion is not the person's")
-
-        tags.toggle("run")
-        XCTAssertEqual(tags.chosen, ["cardio"])
-        XCTAssertEqual(tags.removed, ["run"])
-        XCTAssertTrue(tags.edited)
-        XCTAssertEqual(changes, 1)
-
-        // Edited: suggestions are offered, never turned on.
-        XCTAssertFalse(tags.suggest(["tempo"]))
-        XCTAssertEqual(tags.suggested, ["run", "cardio", "tempo"])
-        XCTAssertEqual(tags.chosen, ["cardio"])
-
-        XCTAssertTrue(tags.add("  #Run "))
-        XCTAssertEqual(tags.chosen, ["cardio", "run"])
-        XCTAssertTrue(tags.removed.isEmpty)
-        XCTAssertFalse(tags.add("##"))
-        XCTAssertFalse(tags.add("RUN"))
-
-        tags.draft = "Long  run"
-        tags.commitDraft()
-        XCTAssertEqual(tags.chosen.last, "long run")
-        XCTAssertEqual(tags.draft, "")
-        XCTAssertEqual(changes, 3)
-    }
 
     // MARK: Snapshot and store
 

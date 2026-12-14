@@ -84,18 +84,21 @@ struct DetailSheet: View {
                 .padding(.top, 10)
                 .padding(.bottom, 20)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { footerBar }
-        }
-        .overlay(alignment: .bottom) {
+            // The edit's toast gets its own band above the footer, so the
+            // page (the note card included) ends above it instead of lying
+            // under it while it shows.
             if let toast {
                 ToastView(text: toast, action: toastAction) {
                     withAnimation(.easeOut(duration: 0.2)) { self.toast = nil }
                 }
-                // Above the footer's buttons.
-                .padding(.bottom, Tokens.primaryButtonHeight + 32)
                 .padding(.horizontal, Tokens.gutter)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background(Tokens.paper)
+                .overlay(alignment: .top) { Tokens.hairline.frame(height: 1) }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            footerBar
         }
         .background(Tokens.paper)
         .presentationDetents([.large])
@@ -427,7 +430,8 @@ struct DetailSheet: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background(Tokens.paper)
-        .overlay(alignment: .top) { Tokens.hairline.frame(height: 1) }
+        // With the toast up, its band carries the line above it instead.
+        .overlay(alignment: .top) { if toast == nil { Tokens.hairline.frame(height: 1) } }
     }
 
     /// A 54 pt white circle with a hairline, beside the primary pill.

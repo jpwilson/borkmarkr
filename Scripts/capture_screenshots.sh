@@ -73,7 +73,7 @@ shoot() { # shoot <name> <startingTab> [extra launch args...]
 #   -query "protein"      pre-fills the search field at the top of Browse
 #   -scopes "topics,tags" pre-selects the scope chips under it
 #   -topic fitness        opens Browse straight onto a topic page (hero band)
-#   -add URL -quickFileChosen   the Quick File dial for URL, a topic chosen
+#   -add URL              the Add sheet's filing screen for URL (saves it)
 #   -importSheet          the You tab with the import sheet up
 #   -dumpShareCard PATH   writes the rendered topic share card to a PNG
 #   -neutralCovers        draws every cover as its topic's clay, no thumbnails
@@ -104,10 +104,11 @@ shoot library library -signedIn
 # covers), and a neutral App Store set can be composed from the twins. A twin
 # is shot straight after its original, before anything changes the store.
 shoot library-neutral library -signedIn -neutralCovers
-# The dial after a topic is chosen (1.4's Quick File). Showing it saves the
+# The filing screen (1.5): the wheel, Subtopics, Tags, Title, Note. The file
+# keeps the name "dial" that make_screenshots.py expects. Showing it saves the
 # link, so it comes after the Library shot; the title has no "protein" in
 # it, so the search shot below is unchanged by it.
-shoot dial    library -signedIn -add "https://www.tiktok.com/@kaylawalks/video/7299999" -quickFileChosen
+shoot dial    library -signedIn -add "https://www.tiktok.com/@kaylawalks/video/7299999"
 shoot browse  browse  -signedIn -browseAxis topics
 # The topic page is reachable only by tapping a tile, so `-topic` is the only
 # reproducible way to capture it.

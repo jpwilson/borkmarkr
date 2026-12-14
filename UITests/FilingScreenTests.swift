@@ -307,6 +307,23 @@ final class FilingScreenTests: XCTestCase {
         XCTAssertTrue(chip(app, startingWith: name).isSelected, "\(name) not selected")
         waitFor(any(app, "Status line"), label: "Filed by you")
         keep("07-subtopic-selected")
+
+        // "All topics" opens with that subtopic marked; Cancel returns.
+        dial(app).at(315).tap()
+        XCTAssertTrue(app.staticTexts["Pick a topic"].waitForExistence(timeout: 5), "No “Pick a topic”")
+        Thread.sleep(forTimeInterval: 1.0)
+        // The picker's own chip (the rail's, under the sheet, isn't hittable).
+        let named = app.buttons.matching(NSPredicate(format: "label == %@", name))
+        XCTAssertTrue(named.firstMatch.waitForExistence(timeout: 3), "\(name) not in the open topic")
+        let inPicker = named.allElementsBoundByIndex.filter { $0.isHittable }
+        XCTAssertFalse(inPicker.isEmpty, "\(name) not on screen in All topics")
+        XCTAssertTrue(inPicker.allSatisfy(\.isSelected), "\(name) is not marked in All topics")
+        keep("07b-all-topics-current")
+        app.buttons["Cancel"].tap()
+        waitGone(app.staticTexts["Pick a topic"], "Pick a topic")
+        waitFor(any(app, "Readout"), label: "Fitness › \(name)")
+        Thread.sleep(forTimeInterval: 0.6)
+
         chip(app, startingWith: name).tap()
         waitFor(any(app, "Readout"), label: "Fitness")
         XCTAssertFalse(chip(app, startingWith: name).isSelected, "\(name) still selected")

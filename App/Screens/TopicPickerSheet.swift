@@ -730,4 +730,4 @@ struct FlowChips: View {
     }
 }
 
-// `FlowLayout` lives in Core/Layout/FlowLayout.swift (shared with the refine panel).
+// `FlowLayout` lives in Core/Layout/FlowLayout.swift (shared with the filing screen).
