@@ -329,9 +329,16 @@ final class FilingState {
             mode: .sharing, record: FilingValues(draft: saved), createdHere: false, entries: entries,
             ledger: ledger, pin: nil, guess: QuickFileWheelList.guess(in: ranking), input: input,
             memory: memory, ai: nil, order: order, topics: topics, catalog: catalog,
-            library: snapshot?.allTags ?? [], writer: writer, now: now, textPause: textPause)
+            library: library(snapshot), writer: writer, now: now, textPause: textPause)
         state.flush()
         return state
+    }
+
+    /// The share sheet's tag library: the snapshot's `allTags`, or from a
+    /// snapshot written before it had them, the recent tags it does carry.
+    static func library(_ snapshot: FilingSnapshot?) -> [String] {
+        if let all = snapshot?.allTags { return all }
+        return FilingOrder.tagLibrary(Array((snapshot?.recentTags ?? [:]).values))
     }
 
     /// How long typing in the title or note pauses before it is written.

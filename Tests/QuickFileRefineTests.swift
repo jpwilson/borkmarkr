@@ -2,9 +2,11 @@ import XCTest
 import SwiftData
 @testable import borkmarkr
 
-/// What the share sheet still uses until its own step: the tags the refine
-/// panel toggles, Done's drain, the share session's writes, the snapshot
-/// fields and `Store.save`'s `tagsRemoved` merge.
+/// The old refine panel's tags (`QuickFileTags`, until the cleanup step
+/// removes it), the snapshot fields and `Store.save`'s `tagsRemoved` merge.
+/// Done's drain and the share session's writes went with the share sheet's
+/// move to the filing screen: "nothing closes by itself", Done, swipe and
+/// the inbox writes are pinned in QuickFileShareTests.
 @MainActor
 final class QuickFileRefineTests: XCTestCase {
 
@@ -51,66 +53,6 @@ final class QuickFileRefineTests: XCTestCase {
         XCTAssertEqual(tags.chosen.last, "long run")
         XCTAssertEqual(tags.draft, "")
         XCTAssertEqual(changes, 3)
-    }
-
-    // MARK: Done's drain
-
-    func testTheDrainStartsOnceAndAnyTouchStopsItForGood() {
-        let t0 = Date()
-        var drain = QuickFileDrain()
-        drain.touched()
-        XCTAssertFalse(drain.stoppedForGood, "the touch that chooses doesn't count")
-        drain.chose(at: t0, assistive: false)
-        XCTAssertTrue(drain.isDraining)
-        XCTAssertFalse(drain.isDue(at: t0.addingTimeInterval(5)))
-        XCTAssertTrue(drain.isDue(at: t0.addingTimeInterval(6)))
-        drain.chose(at: t0.addingTimeInterval(3), assistive: false)
-        XCTAssertEqual(drain.startedAt, t0, "a later choice doesn't restart it")
-
-        drain.touched()
-        XCTAssertFalse(drain.isDraining)
-        drain.chose(at: t0.addingTimeInterval(8), assistive: false)
-        XCTAssertFalse(drain.isDraining, "stopped for good")
-
-        var assisted = QuickFileDrain()
-        assisted.chose(at: t0, assistive: true)
-        XCTAssertFalse(assisted.isDraining)
-
-        var yours = QuickFileDrain(alreadyChosen: true)
-        yours.chose(at: t0, assistive: false)
-        XCTAssertFalse(yours.isDraining)
-    }
-
-    // MARK: The share session
-
-    func testShareWritesCarryTheChoiceAndTheTagsTurnedOff() {
-        var writes: [BookmarkDraft] = []
-        let saved = BookmarkDraft.handedOver(url: URL(string: "https://www.instagram.com/reel/DAbc123xyz/")!,
-                                             caption: "she does this every morning")
-        let share = QuickFileShareSession(saved: saved, snapshot: nil) { writes.append($0) }
-        let start = writes.count
-
-        share.model.file(share.model.candidate(topicID: "fitness", subcategory: nil))
-        share.model.toggleSubtopic("Running")
-        XCTAssertEqual(writes.count - start, 2)
-        XCTAssertEqual(writes.last?.subcategory, "Running")
-        XCTAssertEqual(writes.last?.filingSource, "user")
-        XCTAssertNil(writes.last?.tagsEdited)
-
-        share.tags.add("tempo")
-        share.tags.toggle("tempo")
-        XCTAssertEqual(writes.last?.tagsEdited, true)
-        XCTAssertEqual(writes.last?.tagsRemoved, ["tempo"])
-        XCTAssertFalse(writes.last?.tags.contains("tempo") ?? true)
-
-        // A tag still in the field is kept as the sheet closes, then nothing more.
-        share.tags.draft = "morning"
-        let beforeClose = writes.count
-        share.close()
-        XCTAssertEqual(writes.count, beforeClose + 1)
-        XCTAssertEqual(writes.last?.tags.contains("morning"), true)
-        share.model.toggleSubtopic("Yoga")
-        XCTAssertEqual(writes.count, beforeClose + 1)
     }
 
     // MARK: Snapshot and store

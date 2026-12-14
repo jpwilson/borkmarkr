@@ -4,9 +4,9 @@ import XCTest
 /// the keyboard; return (or the field's +) adds and keeps the field; return
 /// on an empty field closes it without closing the sheet. The Add sheet's
 /// filing screen (DEBUG `-add <url>`; the full walk is `FilingScreenTests`)
-/// and the share sheet's harness (`-quickFileShare <url> -quickFileChosen`,
-/// until the share step replaces it). No scrolling by the test: the tag row
-/// has to be reachable as the sheet comes up.
+/// and the share sheet's filing screen in its harness (`-quickFileShare
+/// <url>`; its full walk is `ShareFilingTests`). No scrolling by the test:
+/// the tag row has to be reachable, above Done, as the sheet comes up.
 ///
 /// Each step is kept as an attachment and, when `TAGPROBE_OUT` is set, also
 /// written there as a PNG.
@@ -150,11 +150,16 @@ final class QuickFileTagEntryTests: XCTestCase {
 
     func testShareSheetTagEntry() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-quickFileShare", Self.freshLink(), "-quickFileChosen"]
+        app.launchArguments = ["-quickFileShare", Self.freshLink()]
         app.launch()
-        XCTAssertTrue(app.buttons["New tag"].waitForExistence(timeout: 30), "No + Tag")
+        let add = app.buttons["New tag"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30), "No + Tag")
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done")
         Thread.sleep(forTimeInterval: 0.8)
         keep(app, "s1-rest")
+        XCTAssertTrue(add.isHittable, "+ Tag not hittable")
+        assertAbove(add, done.frame.minY, "+ Tag")
         typeTwoTags(app, prefix: "s")
     }
 }

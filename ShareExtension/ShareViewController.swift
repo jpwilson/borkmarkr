@@ -5,16 +5,17 @@ import UniformTypeIdentifiers
 /// The primary way things get into bookmarker: you're in Instagram, you tap
 /// Share, you pick bookmarker, it's saved.
 ///
-/// **Then it asks where it goes (Quick File).** The save still happens first
-/// and exactly as before — tap 1 is `Store.enqueue`, nothing waits on a
-/// ranking. Once it is written, the watchdog stands down, the run is recorded
-/// as saved, and the card gives way to the dial (`QuickFileShareView`). Tap 2
-/// re-enqueues the same inbox file as the person's own filing and the sheet
-/// stays for subtopics and tags, each re-enqueued as it changes, until Done
-/// (or its drain); there is no Undo. "Not now" keeps the guess. With "Ask where it goes after sharing" turned off in the
-/// app, the one-tap exit below is unchanged. The dial ranks from the
-/// snapshot the app leaves in the App Group: no SwiftData, no OCR, and topic
-/// art only as 240 px thumbnails. Signed in, it also reads the page and asks
+/// **Then it asks where it goes (the filing screen).** The save still happens
+/// first and exactly as before — tap 1 is `Store.enqueue`, nothing waits on
+/// a ranking. Once it is written, the watchdog stands down, the run is
+/// recorded as saved, and the card gives way to the filing screen
+/// (`QuickFileShareView`): the wheel, Subtopics, Tags, Title, Note and one
+/// Done. Every change re-enqueues the same inbox file. Nothing is timed and
+/// nothing closes it by itself: it stays until Done or a swipe; there is no
+/// Undo. With "Ask where it goes after sharing" turned off in the app, the
+/// one-tap exit below is unchanged. The screen ranks from the snapshot the
+/// app leaves in the App Group: no SwiftData, no OCR, and topic art only as
+/// 240 px thumbnails, at most 24 decoded at once. Signed in, it also reads the page and asks
 /// the model while it is up (`QuickFileShareSession.enrich`), with a session
 /// borrowed from the app, or once that has run out, the app's share key
 /// (`SessionKeychain`); the save never waits on either.
@@ -52,10 +53,11 @@ final class ShareViewController: UIViewController {
 
     private let card = StatusCard()
     private var done = false
-    /// Guards only until the save is written. After that Quick File has as
-    /// long as the person needs, under its own drain and cap.
+    /// Guards only until the save is written (a host that never hands over
+    /// the link). After that the filing screen has as long as the person
+    /// needs: nothing closes it but Done or a swipe.
     private var watchdog: Task<Void, Never>?
-    /// The dial's state, kept alive while it is on screen.
+    /// The filing screen's session, kept alive while it is on screen.
     private var quickFile: QuickFileShareSession?
 
     private enum Timing {
@@ -192,9 +194,10 @@ final class ShareViewController: UIViewController {
         askWhereItGoes(saved: draft)
     }
 
-    /// Quick File. The save is already in the inbox, so from here nothing can
-    /// lose it: the watchdog stands down, the run is recorded as saved, and
-    /// the card makes way for the dial for as long as the person needs it.
+    /// The filing screen. The save is already in the inbox, so from here
+    /// nothing can lose it: the watchdog stands down, the run is recorded as
+    /// saved, and the card makes way for the screen for as long as the
+    /// person needs it.
     @MainActor
     private func askWhereItGoes(saved draft: BookmarkDraft) {
         watchdog?.cancel()
@@ -208,7 +211,6 @@ final class ShareViewController: UIViewController {
         session.startEnriching(with: SessionKeychain.shareSheetCaller())
         let dial = UIHostingController(rootView: QuickFileShareView(
             session: session,
-            onNotNow: { [weak self] in self?.close() },
             onDone: { [weak self] _ in self?.close() }
         ))
         dial.view.backgroundColor = .clear
@@ -231,11 +233,10 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    /// The exit once the dial is up: "Not now", Done, either drain, or the
-    /// cap. The outcome was recorded when the save was written; this only
-    /// hands the host its screen back, once, after keeping a tag still being
-    /// typed and stopping the page read and the model so nothing lands after
-    /// it.
+    /// The exit once the filing screen is up: Done (which has already
+    /// written the filing as the person's). The outcome was recorded when the
+    /// save was written; this only hands the host its screen back, once,
+    /// after stopping the page read and the model so nothing lands after it.
     @MainActor
     private func close() {
         guard !done else { return }
@@ -244,7 +245,8 @@ final class ShareViewController: UIViewController {
         extensionContext?.completeRequest(returningItems: nil)
     }
 
-    /// Swiped away: the same stop as `close`, typed tag included.
+    /// Swiped away: what is shown is kept (a tag still being typed too), an
+    /// untouched guess stays the app's, and nothing more is asked.
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         quickFile?.close()
