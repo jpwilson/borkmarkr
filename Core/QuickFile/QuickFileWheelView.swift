@@ -242,6 +242,23 @@ private struct QuickFileWheelRing: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var driver = QuickFileWheelDriver()
     @State private var finger = Finger()
+    @State private var hubOrder = HubOrder()
+
+    /// Each new hub picture is stacked under the ones before it, so the
+    /// outgoing picture fades out on top of the incoming one.
+    @MainActor private final class HubOrder {
+        private var last: String?
+        private var current: Double = 0
+
+        /// Lower each time the picture changes (a topic come back to included).
+        func zIndex(for key: String) -> Double {
+            if key != last {
+                last = key
+                current -= 1
+            }
+            return current
+        }
+    }
     @State private var held: QuickFileDialRegion?
     @State private var bump: CGFloat = 1
     @State private var appeared = false
@@ -412,10 +429,10 @@ private struct QuickFileWheelRing: View {
         return VStack(spacing: 0) {
             switch p.entry.item {
             case .topic(let id):
-                QuickFileArtDisc(topicID: id, size: g.slabArt, style: style)
+                QuickFileArtDisc(topicID: id, size: smallArt(g), style: style)
                     .background(Circle().fill(Color.white).padding(-2 * k))
                     .shadow(color: QuickFileDepth.warm.opacity(0.20), radius: 5 * k, y: 4 * k)
-                Color.clear.frame(height: 6 * k)
+                Color.clear.frame(height: (g.size < 262 ? 4 : 6) * k)
                 name(QuickFileCopy.topicName(id), g)
             case .unfiled:
                 ZStack {
@@ -439,6 +456,12 @@ private struct QuickFileWheelRing: View {
         .zIndex(p.lit ? 1 : 0)
         .allowsHitTesting(false)
         .transition(.opacity)
+    }
+
+    /// Under 262 pt the slab art gives up a little height, so a two-line
+    /// name has room and never meets the next slab's picture.
+    private func smallArt(_ g: QuickFileDialGeometry) -> CGFloat {
+        g.size < 262 ? g.slabArt * 0.84 : g.slabArt
     }
 
     /// The topic's name: one or two lines, scaled down rather than clipped.
@@ -533,14 +556,23 @@ private struct QuickFileWheelRing: View {
         "\(wheel.selection.item.topicID ?? "-")|\(wheel.revision)"
     }
 
+    /// The hub's art cross-dissolves: the new topic is drawn at once, under
+    /// the old one, which fades out on top of it. Never through an empty
+    /// disc, however fast the ring turns.
     private func hub(_ g: QuickFileDialGeometry) -> some View {
         let selection = wheel.selection
+        let key = hubKey
         return ZStack {
             hubDisc(g)
             evidenceRing(g, selection)
-            hubContent(g, selection)
-                .id(hubKey)
-                .transition(.opacity)
+            // Its own layer, so the pictures' order is among themselves and
+            // always above the disc.
+            ZStack {
+                hubContent(g, selection)
+                    .id(key)
+                    .zIndex(hubOrder.zIndex(for: key))
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity))
+            }
         }
         .frame(width: g.hub * 2, height: g.hub * 2)
         .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.14), value: hubKey)
