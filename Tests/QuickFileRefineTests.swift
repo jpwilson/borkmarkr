@@ -2,112 +2,20 @@ import XCTest
 import SwiftData
 @testable import borkmarkr
 
-/// Quick File's "pick, refine, done": the dial in `.refine` mode, the tags
-/// the panel toggles, Done's drain, the share session's writes, the snapshot
+/// What the share sheet still uses until its own step: the tags the refine
+/// panel toggles, Done's drain, the share session's writes, the snapshot
 /// fields and `Store.save`'s `tagsRemoved` merge.
 @MainActor
 final class QuickFileRefineTests: XCTestCase {
 
-    // MARK: The model
-
-    func testAChoiceStaysLiveAndReChooses() {
-        let (model, confirmed) = Self.dial()
-        model.tap(0)
-        XCTAssertEqual(model.filed?.categoryID, "fitness")
-        XCTAssertTrue(model.isChosen)
-        XCTAssertFalse(model.isFolded)
-        XCTAssertTrue(model.showsCheck)
-        XCTAssertEqual(model.confirmations, 1)
-
-        // The same topic again, on its key or the centre: nothing written.
-        model.tap(0)
-        model.confirm()
-        XCTAssertEqual(confirmed.calls.count, 1)
-
-        // Turning away shows another topic without the check; the centre
-        // then chooses it.
-        model.turn(1)
-        XCTAssertEqual(model.shown?.categoryID, "recipes")
-        XCTAssertFalse(model.showsCheck)
-        XCTAssertEqual(model.filed?.categoryID, "fitness")
-        model.confirm()
-        XCTAssertEqual(model.filed?.categoryID, "recipes")
-        XCTAssertTrue(model.showsCheck)
-        XCTAssertEqual(model.confirmations, 2)
-        XCTAssertEqual(confirmed.calls.map(\.categoryID), ["fitness", "recipes"])
-
-        // More… still opens after a choice, and a pick off the ring chooses.
-        model.more()
-        XCTAssertTrue(model.isOnMore)
-        XCTAssertNil(model.shown)
-        model.file(model.candidate(topicID: "money", subcategory: "Budgeting"))
-        XCTAssertEqual(model.filed?.categoryID, "money")
-        XCTAssertTrue(model.showsCheck)
-    }
-
-    func testASubtopicChipSetsAndClears() {
-        let (model, confirmed) = Self.dial()
-        model.toggleSubtopic("Running")
-        XCTAssertTrue(confirmed.calls.isEmpty, "no subtopic before a choice")
-        model.tap(0)
-        model.toggleSubtopic("Running")
-        XCTAssertEqual(model.filed?.subcategory, "Running")
-        XCTAssertEqual(model.refinements, 1)
-        XCTAssertEqual(model.confirmations, 1)
-        model.toggleSubtopic("running")
-        XCTAssertNil(model.filed?.subcategory)
-        XCTAssertEqual(model.refinements, 2)
-        XCTAssertEqual(confirmed.calls.map(\.subcategory), [nil, "Running", nil])
-
-        // A tap on the chosen topic's key keeps the subtopic a chip set.
-        model.toggleSubtopic("Yoga")
-        model.tap(0)
-        XCTAssertEqual(model.filed?.subcategory, "Yoga")
-    }
-
-    func testALateAnswerNeverMovesAChoiceAndOnlyAppendsSubtopics() {
-        let (model, _) = Self.dial()
-        model.tap(0)
-        let before = model.suggestedSubs(for: "fitness")
-        let row = model.subtopicRow(for: "fitness", fresh: ["Mobility", "Running", "Yoga"])
-
-        var later = Self.ranking
-        later.candidates[1].altSubs = ["Pasta"]
-        later.candidates.swapAt(0, 1)
-        later.candidates[1].altSubs = ["Mobility", "Stretching"]
-        model.offer(later)
-        XCTAssertEqual(model.filed?.categoryID, "fitness")
-        XCTAssertEqual(model.highlighted, 0)
-        XCTAssertEqual(model.sparkle, "recipes")
-        XCTAssertNil(model.aiChip)
-        XCTAssertEqual(Array(model.suggestedSubs(for: "fitness").prefix(before.count)), before)
-        XCTAssertTrue(model.suggestedSubs(for: "fitness").contains("Stretching"))
-        XCTAssertEqual(model.subtopicRow(for: "fitness", fresh: ["Stretching", "Yoga", "Running", "Mobility"]),
-                       row + ["Stretching"])
-    }
-
-    func testASaveYouFiledOpensChosenWithoutWriting() {
-        var mine = Self.ranking.candidates[1]
-        mine.subcategory = "Pasta"
-        let model = QuickFileModel(ranking: Self.ranking, input: Self.input, mode: .refine, chosen: mine)
-        let confirmed = Calls()
-        model.onConfirm = { confirmed.calls.append($0) }
-        XCTAssertTrue(model.isChosen)
-        XCTAssertEqual(model.highlighted, 1)
-        XCTAssertEqual(model.shown?.subcategory, "Pasta")
-        XCTAssertEqual(model.confirmations, 0)
-        XCTAssertTrue(confirmed.calls.isEmpty)
-
-        // Triage ignores it and still folds after one filing.
-        let triage = QuickFileModel(ranking: Self.ranking, input: Self.input, chosen: mine)
-        XCTAssertNil(triage.filed)
-        triage.tap(0)
-        XCTAssertTrue(triage.isFolded)
-        triage.turn(1)
-        triage.tap(1)
-        XCTAssertEqual(triage.filed?.categoryID, "fitness")
-        XCTAssertEqual(triage.highlighted, 0)
-    }
+    // The old dial's refine tests (a choice re-chosen, the subtopic chip
+    // toggle, a late answer after a choice, a save you filed opening
+    // chosen) went with the Add sheet's move to the filing screen. The same
+    // rules are pinned against `QuickFileWheel` / `FilingState` in
+    // FilingStateTests: testThePersonSpinningWritesUserAtOnce,
+    // testSubtopicChipsSelectClearAndComeBackWithTheirTopic,
+    // testALateAnswerAfterAChangeOnlyBecomesTheChip and
+    // testEditOpensOnTheSavesOwnFilingThenTheGuess.
 
     // MARK: Tags
 
@@ -243,32 +151,4 @@ final class QuickFileRefineTests: XCTestCase {
         app.tags = ["only"]
         XCTAssertEqual(try Store.save(app, in: context).tags, ["only"])
     }
-
-    // MARK: Fixtures
-
-    private static let input = FilingInput(url: URL(string: "https://example.com/p")!, title: "A post",
-                                           text: nil, description: nil, author: nil, ocrText: nil)
-
-    private static let ranking = FilingRanking(candidates: [
-        candidate("fitness", alt: ["Running", "Mobility"]),
-        candidate("recipes", alt: ["Meal prep"]),
-        candidate("money", alt: []),
-    ], preselect: 0, evidence: .strong)
-
-    private static func candidate(_ id: String, alt: [String]) -> FilingCandidate {
-        FilingCandidate(categoryID: id, subcategory: nil, score: 10, reasons: [.keyword], altSubs: alt,
-                        creator: nil, creatorPicks: 0, matched: nil)
-    }
-
-    private static func dial() -> (QuickFileModel, Calls) {
-        let model = QuickFileModel(ranking: ranking, input: input, mode: .refine)
-        let calls = Calls()
-        model.onConfirm = { calls.calls.append($0) }
-        return (model, calls)
-    }
-}
-
-@MainActor
-private final class Calls {
-    var calls: [FilingCandidate] = []
 }

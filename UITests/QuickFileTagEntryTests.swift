@@ -2,10 +2,11 @@ import XCTest
 
 /// Typing a tag under the wheel: the field, and the tags it adds, stay above
 /// the keyboard; return (or the field's +) adds and keeps the field; return
-/// on an empty field closes it without closing the sheet. The Add sheet
-/// (DEBUG `-add <url> -quickFileChosen`) and the share sheet's harness
-/// (`-quickFileShare <url> -quickFileChosen`). No scrolling by the test: the
-/// tag row has to be reachable as the sheet comes up.
+/// on an empty field closes it without closing the sheet. The Add sheet's
+/// filing screen (DEBUG `-add <url>`; the full walk is `FilingScreenTests`)
+/// and the share sheet's harness (`-quickFileShare <url> -quickFileChosen`,
+/// until the share step replaces it). No scrolling by the test: the tag row
+/// has to be reachable as the sheet comes up.
 ///
 /// Each step is kept as an attachment and, when `TAGPROBE_OUT` is set, also
 /// written there as a PNG.
@@ -84,9 +85,10 @@ final class QuickFileTagEntryTests: XCTestCase {
         settledAbove(app, one, "#zzone")
         keep(app, "\(prefix)4-after-return")
         XCTAssertTrue(field.exists, "Field closed after return")
-        // An empty field reports its placeholder as its value.
+        // An empty field reports its placeholder as its value (the share
+        // harness's "New tag", the filing screen's "Find or add a tag").
         let value = field.value as? String ?? ""
-        XCTAssertTrue(value.isEmpty || value == "New tag", "Field not empty: \(value)")
+        XCTAssertTrue(value.isEmpty || value == "New tag" || value == "Find or add a tag", "Field not empty: \(value)")
         settledAbove(app, field, "Tag field after return")
 
         app.typeText("zztwo")
@@ -103,7 +105,7 @@ final class QuickFileTagEntryTests: XCTestCase {
 
     func testAddSheetTagEntry() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-seed", "-signedIn", "-add", Self.freshLink(), "-quickFileChosen"]
+        app.launchArguments = ["-seed", "-signedIn", "-add", Self.freshLink()]
         app.launch()
 
         // 1. "+ Tag" is in reach above the pinned Done.
@@ -132,7 +134,7 @@ final class QuickFileTagEntryTests: XCTestCase {
         XCTAssertTrue(app.buttons["#zztwo, tag"].exists, "#zztwo gone")
         XCTAssertTrue(done.exists, "The sheet closed")
 
-        // 6. A tag being typed, then Done: the sheet closes.
+        // 6. A tag being typed, then Done: the sheet closes, with the tag.
         add.tap()
         XCTAssertTrue(app.textFields["New tag"].waitForExistence(timeout: 5), "No tag field")
         app.typeText("zzthree")

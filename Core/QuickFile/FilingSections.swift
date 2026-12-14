@@ -167,7 +167,7 @@ extension View {
 // MARK: - Shared bits
 
 /// The sections' small-caps label ("TITLE", "NOTE").
-private struct FilingLabel: View {
+struct FilingLabel: View {
     let text: String
     var style: QuickFileStyle
     @ScaledMetric(relativeTo: .caption) private var size: CGFloat = 12.5

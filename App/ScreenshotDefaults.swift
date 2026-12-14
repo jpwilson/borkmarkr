@@ -111,9 +111,10 @@ enum ScreenshotDefaults {
             .filter { !$0.isEmpty }
     }
 
-    /// `-quickFileChosen` starts the Add sheet's dial and the Quick File
-    /// harness already chosen on the top candidate, as a tap would leave
-    /// them, so the refine panel can be photographed; `simctl` can't tap.
+    /// `-quickFileChosen` starts the share harness already chosen on the top
+    /// candidate, as a tap would leave it, so the refine panel can be
+    /// photographed. The Add sheet accepts it and ignores it: its filing
+    /// screen has no "chosen" state any more.
     static var quickFileChosen: Bool {
         #if DEBUG
         return CommandLine.arguments.contains("-quickFileChosen")
@@ -267,6 +268,29 @@ enum ScreenshotDefaults {
     /// photographed before the screen is assembled. Consumer: BorkmarkrApp
     /// (`FilingSectionsHarness`).
     static var openFilingSections: Bool { contains("-filingSections") }
+
+    /// `-filingNoGuess`: the Add sheet's filing screen opens with no guess
+    /// ("Not filed yet"), and nothing that arrives later makes one.
+    static var filingNoGuess: Bool { contains("-filingNoGuess") }
+
+    /// A made-up late answer from the model, for the filing screen.
+    struct LateAI {
+        let topicID: String
+        let subtopic: String?
+        let seconds: Double
+    }
+
+    /// `-filingLateAI <topic>:<subtopic>:<seconds>` (for example
+    /// `health:Sleep:3`): the Add sheet's model answer is that, that late,
+    /// signed in or not. The subtopic may be empty; the seconds may end in s.
+    static var filingLateAI: LateAI? {
+        guard let raw = value(for: "-filingLateAI") else { return nil }
+        let parts = raw.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard let topic = parts.first, !topic.isEmpty else { return nil }
+        let sub = parts.count > 1 && !parts[1].isEmpty ? parts[1] : nil
+        let seconds = parts.count > 2 ? Double(parts[2].replacingOccurrences(of: "s", with: "")) ?? 2 : 2
+        return LateAI(topicID: topic, subtopic: sub, seconds: seconds)
+    }
 
     private static func contains(_ flag: String) -> Bool {
         #if DEBUG
