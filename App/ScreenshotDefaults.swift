@@ -62,6 +62,16 @@ enum ScreenshotDefaults {
 
     static var addURL: URL? { value(for: "-add").flatMap { URL(string: $0) } }
 
+    /// `-editFirst` opens "Edit save" on the newest save (with `-seed`, the
+    /// first card in the Library), for the filing screen's edit captures.
+    static var editFirst: Bool {
+        #if DEBUG
+        return CommandLine.arguments.contains("-editFirst")
+        #else
+        return false
+        #endif
+    }
+
     /// `-triage` opens "Sort your borks" on launch; `-triage guesses` opens
     /// its second deck, "Check our guesses".
     ///

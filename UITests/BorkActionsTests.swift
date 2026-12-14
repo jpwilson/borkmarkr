@@ -63,6 +63,7 @@ final class BorkActionsTests: XCTestCase {
 
         XCTAssertTrue(labels.contains("Copy link"), "No Copy link")
         XCTAssertTrue(labels.contains("Share link"), "No Share link")
+        XCTAssertTrue(labels.contains("Edit…"), "No Edit…")
         XCTAssertTrue(labels.contains("Delete…"), "No Delete…")
         XCTAssertTrue(labels.contains { $0.hasPrefix("Open in") || $0.hasPrefix("Watch on") || $0 == "Open original" },
                       "No open action")

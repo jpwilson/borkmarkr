@@ -81,6 +81,8 @@ struct RootView: View {
     @State private var toastToken = UUID()
     /// "Sort your borks", from the inbox toast (and `-triage`).
     @State private var triage: TriageSheet.Deck?
+    /// "Edit save", from "Edit…" in the press-and-hold menu (and `-editFirst`).
+    @State private var editing: Bookmark?
     /// Drives the You-tab dot. A count rather than a `@Query` of every
     /// bookmark: the root view re-renders on every tab change and does not
     /// need the rows, only how many there are.
@@ -159,6 +161,7 @@ struct RootView: View {
             .environment(\.accent, accent)
             .environment(\.account, account)
             .environment(\.sideQuests, sideQuests)
+            .environment(\.editSave, { editing = $0 })
 
             if let toast {
                 ToastView(text: toast, action: toastAction) {
@@ -210,6 +213,12 @@ struct RootView: View {
                 },
                 account: account
             )
+            .environment(\.accent, accent)
+        }
+        .sheet(item: $editing) { bork in
+            EditSaveSheet(bookmark: bork) { message, undo in
+                showToast(message, action: undo.map { ToastAction(title: "Undo", perform: $0) })
+            }
             .environment(\.accent, accent)
         }
         .sheet(item: $triage, onDismiss: refreshBorkCount) { deck in
@@ -311,6 +320,18 @@ struct RootView: View {
                 pendingSave = ScreenshotDefaults.addURL
                 hasOnboarded = true
                 showingAdd = true
+            }
+            if ScreenshotDefaults.editFirst {
+                hasOnboarded = true
+                Task { @MainActor in
+                    // After the seed and the first frame, or the sheet is dropped.
+                    try? await Task.sleep(for: .milliseconds(700))
+                    var first = FetchDescriptor<Bookmark>(
+                        predicate: #Predicate { $0.deletedAt == nil && $0.waitingSince == nil },
+                        sortBy: [SortDescriptor(\.savedAt, order: .reverse)])
+                    first.fetchLimit = 1
+                    editing = try? context.fetch(first).first
+                }
             }
             if CollectionsDebug.openList {
                 hasOnboarded = true
