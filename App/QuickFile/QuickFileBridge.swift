@@ -12,7 +12,8 @@ import UIKit
 ///
 /// - the **snapshot** (`<AppGroup>/quickfile/snapshot-v1.json`): your memory,
 ///   plus your own topics and subtopics so it can draw and offer them, and
-///   for the refine panel your most-used subtopics and recent tags;
+///   for the refine panel your most-used subtopics, recent tags and every
+///   tag in your library;
 /// - a **240 px thumbnail** of every topic's clay scene
 ///   (`<AppGroup>/quickfile/art/<id>.jpg`), so its dial's hub has the art
 ///   without the asset catalogue or a full-size decode.
@@ -133,7 +134,9 @@ enum QuickFileBridge {
                                           customTopics: topics,
                                           customSubs: subs.mapValues { $0.sorted() },
                                           subUse: QuickFileRefine.subUse(uses),
-                                          recentTags: QuickFileRefine.recentTagTable(tagged))
+                                          recentTags: QuickFileRefine.recentTagTable(tagged),
+                                          allTags: FilingOrder.tagLibrary(tagged.map(\.tags),
+                                                                          cap: FilingSnapshot.Limit.allTags))
             try? snapshot.writeShared()
         }
     }

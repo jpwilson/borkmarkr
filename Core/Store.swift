@@ -73,8 +73,19 @@ enum Store {
                 existing.tags = Array(Set(existing.tags + draft.tags).subtracting(removed)).sorted()
                 existing.tagsEdited = true
             } else if draft.tagsEdited == true { existing.tags = draft.tags; existing.tagsEdited = true }
-            else if existing.tagsEdited == false && !draft.tags.isEmpty {
-                existing.tags = Array(Set(existing.tags + draft.tags)).sorted()
+            else {
+                var tags = existing.tags
+                if existing.tagsEdited == false && !draft.tags.isEmpty {
+                    tags = Array(Set(tags + draft.tags)).sorted()
+                }
+                // Tags the filing screen switched off by itself (an automatic
+                // tag of a topic no longer selected) come off even though the
+                // person never touched a tag (`TagLedger.removed`).
+                if let removed = draft.tagsRemoved, !removed.isEmpty {
+                    let off = Set(removed)
+                    tags = tags.filter { !off.contains($0) }
+                }
+                if tags != existing.tags { existing.tags = tags }
             }
             if let text = draft.text { existing.text = text }
             if draft.titleEdited == true { existing.titleEdited = true }
@@ -97,7 +108,8 @@ enum Store {
             url: draft.url, title: draft.title, author: draft.author,
             platform: draft.platform, kind: draft.kind,
             categoryID: draft.categoryID, subcategory: draft.subcategory,
-            tags: draft.tags, text: draft.text, durationSeconds: draft.durationSeconds,
+            tags: draft.tags.filter { !(draft.tagsRemoved ?? []).contains($0) },
+            text: draft.text, durationSeconds: draft.durationSeconds,
             noteText: draft.noteText, noteDate: draft.noteDate,
             isUnread: draft.isUnread
         )
@@ -513,7 +525,9 @@ struct BookmarkDraft: Codable, Sendable {
     var filingSource: String? = nil
     var tagsEdited: Bool? = nil
     /// Tags turned off on the share sheet, taken off the bork's own when it
-    /// is drained. Nil from everywhere else, and in older inbox files.
+    /// is drained, whether or not `tagsEdited` is set (an automatic tag
+    /// switched off with its topic is no edit of the person's). Nil from
+    /// everywhere else, and in older inbox files.
     var tagsRemoved: [String]? = nil
     var titleEdited: Bool? = nil
 }

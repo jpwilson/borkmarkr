@@ -125,4 +125,98 @@ enum QuickFileCopy {
     }
 
     static func updated(_ candidate: FilingCandidate) -> String { "Suggestion updated: \(spoken(candidate))" }
+
+    // MARK: The filing screen's status line
+
+    /// The one line above the wheel. `.guess` reads "✨ Our guess for this
+    /// post" with its reason after it in secondary text; the other two are
+    /// one plain line each.
+    enum Status: Equatable, Sendable {
+        case guess(reason: String?)
+        case yours
+        case notFiled
+
+        /// The words, without the ✨ (that is `symbol`).
+        var line: String {
+            switch self {
+            case .guess: return "Our guess for this post"
+            case .yours: return "Filed by you"
+            case .notFiled: return "Not filed yet. Spin to pick a topic."
+            }
+        }
+
+        var reason: String? {
+            if case .guess(let reason) = self { return reason }
+            return nil
+        }
+
+        /// SF Symbol drawn before `line`.
+        var symbol: String? {
+            switch self {
+            case .guess: return "sparkles"
+            case .yours: return "checkmark.circle"
+            case .notFiled: return nil
+            }
+        }
+
+        /// "Our guess for this post, the title mentions “gpt”".
+        var spoken: String { reason.map { "\(line), \($0)" } ?? line }
+    }
+
+    /// Which status line shows. No topic is "Not filed yet"; a topic the
+    /// person picked (or confirmed) is "Filed by you"; anything else is the
+    /// app's guess, with `because` as its reason when `guess` is the guess
+    /// for the selected topic.
+    static func status(topicID: String?, yours: Bool, guess: FilingCandidate?, input: FilingInput) -> Status {
+        guard let topicID, !topicID.isEmpty else { return .notFiled }
+        if yours { return .yours }
+        guard let guess, guess.categoryID == topicID else { return .guess(reason: nil) }
+        return .guess(reason: because(guess, input: input))
+    }
+
+    /// The status line's reason, in plainer words than the dial's
+    /// `FilingSuggest.reasonLine` (which the web says word for word and the
+    /// parity check pins, so it stays): "the title mentions “gpt”", "you
+    /// filed @kaylawalks here 3 times". Walks the reasons with the same skips
+    /// as `reasonLine`; a habit is not about this post, so it says nothing.
+    static func because(_ candidate: FilingCandidate, input: FilingInput) -> String? {
+        for reason in candidate.reasons {
+            switch reason {
+            case .yours, .guess, .habit:
+                continue
+            case .creator:
+                guard let name = candidate.creator, candidate.creatorPicks > 0 else { continue }
+                return candidate.creatorPicks >= 2
+                    ? "you filed \(name) here \(candidate.creatorPicks) times"
+                    : "you filed \(name) here before"
+            case .hashtag:
+                guard let word = candidate.matched else { continue }
+                return "the caption has #\(word)"
+            case .keyword:
+                guard let word = candidate.matched else { continue }
+                return "the title mentions “\(word)”"
+            case .ocr:
+                guard let word = candidate.matched else { continue }
+                return "the video’s text mentions “\(word)”"
+            case .ai:
+                return "AI read the post"
+            case .domain:
+                guard let domain = FilingKeys.domain(url: input.url) else { continue }
+                return "you file \(domain) here"
+            case .starter:
+                return nil
+            }
+        }
+        return nil
+    }
+
+    /// The late answer's chip beside the status line, after the person has
+    /// changed something: "✨ AI suggests Health › Sleep" (the ✨ is a symbol).
+    static func aiSuggests(_ topicID: String, _ subcategory: String?) -> String {
+        let name = topicName(topicID)
+        return "AI suggests " + (subcategory.map { "\(name) › \($0)" } ?? name)
+    }
+
+    /// The wheel's first entry when there is no guess, and the hub's words.
+    static let notFiled = "Not filed yet"
 }
