@@ -7,10 +7,19 @@ import SwiftUI
 /// ordered exactly as the picker orders them (`TopicPickerQuery.shown`), each
 /// opening into its subtopics as one-tap chips. No adding, renaming or
 /// deleting here; that stays in the app. A pick here counts as filing.
+///
+/// The app picker's two fixes, here too: a search shows its matches at the
+/// top (the list goes back to its top on every keystroke, so the best match
+/// is never scrolled off), and the current topic and subtopic are marked
+/// (the current topic opens with its subtopics showing, the current
+/// subtopic deep with a check).
 struct QuickFileMoreList: View {
     let topics: [Topic]
     let subs: (Topic) -> [String]
     var style: QuickFileStyle
+    /// What the screen has selected now, marked in the list.
+    var current: String?
+    var currentSubtopic: String?
     let onPick: (String, String?) -> Void
     let onCancel: () -> Void
 
@@ -18,13 +27,19 @@ struct QuickFileMoreList: View {
     @State private var expanded: String?
 
     init(topics: [Topic], subs: @escaping (Topic) -> [String], style: QuickFileStyle = .system,
+         current: String? = nil, currentSubtopic: String? = nil,
          onPick: @escaping (String, String?) -> Void, onCancel: @escaping () -> Void) {
         self.topics = topics
         self.subs = subs
         self.style = style
+        self.current = current
+        self.currentSubtopic = currentSubtopic
         self.onPick = onPick
         self.onCancel = onCancel
+        self._expanded = State(initialValue: current)
     }
+
+    private static let top = "more-list-top"
 
     private static let builtIn = Set(Taxonomy.all.map(\.id))
 
@@ -40,25 +55,34 @@ struct QuickFileMoreList: View {
             searchField
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
-            ScrollView {
-                let list = shown
-                LazyVStack(spacing: 8) {
-                    ForEach(list) { topic in
-                        row(topic, open: expanded == topic.id || list.count == 1)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    let list = shown
+                    LazyVStack(spacing: 8) {
+                        Color.clear.frame(height: 0).id(Self.top)
+                        ForEach(list) { topic in
+                            row(topic, open: expanded == topic.id || list.count == 1)
+                        }
+                        if list.isEmpty { empty }
                     }
-                    if list.isEmpty { empty }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 2)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 2)
-                .padding(.bottom, 24)
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: filter) { _, _ in
+                    // Searching opens the best match, so "yoga" is one tap
+                    // from Fitness › Yoga, and the matches start at the top.
+                    expanded = needle.isEmpty ? current : shown.first?.id
+                    proxy.scrollTo(Self.top, anchor: .top)
+                }
+                .onAppear {
+                    guard let current else { return }
+                    proxy.scrollTo(current, anchor: .top)
+                }
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .background(QuickFileStyle.paper.ignoresSafeArea())
-        .onChange(of: filter) { _, _ in
-            // Searching opens the best match, so "yoga" is one tap from Fitness › Yoga.
-            expanded = needle.isEmpty ? nil : shown.first?.id
-        }
     }
 
     private var header: some View {
@@ -80,7 +104,7 @@ struct QuickFileMoreList: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Back to the dial")
+                .accessibilityLabel("Back to the wheel")
                 Spacer()
             }
         }
@@ -132,6 +156,12 @@ struct QuickFileMoreList: View {
                     Text(topic.name)
                         .font(style.ui(15, .semibold))
                         .foregroundStyle(QuickFileStyle.ink)
+                    if topic.id == current {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(palette.deep)
+                            .accessibilityHidden(true)
+                    }
                     if !Self.builtIn.contains(topic.id) {
                         Text("yours")
                             .font(style.ui(11, .semibold))
@@ -152,15 +182,18 @@ struct QuickFileMoreList: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(topic.id == current ? "\(topic.name), current topic" : topic.name)
             .accessibilityHint(open ? "Hides its subtopics" : "Shows its subtopics")
 
             if open {
                 QuickFileFlow(spacing: 8) {
-                    pickChip(QuickFileCopy.just(topic.id), palette: palette, muted: true, hit: false) {
+                    pickChip(QuickFileCopy.just(topic.id), palette: palette, muted: true, hit: false,
+                             selected: topic.id == current && currentSubtopic == nil) {
                         onPick(topic.id, nil)
                     }
                     ForEach(list, id: \.self) { sub in
-                        pickChip(sub, palette: palette, muted: false, hit: hits.contains(sub)) {
+                        pickChip(sub, palette: palette, muted: false, hit: hits.contains(sub),
+                                 selected: topic.id == current && isCurrent(sub)) {
                             onPick(topic.id, sub)
                         }
                     }
@@ -173,21 +206,33 @@ struct QuickFileMoreList: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(QuickFileStyle.hairline, lineWidth: 1))
     }
 
+    private func isCurrent(_ sub: String) -> Bool {
+        currentSubtopic?.caseInsensitiveCompare(sub) == .orderedSame
+    }
+
+    /// `selected`: the screen's current subtopic, deep and white with a check.
     private func pickChip(_ title: String, palette: CategoryPalette, muted: Bool, hit: Bool,
-                          action: @escaping () -> Void) -> some View {
+                          selected: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
-                .font(style.ui(14, .semibold))
-                .lineLimit(1)
-                .foregroundStyle(muted ? Brand.sandInk : palette.deep)
+            HStack(spacing: 5) {
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                }
+                Text(title)
+                    .font(style.ui(14, .semibold))
+                    .lineLimit(1)
+            }
+                .foregroundStyle(selected ? Color.white : muted ? Brand.sandInk : palette.deep)
                 .padding(.horizontal, 12)
                 .frame(height: 36)
-                .background(muted ? Brand.sand : palette.tint, in: Capsule())
+                .background(selected ? palette.deep : muted ? Brand.sand : palette.tint, in: Capsule())
                 .overlay(Capsule().strokeBorder(hit ? palette.deep : Color.clear, lineWidth: 1.5))
                 .frame(minHeight: 44)
                 .contentShape(Capsule())
         }
         .buttonStyle(QuickFilePressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var empty: some View {

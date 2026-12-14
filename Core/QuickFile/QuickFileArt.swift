@@ -34,13 +34,26 @@ enum QuickFileArt {
     }
 
     /// The topic's thumbnail, decoded once and kept; nil when there is none.
+    /// At most `cacheLimit` are kept (the least recently used goes first),
+    /// so spinning through every topic in the Share Extension never holds
+    /// more than about 5 MB of pictures.
     @MainActor
     static func image(for topicID: String) -> UIImage? {
-        if let known = cache[topicID] { return known }
+        if let known = cache[topicID] {
+            touch(topicID)
+            return known
+        }
         let image = sharedURL(for: topicID).flatMap(decode)
         cache[topicID] = .some(image)
+        touch(topicID)
+        while used.count > cacheLimit {
+            cache[used.removeFirst()] = nil
+        }
         return image
     }
+
+    /// Pictures kept decoded at once (plan A/B §8: 24 in the extension).
+    static let cacheLimit = 24
 
     /// Decodes the ring's pictures up front, so turning never waits on a file.
     @MainActor
@@ -66,11 +79,21 @@ enum QuickFileArt {
         guard let data = square.jpegData(compressionQuality: 0.82) else { throw CocoaError(.fileWriteUnknown) }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)
-        Task { @MainActor in cache[topicID] = nil }
+        Task { @MainActor in
+            cache[topicID] = nil
+            used.removeAll { $0 == topicID }
+        }
     }
 
     /// Hits and misses both, so a topic with no thumbnail is looked for once.
     @MainActor private static var cache: [String: UIImage?] = [:]
+    /// Cached ids, least recently used first.
+    @MainActor private static var used: [String] = []
+
+    @MainActor private static func touch(_ topicID: String) {
+        used.removeAll { $0 == topicID }
+        used.append(topicID)
+    }
 
     private static func decode(_ url: URL) -> UIImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)

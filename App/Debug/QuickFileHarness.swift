@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// `-quickFileShare <url>` (DEBUG builds only) opens the Share Extension's
-/// Quick File screen inside the app, in a sheet over a stand-in host app, so
+/// filing screen inside the app, in a sheet over a stand-in host app, so
 /// it can be seen, turned and photographed in the Simulator. A share
 /// extension can't be launched from a script.
 ///
@@ -22,9 +22,9 @@ import UIKit
 ///     -quickFileShareKey    ask with the app's share key, as a share sheet
 ///                           does once the token it borrows has run out (the
 ///                           app gets one when it syncs, signed in)
-///     -quickFileChosen      open already chosen on the top candidate, so the
-///                           refine panel can be photographed (simctl can't
-///                           tap); no drain, as nothing was touched on screen
+///     -quickFileChosen      accepted and ignored (the old dial's "already
+///                           chosen" start; the filing screen shows
+///                           everything from the start)
 struct QuickFileHarness: View {
     let url: URL
 
@@ -79,8 +79,9 @@ struct QuickFileHarness: View {
             QuickFileShareView(
                 session: share.session,
                 style: Self.style,
-                onNotNow: { close("Not now: kept \(Self.describe(share.session.kept)).") },
-                onDone: { close("Done: filed to \(QuickFileCopy.label($0)) as your pick, tagged \(Self.tagLine(share.session)).") }
+                onDone: { line in
+                    close("Done: \(line), tagged \(Self.tagLine(share.session)). Wrote \(Self.describe(share.session.writer.written)).")
+                }
             )
             .presentationDetents([.large])
             .onDisappear { share.session.close() }
@@ -97,9 +98,6 @@ struct QuickFileHarness: View {
             : FilingSnapshot.loadShared() ?? Self.demoSnapshot(now: .now)
         let session = QuickFileShareSession(saved: draft, snapshot: snapshot) { draft in
             print("[QuickFileHarness] would enqueue \(Self.describe(draft))")
-        }
-        if ScreenshotDefaults.quickFileChosen, let top = session.model.candidates.first {
-            session.model.file(top)
         }
         outcome = nil
         share = Share(session: session)
@@ -128,11 +126,14 @@ struct QuickFileHarness: View {
         let topic = draft.categoryID.map { QuickFileCopy.topicName($0) } ?? "unfiled"
         let sub = draft.subcategory.map { " › \($0)" } ?? ""
         let tags = draft.tags.isEmpty ? "" : " #" + draft.tags.joined(separator: " #")
-        return "\(topic)\(sub) (\(draft.filingSource ?? "automatic"))\(tags)"
+        let title = draft.titleEdited == true ? " “\(draft.title)”" : ""
+        let note = draft.noteText.map { " note: \($0)" } ?? ""
+        return "\(topic)\(sub) (\(draft.filingSource ?? "automatic"))\(tags)\(title)\(note)"
     }
 
     private static func tagLine(_ session: QuickFileShareSession) -> String {
-        session.tags.chosen.isEmpty ? "nothing" : "#" + session.tags.chosen.joined(separator: " #")
+        let on = session.state.ledger.on
+        return on.isEmpty ? "nothing" : "#" + on.joined(separator: " #")
     }
 
     /// Three filings of @kaylawalks (two Mobility, one Running) and two
