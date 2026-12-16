@@ -11,7 +11,9 @@
  *   QuickFileDial.mount(host, { ranking, topic, mode, onConfirm, onMore,
  *                               onLater, input, refine, chosen })
  *     → { offer(r), turn(n), confirm(), focus(), destroy(), touched, highlighted,
- *         choose(c, how), setSub(sub), suggestedSubs(id), chosen }
+ *         choose(c, how), setSub(sub), suggestedSubs(id), chosen,
+ *         setSelected(topicID), setEntries(entries, topicID), selected }
+ *         (the last three: select mode only)
  *
  *   ranking      FilingSuggest.rank()'s answer
  *   topic(id)    → { id, name, hue, art, subs? }; art is a URL, a list of URLs
@@ -27,6 +29,20 @@
  *                and the ring folds, exactly as before.
  *   chosen       refine only: a candidate that is already yours (a re-save of
  *                a bork you filed). The dial opens chosen, and says nothing.
+ *   select       the filing panel's wheel (docs/filing-panel.js; iPhone 1.5):
+ *                { entries, selected, onSelect(topicID, how), onAllTopics(),
+ *                  help, noneLabel }. `entries` is FilingOrder's wheel list
+ *                ([{topicID|null, mark}]: the guess or "Not filed", recents,
+ *                A–Z); the first seven sit on the ring and the eighth seat is
+ *                "All topics", which calls onAllTopics. The lit slab IS the
+ *                selection: turning (arrows, J/K, a drag, the scroll wheel
+ *                while the dial has focus), a click on a slab or 1–7 select,
+ *                and onSelect says so. Slabs show the topic only; the hub
+ *                shows the selected topic's art (its name too when it is off
+ *                the ring), or noneLabel ("Not filed yet"); no "Tap to file",
+ *                no hover highlight, nothing under the dial, and Esc is left
+ *                to the page. Late answers come through setEntries, not offer.
+ *                Without it (triage, the Add sheet today) nothing changes.
  *
  * Late answers (the preview, the model) arrive through offer(). A dial nobody
  * has touched crossfades to the new order; a touched one never moves under the
@@ -175,7 +191,7 @@ const QuickFileDial = (() => {
     return `<img class="qf-disc" alt="" draggable="false" decoding="async" src="${esc(urls[0])}" data-chain="${esc(JSON.stringify(urls))}" data-ini="${initial(t && t.name)}">`;
   }
 
-  function template(id, mode) {
+  function template(id, mode, sel) {
     let segs = "", labels = "", options = "";
     for (let s = 0; s < SLOTS; s++) {
       segs += `<path class="qf-seg${s === MORE ? " qf-seg-more" : ""}" data-slot="${s}" style="--i:${s}" d="${segmentPath(s)}"/>`;
@@ -189,7 +205,7 @@ const QuickFileDial = (() => {
     const box = `filterUnits="userSpaceOnUse" x="-115" y="-115" width="230" height="240"`;
     const edge = `<feOffset in="SourceAlpha" dy=".83" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="edge"/>`
       + `<feFlood flood-color="#fff" flood-opacity=".7"/><feComposite in2="edge" operator="in" result="hl"/>`;
-    return `<div class="qf" data-mode="${mode}" style="--qf-rest-f:url(#${id}-rest);--qf-edge-f:url(#${id}-edge);--qf-lit-f:url(#${id}-lit)">
+    return `<div class="qf" data-mode="${mode}"${sel ? " data-select" : ""} style="--qf-rest-f:url(#${id}-rest);--qf-edge-f:url(#${id}-edge);--qf-lit-f:url(#${id}-lit)">
   <div class="qf-dial">
     <svg class="qf-ring" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
       <defs>
@@ -242,7 +258,9 @@ const QuickFileDial = (() => {
     const timers = new Set();
     const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); if (!destroyed) fn(); }, ms); timers.add(t); };
 
-    host.innerHTML = template(id, mode);
+    const sel = opts.select && Array.isArray(opts.select.entries) ? opts.select : null;
+    let selTopic = sel ? (sel.selected ?? null) : null;   // select mode: the selection, on the ring or not
+    host.innerHTML = template(id, mode, !!sel);
     const root = host.firstElementChild;
     const q = (sel) => root.querySelector(sel);
     const dial = q(".qf-dial"), list = q(".qf-list"), hub = q(".qf-hub"), hubIn = q(".qf-hub-in");
@@ -255,11 +273,20 @@ const QuickFileDial = (() => {
     const labels = [...root.querySelectorAll(".qf-lab")];
     const options = [...root.querySelectorAll(".qf-opt")];
 
-    const showTip = uses() < 3;
+    const showTip = !sel && uses() < 3;
     const reduced = () => reducedMQ.matches || !!root.closest(".qf-reduced");
     const isList = () => ring.getClientRects().length === 0;   // the narrow layout hides the ring
     const highlighted = () => (hover !== null ? hover : committed);
     const exists = (slot) => slot === MORE || !!cands[slot];
+    const turnable = (slot) => (sel ? slot !== MORE && !!cands[slot] : exists(slot));   // select mode turns past All topics
+    const notify = (how) => {
+      if (!sel) return;
+      const h = highlighted();
+      const next = h !== null && cands[h] ? cands[h].categoryID ?? null : selTopic;
+      if (next === selTopic) return;
+      selTopic = next;
+      try { sel.onSelect?.(next, how); } catch { /* the host's */ }
+    };
     const emit = (name, detail) => { try { host.dispatchEvent(new CustomEvent(name, { detail })); } catch { /* old browser */ } };
     const buzz = (ms) => {
       if (!coarseMQ.matches || typeof navigator !== "object" || !navigator.vibrate) return;
@@ -271,13 +298,18 @@ const QuickFileDial = (() => {
     };
     const announce = (text) => { liveEl.textContent = ""; later(() => { liveEl.textContent = text; }, 30); };
 
-    helpEl.textContent = fineMQ.matches
+    helpEl.textContent = sel && sel.help ? sel.help : fineMQ.matches
       ? "Scroll or ← → to turn · 1–7 files · ↵ files the middle"
       : "Turn the dial, or tap a topic · tap the middle to file";
     if (!fineMQ.matches) root.classList.add("qf-touch");
 
     /* ── Painting ── */
     function shown() {
+      if (sel) {
+        const h = committed;
+        if (h !== null && h !== MORE && cands[h]) return cands[h].categoryID ? { kind: "cand", c: cands[h], slot: h } : { kind: "none" };
+        return selTopic ? { kind: "chosen", c: { categoryID: selTopic, subcategory: null }, slot: null } : { kind: "none" };
+      }
       if (folded()) return { kind: "filed", c: chosen };
       const h = highlighted();
       // Chosen: the middle shows the choice unless you are pointing at
@@ -307,6 +339,17 @@ const QuickFileDial = (() => {
         seg.classList.toggle("is-empty", !c);
         opt.hidden = !c;
         if (!c) { lab.innerHTML = ""; opt.removeAttribute("aria-label"); opt.innerHTML = ""; continue; }
+        if (sel && !c.categoryID) {   // "Not filed yet": a sand slab with a dash
+          const sand = Palette.neutral, none = esc(sel.noneLabel || "Not filed yet");
+          seg.style.setProperty("--qf-c", sand.tint);
+          seg.style.setProperty("--qf-on", sand.deep);
+          lab.style.setProperty("--qf-ink", sand.deep);
+          lab.classList.toggle("is-long", true);
+          lab.innerHTML = `<i class="qf-disc qf-disc-ini">–</i><b class="qf-solo">${none}</b>`;
+          opt.setAttribute("aria-label", `${sel.noneLabel || "Not filed yet"}. ${s + 1} of ${count}`);
+          opt.innerHTML = `<span class="qf-opt-dot" style="background:${sand.mid}"></span><span class="qf-opt-t"><b>${none}</b></span>`;
+          continue;
+        }
         const t = topicOf(c.categoryID) || { name: c.categoryID, hue: null };
         const pal = colours(t.hue);
         seg.style.setProperty("--qf-c", pal.tint);
@@ -317,8 +360,9 @@ const QuickFileDial = (() => {
         lab.classList.toggle("is-long", big.length > 13);
         lab.innerHTML = disc(t) + (c.subcategory
           ? `<small>${name}</small><b>${esc(c.subcategory)}</b>`
-          : `<b class="qf-solo">${name}</b>`) + (badge === s ? `<i class="qf-badge" title="Also likely">${ico(12, ICON.spark)}</i>` : "");
-        const why = reasonFor(c);
+          : `<b class="qf-solo">${name}</b>`) + (badge === s ? `<i class="qf-badge" title="Also likely">${ico(12, ICON.spark)}</i>` : "")
+          + (sel && c.mark === "guess" ? `<i class="qf-badge" title="Our guess">${ico(12, ICON.spark)}</i>` : "");
+        const why = sel ? (c.mark === "guess" ? "Our guess" : c.mark === "yours" ? "Yours" : "") : reasonFor(c);
         opt.setAttribute("aria-label", `${t.name}${c.subcategory ? ", " + c.subcategory : ""}${why ? ". " + why : ""}. ${s + 1} of ${count}`);
         opt.innerHTML = `<span class="qf-opt-dot" style="background:${pal.mid}"></span>`
           + `<span class="qf-opt-t"><b>${name}${c.subcategory ? ` <span>› ${esc(c.subcategory)}</span>` : ""}</b>${why ? `<small>${esc(why)}</small>` : ""}</span>`
@@ -379,7 +423,7 @@ const QuickFileDial = (() => {
       hub.classList.toggle("is-more", view.kind === "more");
       hub.classList.toggle("is-none", view.kind === "none");
       ev.classList.remove("is-strong", "is-thin", "is-none");
-      hubCheck.hidden = view.kind !== "chosen";
+      hubCheck.hidden = sel ? true : view.kind !== "chosen";
       if (view.kind === "cand" || view.kind === "chosen") {
         const t = topicOf(view.c.categoryID) || { name: view.c.categoryID, hue: null };
         const pal = colours(t.hue);
@@ -394,7 +438,7 @@ const QuickFileDial = (() => {
         const state = evidenceOf(view.c, view.slot, ranking);
         ev.classList.add(`is-${state}`);
         ev.style.stroke = state === "none" ? "" : pal.mid;
-        hub.setAttribute("aria-label", `${view.kind === "chosen" ? "Filed under" : "File under"} ${label(view.c, t)}`);
+        hub.setAttribute("aria-label", sel ? `Selected: ${t.name}` : `${view.kind === "chosen" ? "Filed under" : "File under"} ${label(view.c, t)}`);
       } else if (view.kind === "more") {
         art.classList.add("is-more"); artImg.hidden = true; ini.textContent = "";
         art.style.setProperty("--qf-art-bg", "var(--sand, #ECE5D8)");
@@ -409,10 +453,10 @@ const QuickFileDial = (() => {
         art.style.setProperty("--qf-art-bg", "var(--paper, #F6F3EE)");
         art.style.setProperty("--qf-art-ink", "var(--meta, #6E655A)");
         hub.classList.add("is-named");
-        hubName.textContent = "Turn to choose"; hubName.classList.remove("is-long");
+        hubName.textContent = sel ? sel.noneLabel || "Not filed yet" : "Turn to choose"; hubName.classList.remove("is-long");
         hubSub.textContent = ""; hubSub.hidden = true; hubTip.hidden = true;
         ev.classList.add("is-none"); ev.style.stroke = "";
-        hub.setAttribute("aria-label", "Nothing picked yet. Open every topic");
+        hub.setAttribute("aria-label", sel ? sel.noneLabel || "Not filed yet" : "Nothing picked yet. Open every topic");
       }
       if (!animate || typeof hubIn.animate !== "function") return;
       if (reduced()) { hubIn.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 120, easing: "ease-out" }); return; }
@@ -427,6 +471,7 @@ const QuickFileDial = (() => {
     function paintBelow() {
       const view = shown();
       chipsEl.innerHTML = ""; alsoEl.innerHTML = "";
+      if (sel) { reasonEl.textContent = ""; return; }   // the panel's status line says why
       if (view.kind === "filed") {
         reasonEl.textContent = `Filed to ${label(view.c, topicOf(view.c.categoryID))}`;
         reasonEl.classList.add("is-filed");
@@ -473,6 +518,15 @@ const QuickFileDial = (() => {
     }
 
     function setRanking(r) {
+      if (sel) {   // the wheel list: topics only, no subtopic, no score
+        cands = sel.entries.slice(0, MORE).map((e) => ({ categoryID: e.topicID ?? null, subcategory: null, mark: e.mark || "none", reasons: [], altSubs: [] }));
+        ranking = { candidates: cands, preselect: null, evidence: "none" };
+        const at = cands.findIndex((c) => (c.categoryID ?? null) === (selTopic ?? null));
+        committed = at >= 0 ? at : null;
+        hover = null;
+        paintRing();
+        return;
+      }
       ranking = r && Array.isArray(r.candidates) ? r : { candidates: [], preselect: null, evidence: "none" };
       cands = ranking.candidates.slice(0, MORE);
       committed = ranking.preselect === 0 && cands[0] ? 0 : null;
@@ -490,7 +544,7 @@ const QuickFileDial = (() => {
       let s = from;
       for (let i = 0; i < SLOTS; i++) {
         s = s === null ? (dir > 0 ? 0 : MORE) : ((s + dir) % SLOTS + SLOTS) % SLOTS;
-        if (exists(s)) return s;
+        if (turnable(s)) return s;
       }
       return from;
     }
@@ -507,18 +561,21 @@ const QuickFileDial = (() => {
       paintHighlight(dir);
       buzz(6);
       emit("quickfile:turn", { highlighted: s, how });
+      notify(how);
     }
     function jump(slot, how) {
-      if (folded() || slot === null || !exists(slot)) return;
+      if (folded() || slot === null || !(sel ? turnable(slot) : exists(slot))) return;
       touch();
       const before = highlighted();
       hover = null; hoverFrom = null; guard = null;
       committed = slot;
-      if (before === slot) return;
+      if (before === slot) { notify(how); return; }
       paintHighlight(0);
       emit("quickfile:turn", { highlighted: slot, how });
+      notify(how);
     }
     function setHover(slot) {
+      if (sel) return;   // select mode: the lit slab is the selection, never a hover
       if (slot !== null && !exists(slot)) slot = null;
       if (slot === hover) return;
       const before = highlighted();
@@ -535,6 +592,7 @@ const QuickFileDial = (() => {
     function more() {
       if (folded()) return;
       touch();
+      if (sel) { try { sel.onAllTopics?.(); } catch { /* the host's */ } return; }
       if (highlighted() !== MORE) { committed = MORE; hover = null; paintHighlight(0, { animate: false }); }
       opts.onMore?.();
     }
@@ -594,6 +652,7 @@ const QuickFileDial = (() => {
     function fileSlot(slot, how) {
       if (folded()) return;
       if (slot === MORE) { more(); return; }
+      if (sel) { if (cands[slot]) jump(slot, how); return; }
       const c = cands[slot];
       if (!c) return;
       // The chosen topic's own segment keeps the subtopic a chip set.
@@ -606,6 +665,7 @@ const QuickFileDial = (() => {
     }
     function fileMiddle(how, guarded) {
       if (folded()) return;
+      if (sel) { try { list.focus({ preventScroll: true }); } catch { /* old browser */ } return; }   // the middle shows; it does nothing
       if (guarded && guard && now() - guard.at < GUARD_MS) {
         const before = guard.view;
         guard = null;
@@ -620,6 +680,7 @@ const QuickFileDial = (() => {
 
     /* ── Late answers ── */
     function offer(r) {
+      if (sel) return;   // select mode re-deals through setEntries
       if (folded() || destroyed || !r || !Array.isArray(r.candidates) || !r.candidates.length) return;
       latest = r;
       const oldBest = cands[0], best = r.candidates[0];
@@ -741,6 +802,7 @@ const QuickFileDial = (() => {
     /* ── Input: wheel and trackpad (only while the pointer is over the dial) ── */
     dial.addEventListener("wheel", (e) => {
       if (folded() || isList()) return;
+      if (sel && document.activeElement !== list) return;   // select mode: only with focus; otherwise the page scrolls
       e.preventDefault();
       const t = now();
       if (t - wheel.last > WHEEL.idle) wheel.acc = 0;
@@ -773,8 +835,8 @@ const QuickFileDial = (() => {
       else if (k === "End") jump(MORE, "key");
       else if (/^[1-7]$/.test(k)) { const s = Number(k) - 1; if (cands[s]) { touch(); fileSlot(s, "key"); } }
       else if (k === "8" || k === "/") more();
-      else if (k === "Enter" || k === " ") fileMiddle("key", true);
-      else if (k === "Escape") opts.onLater?.();
+      else if (k === "Enter" || k === " ") { if (!sel) fileMiddle("key", true); }
+      else if (k === "Escape" && !sel) opts.onLater?.();
       else handled = false;                      // Z, S, Backspace and the rest belong to the page
       if (handled) e.preventDefault();
     });
@@ -810,6 +872,26 @@ const QuickFileDial = (() => {
       get touched() { return touched; },
       get highlighted() { return highlighted(); },
       get chosen() { return chosen; },
+      /* Select mode: set the selection without telling onSelect (the host
+         already knows: a pick from All topics, an AI chip). */
+      setSelected(topicID) {
+        if (!sel || destroyed) return;
+        selTopic = topicID ?? null;
+        const at = cands.findIndex((c) => (c.categoryID ?? null) === selTopic);
+        committed = at >= 0 ? at : null;
+        hover = null;
+        paintHighlight(0, { animate: false });
+      },
+      /* Select mode: a new list (a late answer re-dealt an untouched wheel). */
+      setEntries(entries, topicID) {
+        if (!sel || destroyed || !Array.isArray(entries)) return;
+        sel.entries = entries;
+        selTopic = topicID ?? null;
+        setRanking(null);
+        paintHighlight(0, { animate: false, instant: true });
+        if (typeof labelsEl.animate === "function") labelsEl.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: reduced() ? 120 : 160, easing: "ease-out" });
+      },
+      get selected() { return sel ? selTopic : undefined; },
     };
   }
 
