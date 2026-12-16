@@ -575,7 +575,7 @@ struct AddSheet: View {
         let platform = Platform.detect(from: url)
         let creator = (Bookmark.isPlaceholderAuthor(author, url: url, platform: platform)
                        ? Platform.handle(in: url) : author) ?? url.host ?? platform.name
-        return savedRow(cover: CoverImage(url: imageURL, topicID: saved?.categoryID),
+        return savedRow(cover: CoverImage(url: PostContent.isAvatar(imageURL) ? nil : imageURL, topicID: saved?.categoryID),
                         title: title.isEmpty ? Categorizer.fallbackTitle(for: url) : title,
                         meta: creator == platform.name ? creator : "\(creator) · \(platform.name)",
                         note: isSaved && previewFetched && !titleWasFetched ? "couldn't read the page" : nil)
@@ -789,7 +789,7 @@ struct AddSheet: View {
 
     /// The words on the cover, read quickly, as one more (weak) hint.
     private func readOnScreenText(_ bork: Bookmark) {
-        guard let image = imageURL ?? bork.imageURL else { return }
+        guard let image = (PostContent.isAvatar(imageURL) ? nil : imageURL) ?? bork.imageURL else { return }
         let id = bork.id
         Task { @MainActor in
             guard let text = await ThumbnailText.read(id, imageURL: image, accurate: false) else { return }

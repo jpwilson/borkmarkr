@@ -173,12 +173,12 @@ final class PreviewFetcher: ObservableObject {
         if SavedContent.excerpt(result.description) != nil ||
             (result.title != nil && !Self.isDerivedTitle(result.title!, url: url) &&
              result.title?.range(of: #" on (X|Instagram|Threads)$"#, options: .regularExpression) == nil) {
-            bookmark.enrichmentVersion = EnrichmentPolicy.version
+            bookmark.enrichmentVersion = EnrichmentPolicy.version(for: bookmark.platform)
         }
 
-        if let image = result.imageURL {
-            bookmark.imageURLString = image.absoluteString
-        }
+        // A real picture is never replaced by the author's avatar.
+        bookmark.imageURLString = PostContent.keptImage(current: bookmark.imageURLString,
+                                                        incoming: result.imageURL?.absoluteString)
         if SavedContent.excerpt(bookmark.text) == nil,
            let excerpt = SavedContent.excerpt(result.description) {
             bookmark.text = excerpt

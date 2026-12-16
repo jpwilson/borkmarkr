@@ -394,7 +394,12 @@ final class Account: ObservableObject {
         if row.keys.contains("filing_source") { target.filingSource = row["filing_source"] as? String }
         if row.keys.contains("tags_edited") { target.tagsEdited = row["tags_edited"] as? Bool }
         if row.keys.contains("title_edited") { target.titleEdited = row["title_edited"] as? Bool }
-        if row.keys.contains("enrichment_version") { target.enrichmentVersion = row["enrichment_version"] as? Int }
+        // Never lower: a copy that read less (an older app, another device)
+        // must not send this save back to be read again and again.
+        if row.keys.contains("enrichment_version") {
+            target.enrichmentVersion = EnrichmentPolicy.merged(local: existing?.enrichmentVersion,
+                                                               remote: row["enrichment_version"] as? Int)
+        }
         if row.keys.contains("enrichment_attempts") { target.enrichmentAttempts = row["enrichment_attempts"] as? Int }
         if row.keys.contains("enrichment_attempted_at") {
             target.previewFetchedAt = (row["enrichment_attempted_at"] as? String).flatMap(SupabaseDate.parse)

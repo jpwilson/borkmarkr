@@ -961,7 +961,7 @@ private struct TriageCard: View {
                             .foregroundStyle(Tokens.inkSecondary)
                             .lineLimit(1)
                     }
-                    Text(RelativeDate.cardLine(saved: bookmark.savedAt, posted: bookmark.postedAt))
+                    Text(RelativeDate.cardLine(saved: bookmark.savedAt, posted: bookmark.postedDate))
                         .font(Typo.ui(11, .medium))
                         .foregroundStyle(Tokens.inkMeta)
                 }
@@ -982,7 +982,7 @@ private struct TriageCard: View {
                 .font(Typo.display(16, .bold))
                 .lineLimit(3)
                 .multilineTextAlignment(.leading)
-            Text(RelativeDate.cardLine(saved: bookmark.savedAt, posted: bookmark.postedAt))
+            Text(RelativeDate.cardLine(saved: bookmark.savedAt, posted: bookmark.postedDate))
                 .font(Typo.ui(11, .medium))
                 .opacity(0.75)
         }

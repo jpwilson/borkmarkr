@@ -321,7 +321,7 @@ struct BookmarkRow: View {
     }
 
     private var metaLine: String {
-        let when = RelativeDate.cardLine(saved: bookmark.savedAt, posted: bookmark.postedAt)
+        let when = RelativeDate.cardLine(saved: bookmark.savedAt, posted: bookmark.postedDate)
         guard let author = bookmark.displayAuthor else { return when }
         return "\(author) · \(when)"
     }

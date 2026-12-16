@@ -389,7 +389,7 @@ struct DetailSheet: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Liked \(RelativeDate.full(bookmark.savedAt)) · from \(bookmark.platform.name)")
                 .textRole(.meta)
-            if let posted = bookmark.postedAt {
+            if let posted = bookmark.postedDate {
                 Text("Posted \(RelativeDate.full(posted))")
                     .textRole(.meta)
             } else if bookmark.platform == .instagram || bookmark.platform == .tiktok {

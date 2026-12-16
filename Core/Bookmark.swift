@@ -143,14 +143,29 @@ final class Bookmark {
     // MARK: - Derived
 
     var url: URL? { URL(string: urlString) }
-    var imageURL: URL? { imageURLString.flatMap(URL.init(string:)) }
+    /// The post's own picture. Never the author's avatar, which X gives as
+    /// the picture of a text-only post and which is kept in the same field
+    /// (the web does the same, so the two agree on what syncs).
+    var imageURL: URL? {
+        guard let url = imageURLString.flatMap(URL.init(string:)), !PostContent.isAvatar(url) else { return nil }
+        return url
+    }
+    /// The author's picture, when that is what the stored picture is.
+    var avatarURL: URL? {
+        guard let url = imageURLString.flatMap(URL.init(string:)), PostContent.isAvatar(url) else { return nil }
+        return url
+    }
+    /// When the post went up: read from the page, else from the post's ID
+    /// (X, TikTok). `nil` when neither says.
+    var postedDate: Date? { postedAt ?? PostContent.postedAt(from: url) }
     var platform: Platform { Platform(rawValue: platformRaw) ?? .web }
 
     /// True when we've never tried, or tried long enough ago that a retry is
     /// reasonable (pages gain OG tags; CDN thumbnails expire).
     var needsPreview: Bool {
         deletedAt == nil && !isWaiting && EnrichmentPolicy.due(version: enrichmentVersion,
-            attempts: enrichmentAttempts, lastAttempt: previewFetchedAt)
+            attempts: enrichmentAttempts, lastAttempt: previewFetchedAt,
+            target: EnrichmentPolicy.version(for: platform))
     }
 
     /// YouTube, Shorts, the open web and Pinterest sometimes publish a date.
