@@ -92,7 +92,9 @@ const PostReader = (() => {
     return Object.keys(patch).length ? patch : null;
   }
 
-  /* read(row, { preview, fetch, signal, oembedBase, fallbackTitle }) → patch | null.
+  /* read(row, { preview, skipPreview, fetch, signal, oembedBase, fallbackTitle }) → patch | null.
+     skipPreview: true reads X's oEmbed alone (the free path when the
+     background queue's daily budget is spent); no preview call is made.
      `preview(url)` calls the existing preview function and resolves to its JSON
      (or throws an Error with .status). A 401 or 429 from it is thrown on, so
      the queue can stop for the session; any other preview failure is thrown
@@ -101,7 +103,7 @@ const PostReader = (() => {
     if (!row?.url) return null;
     const ox = await oembed(row.url, { fetch: opts.fetch, signal: opts.signal, base: opts.oembedBase });
     let pv = null;
-    if (opts.preview) {
+    if (opts.preview && opts.skipPreview !== true) {
       try { pv = await opts.preview(row.url); }
       catch (e) { if (stopsSession(e) || !ox) throw e; }
     }
