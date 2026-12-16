@@ -6436,8 +6436,9 @@ setInterval(() => {
 const enrichmentQueue = new EnrichmentQueue({
   session: () => demoMode ? null : store.session, rows: () => [...borks.values()],
   // X's oEmbed (from the browser), then the preview function: docs/post-reader.js.
-  preview: row => PostReader.read(row, { fallbackTitle: Filer.fallbackTitle(row.url),
-    preview: url => api("/functions/v1/preview",{method:"POST",body:{url}}) }),
+  // usePreview is false once the day's background budget (docs/enrichment.js) is spent.
+  preview: (row, { usePreview = true } = {}) => PostReader.read(row, { fallbackTitle: Filer.fallbackTitle(row.url),
+    skipPreview: !usePreview, preview: url => api("/functions/v1/preview",{method:"POST",body:{url}}) }),
   save: (row, patch, stamp) => api("/rest/v1/rpc/apply_bookmark_preview", {method:"POST",body:{
     p_id:row.id,p_expected:stamp,p_preview:Enrichment.payload(row,patch)}}),
   changed: rows => { absorb(rows); persist(); render(); }

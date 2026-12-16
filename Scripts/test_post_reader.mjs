@@ -118,4 +118,18 @@ await ok(async () => {
   assert.equal(up.image_url, `${TW}/media/own.jpg`);
 });
 
+// ── skipPreview: oEmbed alone, the preview function never called
+await ok(async () => {
+  let previews = 0;
+  const patch = await R.read({ url: LONG_URL, platform: "x" }, {
+    fetch: fakeFetch(fx("oembed_long.json")), oembedBase: "http://local.test/oembed", skipPreview: true,
+    preview: async () => { previews++; return { image_url: AVATAR }; },
+  });
+  assert.equal(previews, 0);
+  assert.ok(patch.body_text.startsWith("I gave"));
+  assert.ok(!("image_url" in patch));
+  assert.equal(await R.read({ url: LONG_URL, platform: "x" }, { fetch: fakeFetch(null, 404), oembedBase: "http://local.test/oembed", skipPreview: true, preview: async () => { previews++; return {}; } }), null);
+  assert.equal(previews, 0);
+});
+
 console.log(`Post reader: ${checks} groups passed (merge, oEmbed down, non-X, 401/429, no shorter overwrite).`);
