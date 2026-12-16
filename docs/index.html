@@ -6435,9 +6435,11 @@ setInterval(() => {
 /* ── region:enrichment ── */
 const enrichmentQueue = new EnrichmentQueue({
   session: () => demoMode ? null : store.session, rows: () => [...borks.values()],
-  preview: row => api("/functions/v1/preview",{method:"POST",body:{url:row.url}}),
-  save: (row, preview, stamp) => api("/rest/v1/rpc/apply_bookmark_preview", {method:"POST",body:{
-    p_id:row.id,p_expected:stamp,p_preview:Enrichment.preview(row,preview,Filer.fallbackTitle(row.url))}}),
+  // X's oEmbed (from the browser), then the preview function: docs/post-reader.js.
+  preview: row => PostReader.read(row, { fallbackTitle: Filer.fallbackTitle(row.url),
+    preview: url => api("/functions/v1/preview",{method:"POST",body:{url}}) }),
+  save: (row, patch, stamp) => api("/rest/v1/rpc/apply_bookmark_preview", {method:"POST",body:{
+    p_id:row.id,p_expected:stamp,p_preview:Enrichment.payload(row,patch)}}),
   changed: rows => { absorb(rows); persist(); render(); }
 });
 /* ── /region:enrichment ── */
