@@ -20,6 +20,25 @@
  *                                    element focus returns to (default: the
  *                                    focused element). Opening while open
  *                                    closes the first one as a dismiss.
+ *   SaveSheet.open(row, { mode: "new", opener, createdHere, reading, retry,
+ *                         panel, undo, onRemove, onClose })
+ *                                    a link just saved (index.html region `add`).
+ *                                    createdHere: this paste made the row (false
+ *                                    for "Save again anyway"). reading: a promise
+ *                                    of the row once the post is read (null: no
+ *                                    read); the left pane shows its reading state
+ *                                    until it settles, and after READ_WAIT (8 s)
+ *                                    or a read that gave nothing, "X didn't share
+ *                                    this post's text" with Open and Try again
+ *                                    (retry() → a new promise). A read landing
+ *                                    late still fills the pane. panel: extra
+ *                                    FilingPanel options (the add flow's ranking,
+ *                                    input, guesserTags). undo(): what the
+ *                                    toast's Undo does instead of writing the
+ *                                    fields back (a new save: remove it).
+ *                                    onRemove(id): ⋯ › Remove this bookmark.
+ *                                    onClose({ how, line, status, undo }): the
+ *                                    sheet closed (the page's own bookkeeping).
  *   SaveSheet.close(how)             "done" (the Done button, ⌘Enter) or a
  *                                    dismiss: "x", "esc", "backdrop" (keep what
  *                                    is shown). "delete" closes with no toast.
@@ -49,9 +68,11 @@
  *                        guess the person only looked at, or whose tags or
  *                        note alone changed, stays the app's guess.
  *     toastAlways      → true: Done's toast shows even when nothing changed
- *   ctx: { row (as shown now), mode, panel, sheet (this API), host,
- *          setReading(bool), doneReading(row, message), message(text),
- *          rerender() }
+ *     toastEvery       → true: every close but a delete toasts (new mode: the
+ *                        save itself happened, so the toast always says where)
+ *   ctx: { row (as shown now), mode, opts (what open() was given), panel,
+ *          sheet (this API), host, setReading(bool), doneReading(row, message),
+ *          message(text), rerender() }
  *
  * ── The host (index.html region `edit` builds it) ────────────────────────
  *
@@ -81,9 +102,14 @@ const SaveSheet = (() => {
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const COMPASS = "/img/quests/compass.jpg";
   const DESKTOP = "(min-width: 900px)";
+  const READ_WAIT = 8000;   // DESIGN §5: no answer in 8 s and the pane says so
 
   const COPY = Object.freeze({
     savedFrom: (p) => `Saved from ${p}`,
+    savedNew: "✓ Saved to bookmarker",
+    removeNew: "Remove this bookmark",
+    didntShare: (p, web) => `${p} didn't share this ${web ? "page's" : "post's"} text. The bookmark is saved.`,
+    tryAgain: "Try again",
     share: "Share",
     more: "More actions",
     close: "Close",
@@ -96,6 +122,7 @@ const SaveSheet = (() => {
     notRead: "This post hasn't been read yet.",
     readNow: "Read it now",
     reading: (p) => `Reading the post on ${p}…`,
+    readingPage: "Reading the page…",
     gotAll: "Got the post's words and picture.",
     gotWords: "Got the post's words.",
     gotPicture: "Got the post's picture.",
@@ -206,7 +233,7 @@ const SaveSheet = (() => {
   function use(h) { host = { ...host, ...(h || {}) }; }
 
   const MODES = {};
-  function defineMode(name, spec) { MODES[name] = { wheelOpen: false, toastAlways: true, reading: () => false, ...spec }; }
+  function defineMode(name, spec) { MODES[name] = { wheelOpen: false, toastAlways: true, toastEvery: false, reading: () => false, ...spec }; }
 
   const platformOf = (row) => host.platformName(row.platform) || "the web";
   const hostOf = (row) => { const pc = PC(); return (pc && pc.host(row)) || ""; };
@@ -225,6 +252,29 @@ const SaveSheet = (() => {
     wheelOpen: false,
     toastAlways: true,
     finish: (ctx) => ctx.panel.dismissed(),
+  });
+
+  /* ── New mode: a link just saved (the add flow) ──
+     The wheel is open from the start, the post is read in the left pane, and
+     every close says where it went with Undo (which removes a new save). Done
+     makes the shown topic the person's; ✕, Esc and the backdrop keep an
+     untouched guess as the app's guess. */
+  defineMode("new", {
+    header: () => COPY.savedNew,
+    menu: (ctx) => [
+      ...(ctx.narrow ? [{ id: "share", label: COPY.share, run: (c) => host.share(c.row.id) }] : []),
+      { id: "copy", label: COPY.copyLink, run: (c) => copyLink(c) },
+      { id: "remove", label: COPY.removeNew, danger: true, run: (c) => {
+        const id = c.row.id, gone = c.opts.onRemove || host.remove;
+        close("delete"); gone(id);
+      } },
+    ],
+    panel: (ctx) => ({ mode: "new", createdHere: ctx.opts.createdHere !== false, ...(ctx.opts.panel || {}) }),
+    wheelOpen: true,
+    reading: (ctx) => !!ctx.opts.reading,
+    toastAlways: true,
+    toastEvery: true,
+    finish: (ctx, how) => (how === "done" ? ctx.panel.done() : ctx.panel.dismissed()),
   });
 
   /* ── State ── */
@@ -277,7 +327,9 @@ const SaveSheet = (() => {
     const right = el("div", { class: "ss-right" });
     const filing = el("div", { class: "ss-filing" });
     const slots = {};
-    for (const name of ["status", "readout", "wheel", "subtopics", "tags"]) filing.append(slots[name] = el("div", { class: `ss-slot ss-${name}-slot` }));
+    // The wheel sits above the readout when it is open from the start (new mode).
+    const order = c.spec.wheelOpen ? ["status", "wheel", "readout", "subtopics", "tags"] : ["status", "readout", "wheel", "subtopics", "tags"];
+    for (const name of order) filing.append(slots[name] = el("div", { class: `ss-slot ss-${name}-slot` }));
     const questSlot = el("div", { class: "ss-slot ss-quest-slot" });
     right.append(filing, questSlot);
 
@@ -370,11 +422,24 @@ const SaveSheet = (() => {
     const { top, text } = c.els;
     top.replaceChildren(); text.replaceChildren();
     if (c.reading) {
-      const p = platformOf(row);
-      top.append(el("div", { class: "ss-reading", "aria-live": "polite" },
+      const p = platformOf(row), social = !!row.platform && row.platform !== "web";
+      top.append(el("div", { class: "ss-reading", role: "status", "aria-live": "polite" },
         el("div", { class: "ss-reading-h" }, badge(row.platform), el("span", { class: "ss-host", text: hostOf(row) })),
-        el("p", { class: "ss-reading-line", text: COPY.reading(row.platform && row.platform !== "web" ? p : hostOf(row) || p) }),
+        el("p", { class: "ss-reading-line", text: social ? COPY.reading(p) : COPY.readingPage }),
         el("span", { class: "ss-shim", style: "width:92%" }), el("span", { class: "ss-shim", style: "width:78%" }), el("span", { class: "ss-shim", style: "width:54%" })));
+      return;
+    }
+    if (c.readFailed) {
+      // Nothing came back: say so, and the two ways forward. The bookmark is saved either way.
+      const social = !!row.platform && row.platform !== "web";
+      const href = safeHref(row.url);
+      const openBtn = href ? extLink(row.url, { class: "ss-btn ss-failopen" }, `${host.openLabel(row.platform)} ↗`) : null;
+      if (openBtn) openBtn.addEventListener("click", () => host.opened(row.id));
+      const again = el("button", { type: "button", class: "ss-btn ss-retry", text: COPY.tryAgain, onclick: () => retryRead(c) });
+      top.append(el("div", { class: "ss-reading is-failed", role: "status", "aria-live": "polite" },
+        el("div", { class: "ss-reading-h" }, badge(row.platform), el("span", { class: "ss-host", text: hostOf(row) })),
+        el("p", { class: "ss-reading-line", text: COPY.didntShare(social ? platformOf(row) : hostOf(row) || "The page", !social) }),
+        el("div", { class: "ss-failrow" }, openBtn, again)));
       return;
     }
     const face = pc.face(row, { isBad: host.isBad });
@@ -523,9 +588,41 @@ const SaveSheet = (() => {
     const after = host.row(c.row.id) || before;
     doneReading(c, after, readMessage(before, after, status, sourceName(after)));
   }
-  function setReading(c, on) { c.reading = !!on; c.dlg.classList.toggle("is-reading", c.reading); renderLeft(c); }
+  function setReading(c, on) { c.reading = !!on; if (on) c.readFailed = false; c.dlg.classList.toggle("is-reading", c.reading); renderLeft(c); }
+
+  /* New mode: follow the add flow's read. The pane reads until the promise
+     settles; after READ_WAIT, or when the read gave nothing to show, it says
+     so. A read that lands after that still fills the pane. */
+  function follow(c, promise) {
+    const token = c.readToken = {};
+    setReading(c, true);
+    const timer = setTimeout(() => { if (cur === c && c.readToken === token && c.reading) failRead(c); }, READ_WAIT);
+    Promise.resolve(promise).then((r) => r, () => null).then((got) => {
+      clearTimeout(timer);
+      if (cur !== c || c.readToken !== token) return;
+      const row = got || host.row(c.row.id) || c.row;
+      const pc = PC();
+      if (!pc || pc.face(row, { isBad: host.isBad }) === "bare") { failRead(c, row); return; }
+      const tin = c.els.titleSlot.querySelector("input");
+      doneReading(c, row, "");
+      c.dlg.classList.add("is-fresh");
+      // An untouched title field follows the row (a web page's real title).
+      if (tin && tin.value === c.shownTitle && document.activeElement !== tin) { c.shownTitle = host.title(row); tin.value = c.shownTitle; }
+    });
+  }
+  function failRead(c, row) {
+    if (row) c.row = row;
+    c.reading = false; c.readFailed = true;
+    c.dlg.classList.remove("is-reading");
+    renderLeft(c);
+  }
+  function retryRead(c) {
+    const next = c.opts.retry ? c.opts.retry() : null;
+    if (next) follow(c, next);
+  }
   function doneReading(c, row, msg) {
     if (row) c.row = row;
+    c.readFailed = false;
     c.readMsg = msg || "";
     c.reading = false;
     c.dlg.classList.remove("is-reading");
@@ -535,7 +632,7 @@ const SaveSheet = (() => {
 
   function ctxOf(c) {
     return {
-      row: c.row, mode: c.mode, panel: c.panel, sheet: api, host, narrow: c.narrow,
+      row: c.row, mode: c.mode, opts: c.opts, panel: c.panel, sheet: api, host, narrow: c.narrow,
       setReading: (on) => setReading(c, on), doneReading: (row, msg) => doneReading(c, row, msg),
       message: (t) => message(c, t), rerender: () => { paintHead(c); renderLeft(c); },
     };
@@ -545,9 +642,10 @@ const SaveSheet = (() => {
   function open(row, opts = {}) {
     if (!row || typeof document !== "object") return;
     if (cur) close("x");
+    opts = opts || {};
     const mode = MODES[opts.mode] ? opts.mode : "open";
     const spec = MODES[mode];
-    const c = { mode, spec, row, original: { ...row }, touched: new Set(), reading: false, readMsg: "", closing: false,
+    const c = { mode, spec, opts, row, original: { ...row }, touched: new Set(), reading: false, readFailed: false, readMsg: "", closing: false,
       opener: opts.opener || (document.activeElement instanceof HTMLElement ? document.activeElement : null) };
     cur = c;
     build(c);
@@ -558,7 +656,7 @@ const SaveSheet = (() => {
     // The filing panel: the host's options, the mode's, and the sheet's own wiring.
     let creating = true;
     // A byline ("Mira Okafor on X") is never offered as a title: the field opens empty.
-    const shownTitle = host.title(row);
+    const shownTitle = c.shownTitle = host.title(row);
     const shown = { ...row, title: shownTitle };
     const panelOpts = {
       ...host.panelOptions(row, mode),
@@ -577,7 +675,13 @@ const SaveSheet = (() => {
       },
       // An emptied field falls back to the stored title, never to a made-up one.
       fallbackTitle: () => row.title || "",
-      onAllTopics: (now) => host.allTopics(now, (p) => { if (p && p.topic && cur === c) c.panel.pick(p.topic, p.sub || null); }),
+      onAllTopics: (now) => host.allTopics(now, (p) => {
+        if (!p || !p.topic || cur !== c) return;
+        // A topic made in the list joins what the panel offers (it holds this array).
+        const list = panelOpts.topics, t = host.topic(p.topic);
+        if (Array.isArray(list) && t && !list.some((x) => x.id === t.id)) list.push({ id: t.id, name: t.name });
+        c.panel.pick(p.topic, p.sub || null);
+      }),
       onNewQuest: () => host.newQuest((id) => {
         if (!id || cur !== c) return;
         c.panel.setQuests(host.quests(), { on: id });
@@ -600,7 +704,8 @@ const SaveSheet = (() => {
     if (spec.wheelOpen) c.panel.unfold(true);
 
     paintHead(c);
-    if (spec.reading(ctxOf(c))) setReading(c, true); else renderLeft(c);
+    if (spec.reading(ctxOf(c))) { if (opts.reading && typeof opts.reading.then === "function") follow(c, opts.reading); else setReading(c, true); }
+    else renderLeft(c);
     wire(c);
 
     // The page's toast shows above the sheet while it is open.
@@ -670,6 +775,8 @@ const SaveSheet = (() => {
       c.panel.commitText();
       try { line = c.spec.finish(ctxOf(c), how); } catch (err) { line = c.panel.dismissed(); }
     } else c.panel.dismissed();
+    let status = null;
+    try { status = c.panel.status(); } catch { status = null; }
     c.closed = true;
     const touched = new Set(c.touched);
     const vals = c.panel.values();
@@ -681,13 +788,20 @@ const SaveSheet = (() => {
     if (t && c.toastHome && c.toastHome.parent) c.toastHome.parent.insertBefore(t, c.toastHome.next && c.toastHome.next.parentNode === c.toastHome.parent ? c.toastHome.next : null);
     if (!already) host.closeDialog(c.dlg); else c.dlg.remove();
     if (c.opener && c.opener.isConnected && typeof c.opener.focus === "function") { try { c.opener.focus({ preventScroll: true }); } catch { /* gone */ } }
-    if (how === "delete") return;
-    if (touched.size) host.track("bork_edited", { note: !!String(vals.note_text || "").trim(), tags: (vals.tags || []).length });
-    if (touched.size || (how === "done" && c.spec.toastAlways)) {
+    const own = typeof c.opts.undo === "function" ? c.opts.undo : null;
+    const report = (undo) => {
+      if (typeof c.opts.onClose !== "function") return;
+      try { c.opts.onClose({ how, line, status, undo }); } catch (err) { if (typeof console === "object") console.warn("SaveSheet onClose", err); }
+    };
+    if (how === "delete") { report(null); return; }
+    if (touched.size && c.mode === "open") host.track("bork_edited", { note: !!String(vals.note_text || "").trim(), tags: (vals.tags || []).length });
+    if (touched.size || (how === "done" && c.spec.toastAlways) || c.spec.toastEvery) {
       const patch = undoPatch(c.original, touched, c.snapshot && c.snapshot.values ? c.snapshot.values.quest_ids : []);
       const id = c.row.id;
-      host.toast(line, "Undo", () => { if (Object.keys(patch).length) host.write(id, patch); host.toast(COPY.undone); });
-    }
+      const undo = own || (() => { if (Object.keys(patch).length) host.write(id, patch); host.toast(COPY.undone); });
+      host.toast(line, "Undo", undo);
+      report(undo);
+    } else report(null);
   }
 
   const isOpen = () => !!cur;

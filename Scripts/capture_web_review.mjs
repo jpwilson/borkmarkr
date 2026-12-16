@@ -59,7 +59,8 @@ const openCard = (id) => `(()=>{const c=document.querySelector('.card[data-id="$
 const X_PASTE = `"https://x.com/lenamarsh/status/2133"+String(Date.now()).slice(-12)+"001"`;
 const PASTE_BODY = (link) => `const b=[document.getElementById("add-mobile"),document.getElementById("add-desktop")].find(x=>x&&x.offsetParent);b&&b.click();await new Promise(r=>setTimeout(r,500));const i=document.getElementById("add-url");if(!i)return false;i.value=${link};i.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertFromPaste"}))`;
 const pasteLink = (link) => `(async()=>{${PASTE_BODY(link)};return true})()`;
-const TYPE_TAG = `const t=document.getElementById("add-tag");if(!t)return false;t.focus();t.value="cro";t.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:"o"}))`;
+// The save sheet's tag field (docs/filing-panel.js, in dialog.ss), brought into view.
+const TYPE_TAG = `const t=document.querySelector("dialog.ss .fp-tagfield input");if(!t)return false;t.scrollIntoView({block:"center"});t.focus();t.value="cro";t.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:"o"}))`;
 
 // What to shoot. signedIn pages get the fixture session; js runs after load.
 const PLAN = [
@@ -93,7 +94,9 @@ const PLAN = [
   // fixture-60 is the long X post, fixture-61 the one with a video.
   { name: "21-detail-x-long", path: "/", signedIn: true, js: openCard("fixture-60") },
   { name: "22-detail-x-video", path: "/", signedIn: true, js: openCard("fixture-61") },
-  // A made-up X link the fixture reads 1.5 s late: shot while reading, then read.
+  // Adding a bookmark (step C2): the entry dialog's paste, then the save sheet
+  // in its new mode. A made-up X link the fixture reads 1.5 s late: shot
+  // while reading, then read; then the tag field filtering, and Enter adding.
   { name: "23-add-reading", path: "/", signedIn: true, isolated: true, js: pasteLink(X_PASTE), after: 300 },
   { name: "24-add-read", path: "/", signedIn: true, isolated: true, js: pasteLink(X_PASTE), after: 4000 },
   { name: "25-tags-search", path: "/", signedIn: true, isolated: true, after: 800,

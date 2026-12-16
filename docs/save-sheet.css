@@ -18,7 +18,8 @@ dialog.ss [hidden] { display: none !important; }
 .ss-badge-slot { display: inline-flex; }
 .ss-badge.pbadge { width: 26px; height: 26px; border-radius: 8px; }
 .ss-badge.pbadge .pg { width: 14px; height: 14px; }
-dialog.ss .ss-h { min-height: 0; margin: 0 0 0 4px; font: 600 15px/20px var(--font-body); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; outline: none; }
+/* A block, not the page's flex h2: only a block line ends in an ellipsis. */
+dialog.ss .ss-h { display: block; flex: 0 1 auto; min-height: 0; margin: 0 0 0 4px; font: 600 15px/20px var(--font-body); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; outline: none; }
 .ss-sp { flex: 1 1 auto; }
 .ss-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; flex: none;
   border: 1.5px solid var(--hairline); border-radius: 999px; background: var(--surface); color: var(--ink);
@@ -126,6 +127,20 @@ dialog.ss .ss-h { min-height: 0; margin: 0 0 0 4px; font: 600 15px/20px var(--fo
   .ss-shim::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: ss-shimmer 1.3s ease-in-out infinite; }
   @keyframes ss-shimmer { to { transform: translateX(100%); } }
+}
+
+/* Nothing came back: the line, then Open and Try again. */
+.ss-reading.is-failed { padding: 16px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--hairline); }
+.ss-reading.is-failed .ss-reading-h .ss-host { background: var(--surface); }
+.ss-reading.is-failed .ss-reading-line { color: var(--ink); }
+.ss-failrow { display: flex; flex-wrap: wrap; gap: 10px; }
+.ss-retry { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ss-retry:hover { border-color: var(--ink); filter: brightness(1.2); }
+/* The read is in: the post fades in where the shimmer was. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ss.is-fresh .ss-top, dialog.ss.is-fresh .ss-text { animation: ss-fadein .32s ease-out both; }
+  @keyframes ss-fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .ss-cover img { transition: opacity .2s ease; }
 }
 
 /* ── Footer ── */

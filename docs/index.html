@@ -703,15 +703,7 @@
   .dialog-row { display: flex; gap: 10px; margin-top: 18px; }
   .dialog-row .btn { margin: 0; }
 
-  /* ── Topic picker (trigger in Add/Edit + the sheet itself) ── */
-  /* The app's topic button: a capsule in the topic's own colour, not a form
-     field. Same control in Add and Edit. */
-  .topic-trigger { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 40px;
-    padding: 8px 14px; border: 0; border-radius: 999px; background: var(--sand); color: var(--sand-ink);
-    text-align: left; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-  .topic-trigger .tp-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .topic-trigger .tp-empty { color: var(--ink-2); }
-  .topic-trigger svg { width: 15px; height: 15px; flex: 0 0 auto; opacity: .5; }
+  /* ── Topic picker ("Pick a topic") ── */
   .tp-sep { opacity: .45; margin: 0 5px; }
   .tp-dot { width: 8px; height: 8px; border-radius: 4px; flex: 0 0 auto; }
   #topic-dialog[open] { display: flex; flex-direction: column; overflow: hidden; padding: 0; height: min(640px, calc(100dvh - 48px)); }
@@ -763,83 +755,43 @@
   #topic-dialog .dialog-row { flex: 0 0 auto; position: static; margin: 0; border-top: 1px solid var(--hairline);
     padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: var(--paper); }
   #topic-dialog[open] { padding-top: 14px; }
+  /* The one button that finishes: "Use AI › Agents" (C2). */
+  #topic-dialog .dialog-row .btn.ghost { flex: 0 1 34%; }
+  #topic-dialog .tp-use { display: block; flex: 1 1 66%; min-width: 0; padding: 0 16px; line-height: 54px; text-align: center;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* ── region:add ── */
-  /* ── Add / Edit sheets: the parts of AddSheet.swift + DetailSheet.swift ──
-     The saved row is A's Quick File: one white hairline row, a 44 px cover at
-     radius 10, the title on one line and "@who · App" under it. The Add
-     sheet's own sizing of it lives with the dial in quick-file.css. */
+  /* ── Bookmark a link: the entry dialog (plan-A §2d) ──
+     640 wide, the heading 22/28 Bricolage, a 56 px field at 17 px, the line
+     under it, Not now / Save. After the save the save sheet takes over
+     (docs/save-sheet.css). */
+  @media (min-width: 761px) { dialog#add-dialog { width: min(640px, calc(100vw - 32px)); padding: 24px 28px 24px; } }
+  #add-dialog h2 { min-height: 0; margin: 0 0 16px; font: 700 22px/28px var(--font-head); letter-spacing: -.01em; }
+  #add-dialog .add-field { height: 56px; padding: 0 18px; font-size: 17px; border-radius: var(--r-search); }
+  .add-hint { margin: 10px 2px 0; color: var(--ink-2); font: 500 15px/21px var(--font-body); }
+  #add-dialog .err:empty { display: none; }
+  #add-dialog .err { margin: 10px 2px 0; }
+  .add-row { justify-content: flex-end; margin-top: 22px; }
+  .add-row .btn { width: auto; min-width: 140px; padding: 0 24px; }
+  @media (max-width: 760px) { .add-row .btn { flex: 1; min-width: 0; } }
+
+  /* The bookmark you already have: one white hairline row, a 56 px cover, its
+     title, and where the first one went. */
   .add-card { display: flex; align-items: center; gap: 12px; margin-top: 8px; min-height: 62px; padding: 9px 14px 9px 10px;
     border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface); }
-  .add-card .cover { flex: 0 0 44px; width: 44px; height: 44px; aspect-ratio: auto; border-radius: var(--r-thumb); }
+  .add-card .cover { position: relative; flex: 0 0 56px; width: 56px; height: 56px; aspect-ratio: auto; border-radius: var(--r-thumb); overflow: hidden; }
   .add-card .cover-glyph .pg { width: 18px; height: 18px; }
-  .add-card .badge { left: 3px; top: 3px; width: 17px; height: 17px; border-radius: 5px; }
-  .add-card .badge .pg { width: 10px; height: 10px; }
-  .add-card .dur { position: absolute; right: 3px; bottom: 3px; height: 15px; padding: 0 4px; border-radius: 4px;
-    background: rgba(25,21,16,.72); color: #fff; font: 600 9px/15px var(--font-body); }
   .add-card-body { flex: 1; min-width: 0; }
-  .add-card-title { font: 600 15px/20px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .add-card-meta { color: var(--meta); font-size: 13px; line-height: 18px; font-weight: 500;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .add-card-meta i { font-style: normal; }
-
-  /* Already in your library: the same row, because this is a bork you have
-     rather than one you are making. It replaces the whole sheet and answers
-     the only question worth asking, which is where the first one went. */
-  .dupe-card { align-items: center; }
-  .add-card.dupe-card .cover { flex: 0 0 56px; width: 56px; height: 56px; }
-  .dupe-card .add-card-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .add-card-title { font: 600 15px/20px var(--font-body); white-space: normal; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .dupe-h { color: var(--meta); font: 700 11px/14px var(--font-body); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
   .dupe-filed { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px;
     color: var(--meta); font-size: 13px; line-height: 18px; font-weight: 500; }
-  /* The dot belongs to the date, so a narrow sheet wraps them together. */
+  /* The dot belongs to the date, so a narrow dialog wraps them together. */
   .dupe-filed .when { white-space: nowrap; }
   .dupe-filed .sep { margin-right: 6px; }
   .dupe-actions { display: flex; gap: 10px; margin-top: 16px; }
   .dupe-actions .btn { margin: 0; }
   @media (max-width: 420px) { .dupe-actions { flex-direction: column; } }
-
-  /* "Filed under": the topic, the tags, and where the tags say it belongs — a white slab. */
-  .sorted { margin-top: 14px; padding: 14px; border-radius: var(--r-card); background: var(--surface);
-    border: 1px solid var(--hairline); }
-  .sorted-h { display: flex; align-items: center; gap: 6px; margin-bottom: 10px;
-    color: var(--meta); font: 700 11px/14px var(--font-body); letter-spacing: .08em; text-transform: uppercase; }
-  .mini-h { font: 700 11px/14px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--meta); }
-  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tag-row:not(:empty) { margin-top: 10px; }
-  /* Tag pills: "#" on sand; on = ink. */
-  .tag-chip { display: inline-flex; align-items: center; gap: 5px; height: 34px; max-width: 100%; padding: 0 12px;
-    border: 0; border-radius: 999px; background: var(--sand); color: var(--ink);
-    font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tag-chip .x { font-size: 9px; opacity: .65; }
-  .sorted .tag-chip.on { background: var(--ink); color: #fff; }
-  .tag-add { display: flex; align-items: center; gap: 6px; height: 44px; margin-top: 10px; padding: 0 4px 0 14px;
-    border: 1px solid var(--hairline); border-radius: var(--r-search); background: var(--surface); }
-  .tag-add input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 15px; font-weight: 500; }
-  .tag-go { height: 100%; padding: 0 12px; border: 0; background: none; color: var(--coral-deep); font-size: 15px; font-weight: 600; }
-  .tag-go[disabled] { color: var(--faint); cursor: default; }
-  .place { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 12px; padding: 0; min-height: 44px;
-    border: 0; background: none; color: var(--coral-deep); font-size: 14px; font-weight: 600; text-align: left; }
-  .quest-attach { margin-top: 18px; }
-  .quest-attach p { margin: 4px 0 0; }
-  .quest-attach .tag-row { margin-top: 9px; }
-  .quest-attach .chip.new { border-style: dashed; border-color: var(--dashed); color: var(--coral-deep); background: none; }
-
-  .sheet-toggle { display: flex; align-items: center; gap: 7px; width: 100%; margin-top: 12px; padding: 0; min-height: 44px;
-    border: 0; background: none; color: var(--ink-2); font-size: 15px; font-weight: 600; text-align: left; }
-  .sheet-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: 44px;
-    color: var(--ink-2); font-size: 15px; font-weight: 600; cursor: pointer; }
-  .sheet-check input { width: 19px; height: 19px; accent-color: var(--coral); }
-  .title-box { margin-top: 10px; }
-  .title-box textarea { width: 100%; min-height: 62px; padding: 13px 14px; border: 1px solid var(--hairline);
-    border-radius: var(--r-search); background: var(--surface); outline: none; resize: vertical; font: inherit; font-size: 15px; font-weight: 500; }
-  /* The app's note card: the same paper, so a note looks like a note. */
-  .note-box { margin-top: 10px; padding: 14px; border: 1px solid var(--note-border); border-radius: var(--r-card);
-    background: var(--note-top); }
-  .note-box textarea { width: 100%; min-height: 76px; padding: 0; border: 0; border-radius: 0; background: none; outline: none; resize: vertical;
-    font: inherit; font-size: 15px; line-height: 1.45; color: var(--note-ink); }
-  .note-when { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
-  .note-when input { height: 36px; padding: 0 10px; border: 1px solid var(--note-border); border-radius: 10px;
-    background: rgba(255,255,255,.65); outline: none; font: inherit; font-size: 13px; color: var(--ink); }
   /* ── /region:add ── */
 
   /* ── Import ── */
@@ -898,8 +850,6 @@
     #search-chips { position: static; margin: 0; padding: 5px 0 14px; }
     #scope-chips, #sort-chips, .rv .chips, #topic-refinements .chips { position: static; margin: 0; padding: 5px 0 10px; }
     .todo-x, .qb-x, .demo-x, #toast button { min-width: 44px; min-height: 44px; }
-    .tag-chip { height: auto; min-height: 40px; }
-    .tag-go, .place, .sheet-toggle, .topic-trigger { min-height: 44px; }
     .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center;
       height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom);
       background: var(--paper); border-top: 1px solid var(--hairline); }
@@ -1656,87 +1606,19 @@
 </div>
 
 <!-- region:add -->
-<!-- Add -->
-<dialog id="add-dialog" aria-labelledby="add-h">
+<!-- Bookmark a link: the entry dialog. A paste, Enter or Save is the save (and
+     so are ⌘V and a dropped link anywhere on the page); a typed link waits for
+     Enter, so half a link is never saved. Then the save sheet takes over
+     (docs/save-sheet.js, new mode): the post being read, the wheel, one Done. -->
+<dialog id="add-dialog" class="add-entry" aria-labelledby="add-h">
   <h2 id="add-h">Bookmark a link</h2>
-  <!-- Tap 1 is the save: a paste, Enter or "Bork it" (or ⌘V and a dropped
-       link anywhere on the page). A typed link waits for Enter, so half a link
-       is never saved. -->
   <div id="add-link">
-    <label class="field-label" for="add-url">Link</label>
-    <input class="field" id="add-url" type="url" inputmode="url" placeholder="Paste any link" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <p class="hint" id="add-paste-hint" style="margin:8px 0 0">Paste it and it's saved. One more tap files it.</p>
+    <input class="field add-field" id="add-url" type="url" inputmode="url" placeholder="Paste any link" aria-label="Link" aria-describedby="add-hint" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="add-hint" id="add-hint">Paste it and it's saved. Then choose where it goes.</p>
   </div>
 
-  <!-- Saved — then where it goes: the bork that now exists, the Quick File
-       dial, once a topic is chosen its subtopics and tags, and the note and
-       side quest folded away underneath. -->
-  <div id="add-details" hidden>
-    <article class="add-card add-saved">
-      <div class="cover" id="add-cover">
-        <span class="cover-glyph" id="add-glyph"></span>
-        <img id="add-thumb" alt="" data-fb="hide" hidden>
-        <span class="badge" id="add-badge" role="img"></span>
-        <span class="dur" id="add-dur" hidden></span>
-      </div>
-      <div class="add-card-body">
-        <span class="add-ok"><span aria-hidden="true">✓</span> Saved</span>
-        <div class="add-card-title" id="add-title"></div>
-        <div class="add-card-meta" id="add-author"></div>
-      </div>
-    </article>
-
-    <div class="add-filing-h" id="add-filing-h"><span id="add-sorted-icon" aria-hidden="true"><svg class="qf-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z"/><path d="M18.5 15.5v4M16.5 17.5h4"/></svg></span><span id="add-sorted-h">Sorted for you</span></div>
-    <div id="add-dial"></div>
-    <section class="add-refine" id="add-refine" aria-labelledby="add-refine-h" hidden>
-      <p class="add-refine-h" id="add-refine-h" aria-live="polite"></p>
-      <div class="refine-row" id="add-refine-subs" role="group" aria-label="Subtopic"></div>
-      <div class="refine-row" id="add-refine-tags" role="group" aria-label="Tags">
-        <button type="button" class="tag-chip refine-plus" id="add-refine-plus" aria-expanded="false">+ Tag</button>
-        <input id="add-refine-tag" placeholder="New tag" aria-label="New tag" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" enterkeyhint="done" hidden>
-        <span id="add-refine-tag-list" style="display:contents"></span>
-      </div>
-    </section>
-
-    <details class="add-more" id="add-more">
-      <summary>Note, side quest</summary>
-      <!-- Tags moved up to the refine panel; this stays (hidden) because
-           renderTags and renderPlacement still draw into it. -->
-      <section class="sorted" hidden>
-        <div class="mini-h">Tags</div>
-        <button type="button" class="topic-trigger" id="add-topic" data-act="pick-topic" data-for="add" aria-haspopup="dialog" hidden></button>
-        <p class="hint" id="add-suggest" hidden style="margin:7px 0 0"></p>
-        <div class="tag-row" id="add-tag-chips"></div>
-        <div class="tag-add">
-          <input id="add-tag" placeholder="+ tag" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" aria-label="Add a tag">
-          <button type="button" class="tag-go" data-tag-go="add" disabled>Add</button>
-        </div>
-        <div class="tag-row" id="add-tag-sugs"></div>
-        <button type="button" class="place" id="add-place" data-act="accept-place" hidden></button>
-      </section>
-
-      <div class="quest-attach">
-        <div class="mini-h">Also on a side quest</div>
-        <p class="hint">Optional. Topics file what this is. A side quest is why you kept it.</p>
-        <div class="tag-row" id="add-quest-chips"></div>
-      </div>
-
-      <button type="button" class="sheet-toggle" id="add-title-edit" data-title-edit="add"></button>
-      <div class="title-box" id="add-title-box" hidden>
-        <div class="mini-h">Title</div>
-        <textarea id="add-title-input" rows="2" placeholder="What is this?" aria-label="Title"></textarea>
-      </div>
-
-      <label class="sheet-check"><input type="checkbox" id="add-note-on">Add a note</label>
-      <div class="note-box" id="add-note-box" hidden>
-        <textarea id="add-note" placeholder="Why does this matter?" aria-label="Note"></textarea>
-        <div class="note-when"><label for="add-note-date">Note date</label><input type="date" id="add-note-date"></div>
-      </div>
-    </details>
-  </div>
-
-  <!-- …unless you already have it. Then the sheet is this instead: the bork
-       you have, where it is filed, when you saved it, and the two things you
+  <!-- …unless you already have it. Then the dialog shows the bookmark you
+       have, where it is filed, when you saved it, and the two things you
        might have meant. Mirrors iOS 1.1.1's AddSheet. -->
   <div id="add-dupe" hidden>
     <article class="add-card dupe-card">
@@ -1758,20 +1640,18 @@
   </div>
 
   <p class="err" id="add-err" role="alert"></p>
-  <div class="dialog-row">
-    <button class="btn ghost" id="add-cancel" data-act="close-add">Not now</button>
-    <button class="btn" id="add-save" data-act="save-add">Save</button>
-    <button type="button" class="btn ghost" id="add-remove" hidden>Remove</button>
-    <button type="button" class="btn" id="add-done" hidden>Done</button>
+  <div class="dialog-row add-row">
+    <button type="button" class="btn ghost" id="add-cancel" data-act="close-add">Not now</button>
+    <button type="button" class="btn" id="add-save" data-act="save-add">Save</button>
   </div>
 </dialog>
 
-<!-- A link dragged over the page: let go and it is borked, then filed. -->
+<!-- A link dragged over the page: let go and it is saved, then filed. -->
 <div id="drop-overlay" hidden aria-hidden="true">
   <div class="drop-card">
     <img src="/img/quests/rabbit.jpg" alt="" width="176" height="176" loading="lazy" decoding="async">
     <b>Drop to bookmark it</b>
-    <span>Let go and it's saved. One more tap files it.</span>
+    <span>Let go and it's saved. Then choose where it goes.</span>
   </div>
 </div>
 <!-- /region:add -->
@@ -1828,19 +1708,12 @@
 </dialog>
 
 <!-- region:edit -->
-<!-- Opening a bookmark is the save sheet (docs/save-sheet.js, in #save-sheet-root).
-     These hidden stand-ins remain only because code outside this region still
-     names them: the topic list writes its pick into #edit-topic (renderTrigger,
-     used by the sheet's "All topics" and by triage), and the shared tag/note
-     wiring binds #edit-tag, [data-tag-go="edit"] and #edit-note-on at load. -->
-<div id="edit-legacy" hidden aria-hidden="true">
-  <button type="button" id="edit-topic" tabindex="-1"></button>
-  <input id="edit-tag" tabindex="-1" aria-hidden="true"><button type="button" data-tag-go="edit" tabindex="-1" disabled></button>
-  <input type="checkbox" id="edit-note-on" tabindex="-1" aria-hidden="true">
-</div>
+<!-- Opening a bookmark is the save sheet (docs/save-sheet.js, in #save-sheet-root). -->
 <!-- /region:edit -->
 
-<!-- Topic picker: the app's "Pick a topic" sheet, opened over Add or Edit -->
+<!-- Topic picker: the app's "Pick a topic" sheet, opened over the entry dialog,
+     the save sheet's "All topics" and "Sort your bookmarks". A touch marks; the
+     coral button finishes (renderPickerUse writes its label). -->
 <dialog id="topic-dialog" aria-labelledby="tp-h">
   <div class="tp-head">
     <h2 id="tp-h" tabindex="-1">Pick a topic</h2>
@@ -1848,8 +1721,8 @@
   </div>
   <div id="tp-list"></div>
   <div class="dialog-row">
-    <button class="btn ghost" data-act="tp-cancel">Cancel</button>
-    <button class="btn" data-act="tp-done">Done</button>
+    <button type="button" class="btn ghost" data-act="tp-cancel">Cancel</button>
+    <button type="button" class="btn tp-use" id="tp-use" data-act="tp-done" disabled>Pick a topic</button>
   </div>
 </dialog>
 
@@ -2350,7 +2223,6 @@ async function api(path, { method = "GET", body, headers = {}, auth = true } = {
 let borks = new Map();
 let missions = new Map();
 let questDraft = null;
-let questFromAdd = false;    // the quest dialog was opened from the Add sheet
 let tab = "library";
 let lastTab = null;
 let platformFilter = null;   // Library
@@ -4609,10 +4481,16 @@ async function deleteAccount() {
 }
 
 /* ── Topic picker — the app's TopicPickerSheet + TopicPickerQuery, ported.
-   One sheet serves Add and Edit; `picks` is what each dialog will save. ── */
+   One sheet serves Add (picks.add: a topic chosen in the entry dialog before
+   pasting) and Edit (picks.edit: the save sheet's "All topics" and "Sort
+   your bookmarks"); `picks` is what each will use.
+   The 1.5 rule (release/web-upscale DESIGN §5, step C2): a touch marks
+   (tp.mark); one coral button finishes ("Use AI › Agents", or "Keep …" with
+   nothing marked); Cancel, Esc and the backdrop change nothing. Making a
+   topic or subtopic here marks it and the list stays. ── */
 const picks = { add: { topic: null, sub: null, source: null }, edit: { topic: null, sub: null, source: null } };
 const addedSubs = new Map();   // topic → Set of subtopics typed this session and not yet on a bork
-let tp = null;                 // the open picker: { which, snapshot, expanded, filter, adding }
+let tp = null;                 // the open picker: { which, mark, expanded, filter, adding, newTopic }
 
 /* Matching, ranking and the two "can I add this?" questions live in
    docs/picker.js (Core/TopicPickerQuery.swift's port) so node can test them. */
@@ -4660,27 +4538,14 @@ const allTopicNames = () => TAXONOMY.map(t => t.name).concat(myTopics().map(t =>
 const subName = (raw) => { const x = raw.trim().replace(/\s+/g, " "); return x.charAt(0).toUpperCase() + x.slice(1); };
 const CHEV = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
 
-/* The app's chip: the topic's own colour, "Topic › Subtopic", tap to change.
-   Everything downstream of the topic — the cover's fallback colour, which tags
-   we suggest, whether the tags could place it — is redrawn from here. */
+/* The entry dialog's line says where a paste will go when a topic was chosen
+   before it ("Paste it and it's saved straight into Fitness"). */
 function renderTrigger(which) {
-  const p = picks[which], t = topicFor(p.topic);
-  const el = $(`${which}-topic`);
-  el.setAttribute("style", t ? chipStyle(t.hue) : "");
-  el.innerHTML = (t
-    ? `<span class="tp-label">${esc(t.name)}${p.sub ? `<span class="tp-sep">›</span>${esc(p.sub)}` : ""}</span>`
-    : `<span class="tp-label tp-empty">Pick a topic</span>`) + CHEV;
-  // Filed for you, however it was filed — offline or by the model. A topic you
-  // picked yourself needs no explaining.
-  if (which === "add") {
-    $("add-suggest").hidden = !p.source || p.source === "user";
-    if (!$("add-details").hidden) paintAddCard();
-  }
-  renderTags(which);
+  if (which === "add" && $("add-dialog").open) renderAdd();
 }
 function openPicker(which, { newTopic = false } = {}) {
   const p = picks[which];
-  tp = { which, snapshot: { ...p }, expanded: p.topic, filter: "", adding: null, newTopic, focusNewTopic: newTopic };
+  tp = { which, mark: null, expanded: p.topic, filter: "", adding: null, newTopic, focusNewTopic: newTopic };
   $("tp-q").value = "";
   renderPicker();
   openDlg($("topic-dialog"));
@@ -4735,7 +4600,7 @@ function tpTopicRowHTML(t, p, needle) {
 }
 function renderPicker() {
   if (!tp) return;
-  const p = picks[tp.which], needle = tp.filter.trim();
+  const p = tp.mark || picks[tp.which], needle = tp.filter.trim();   // what is marked shows as chosen
   const { builtin, mine, ranked } = tpShown(tp.filter);
   const shown = ranked || builtin.concat(mine);
   // Clearing the search must not collapse the open topic. Otherwise the best
@@ -4773,15 +4638,37 @@ function renderPicker() {
   if (nu) { nu.value = draft; if (tp.focusNew) { nu.focus(); tp.focusNew = false; } }
   const nt = $("tp-new-topic");
   if (nt) { nt.value = topicDraft; if (tp.focusNewTopic) { nt.focus(); nt.select(); tp.focusNewTopic = false; } }
+  renderPickerUse();
 }
-/* A pick both sets the value and closes the sheet — same as the app. */
-function commitPick(topic, sub) {
-  const p = picks[tp.which];
-  p.topic = topic; p.sub = topic ? sub : null; p.source = "user";
-  renderTrigger(tp.which);
+const pickName = (p) => { const t = topicFor(p.topic); return t ? SavedContent.breadcrumb(t.name, p.sub) : null; };
+/* The coral button: "Use AI › Agents" for what is marked; with nothing
+   marked, "Keep AI › Agents" when there is a filing already, else a disabled
+   "Pick a topic". */
+function renderPickerUse() {
+  const b = $("tp-use");
+  if (!tp || !b) return;
+  const m = tp.mark, now = picks[tp.which], kept = now.topic && pickName(now);
+  if (m) { b.disabled = false; b.textContent = m.topic ? `Use ${pickName(m)}` : "Leave it unfiled"; }
+  else if (kept) { b.disabled = false; b.textContent = `Keep ${kept}`; }
+  else { b.disabled = true; b.textContent = "Pick a topic"; }
+}
+/* A touch marks; the list stays, and the button says what it will do. */
+function markPick(topic, sub) {
+  if (!tp) return;
+  tp.mark = { topic: topic || null, sub: topic ? sub || null : null };
+  renderPicker();
+}
+/* The coral button: what is marked becomes the pick, and the list closes. */
+function usePick() {
+  if (!tp) return;
+  const m = tp.mark;
+  if (m) {
+    Object.assign(picks[tp.which], { topic: m.topic, sub: m.sub, source: "user" });
+    renderTrigger(tp.which);
+  }
   closePicker(true);
 }
-function addSubtopicTo(topicID, raw, dismissAfter) {
+function addSubtopicTo(topicID, raw) {
   const name = subName(raw);
   if (name.length < 2) { $("tp-new-name")?.focus(); return; }
   const subs = allSubs(topicID);
@@ -4792,11 +4679,9 @@ function addSubtopicTo(topicID, raw, dismissAfter) {
     taxonomySync.put("subtopics", { id: topicID + "|" + name.toLowerCase(), category_id: topicID, name });
     track("subtopic_added");
   }
-  const p = picks[tp.which];
-  p.topic = topicID; p.sub = existing || name; p.source = "user";
+  // Made here: marked, and the list stays (the coral button uses it).
   tp.expanded = topicID; tp.adding = null;
-  renderTrigger(tp.which);
-  if (dismissAfter) closePicker(true); else renderPicker();
+  markPick(topicID, existing || name);
 }
 /* The app's TopicPickerSheet.addTopic. A name you already have always wins —
    a built-in first, then one of yours, then the id `makeID` would give it — so
@@ -4815,116 +4700,51 @@ function addTopicNamed(raw) {
     track("topic_created", { where: tp.which });
   }
   const topic = match || topicFor(id);
-  const p = picks[tp.which];
-  p.topic = topic.id; p.sub = null; p.source = "user";
   tp.expanded = topic.id; tp.newTopic = false; tp.filter = "";
   $("tp-q").value = "";
-  renderTrigger(tp.which);
-  renderPicker();
+  markPick(topic.id, null);
   $("tp-list").querySelector(`[data-tp-topic="${topic.id}"]`)?.scrollIntoView({ block: "start" });
 }
 /* "+ New topic", from the end of the Browse grid. A topic here is only ever a
    `bookmarks.category_id`, so naming one lands you in the sheet that files
-   something under it — the picker over the Add sheet, name field already open. */
+   something under it — the picker over the entry dialog, name field already open. */
 function openNewTopic() {
   if (demoMode) { toast("Sign up free and your own topics are yours.", "Sign up", exitDemoToSignup); return; }
   openAdd();
   openPicker("add", { newTopic: true });
 }
-function closePicker(done) {
+/* Cancel (and Esc, and the backdrop) close with nothing changed: a mark is
+   only ever written by the coral button. */
+function closePicker() {
   if (!tp) return;
-  if (!done) { Object.assign(picks[tp.which], tp.snapshot); renderTrigger(tp.which); }
   tp = null;
   closeDlg($("topic-dialog"));
 }
 
-/* ── The parts Add and Edit share ───────────────────────────────────────────
-   AddSheet.swift and DetailSheet.swift show the same controls over the same
-   fields, so these are written once and told which dialog they are in. ── */
-const sheetTags = { add: [], edit: [] };
-const addDropped = new Set();   // auto tags you took off; we don't put them back
-let addLastURL = null;          // the link the sheet's tags/title belong to
-
+/* A tag as Core keeps it: `#` stripped, trimmed, lowercased, one space. */
 const cleanTag = (raw) => String(raw ?? "").replace(/#/g, "").trim().toLowerCase().replace(/\s+/g, " ");
-/* Today, in the local day — not UTC, which is tomorrow for half the world. */
-const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-
-const syncTagGo = (which) =>
-  document.querySelector(`[data-tag-go="${which}"]`).disabled = !cleanTag($(`${which}-tag`).value.split(",")[0]);
-
-/* Enter, a comma and the Add button all mean the same thing. `#` is stripped,
-   everything is lowercased, duplicates are dropped — Core's rules. */
-function commitTag(which) {
-  const field = $(`${which}-tag`);
-  for (const part of field.value.split(",")) {
-    const tag = cleanTag(part);
-    if (tag && !sheetTags[which].includes(tag)) sheetTags[which].push(tag);
-  }
-  field.value = "";
-  syncTagGo(which);
-  renderTags(which);
-}
-function dropTag(which, tag) {
-  sheetTags[which] = sheetTags[which].filter(t => t !== tag);
-  if (which === "add") addDropped.add(tag);
-  renderTags(which);
-}
-function useTag(which, tag) {
-  if (!sheetTags[which].includes(tag)) sheetTags[which].push(tag);
-  addDropped.delete(tag);
-  renderTags(which);
-  $(`${which}-tag`).focus();
-}
-/* ── region:edit ── */
-/* Tags you've used on this topic + subtopic, newest first (Core/TagRecency).
-   Not the library's global greatest hits: a Marketing › Ads save should offer
-   the tags you put on Marketing › Ads. */
-function renderTags(which) {
-  if (which !== "add") return;   // the save sheet draws its own tags (docs/filing-panel.js)
-  const p = picks[which];
-  $(`${which}-tag-chips`).innerHTML = sheetTags[which].map(t =>
-    `<button type="button" class="tag-chip on" data-drop-tag="${esc(t)}" data-for="${which}" aria-label="Remove tag ${esc(t)}">#${esc(t)}<span class="x" aria-hidden="true">✕</span></button>`).join("");
-  const suggestions = TagRecency.suggestions(
-    live().map(r => ({ categoryID: r.category_id, subcategory: r.subcategory, tags: r.tags || [], at: r.updated_at })),
-    { categoryID: p.topic, subcategory: p.sub, excluding: sheetTags[which], prefix: $(`${which}-tag`).value });
-  $(`${which}-tag-sugs`).innerHTML = suggestions.map(t =>
-    `<button type="button" class="tag-chip" data-use-tag="${esc(t)}" data-for="${which}" aria-label="Add tag ${esc(t)}">#${esc(t)}</button>`).join("");
-  if (which === "add") renderPlacement();
-}
-/* ── /region:edit ── */
-function toggleNote(which, on) {
-  $(`${which}-note-box`).hidden = !on;
-  if (!on) return;
-  const date = $(`${which}-note-date`);
-  if (!date.value) date.value = todayISO();
-  $(`${which}-note`).focus();
-}
-function openTitleEditor(which) {
-  $(`${which}-title-edit`).hidden = true;
-  $(`${which}-title-box`).hidden = false;
-  $(`${which}-title-input`).focus();
-}
 
 /* ── region:add ── */
-/* ── Add flow ── */
-let addPreview = null;      // what /preview came back with
-let addTitle = "";          // the title this would be saved under
-let addTitleFetched = false;
-let addReading = false;
-let addTitleTouched = false;   // once you edit the title, a late fetch leaves it alone
-let addOffline = null;      // the offline filer's answer for the link on screen
-let addQuests = new Set();  // side quests this bork will join
-let addSeq = 0;             // bumps per URL edit so a slow suggestion can't land on a later link
-let addDupe = null;         // id of the live bork this link already is, if any
-/* Quick File. Tap 1 saves, and from then on the sheet is about a bork that
-   exists: `qf` is that session — the row, what the preview and the model
-   said, the guess we last wrote, the dial, and how it ended. It outlives the
-   sheet: a preview or a model answer that lands after you closed it still
-   reaches the row, but a guess is only ever written over the guess we wrote
-   (filing_source "automatic", same topic). Yours always wins. */
+/* ── Add flow ──
+   1. The entry dialog (#add-dialog): "Bookmark a link" and one field. A
+      paste, Enter or Save saves the link at once (saveAdd), before anything
+      is read or filed: duplicates, the save limit and errors are handled
+      there, exactly as they always were.
+   2. The save sheet (docs/save-sheet.js) then opens over the new row in its
+      `new` mode: the post is read on the left ("Reading the post on X…"),
+      the wheel and the filing panel are on the right, and only Done
+      finishes. A touch chooses; nothing closes by itself.
+   The N key, the top bar's button, the Library's paste bar, ⌘V on the page
+   and a dropped link all come through openAdd / borkLink to the same place. */
+let addSeq = 0;             // bumps per URL edit so an answer can't land on a later link
+let addDupe = null;         // id of the live bookmark this link already is, if any
+let addVia = null;          // how the save happened: paste, enter, clipboard, drop; otherwise the button
+let addOpener = null;       // where focus goes back to when the sheet closes
+/* The add session: the row this paste saved, what the read and the model
+   said, and the guess the sheet left. It outlives the sheet, so a model
+   answer that lands after it closed still reaches a guess nobody touched. */
 let qf = null;
-let addVia = null;          // how tap 1 happened: paste, enter, clipboard, drop; otherwise the button
-let qfUndo = null;          // { until, run }: Z undoes the last filing while its toast is up
+let qfUndo = null;          // { until, run }: Z undoes the last save while its toast is up
 
 /* Port of AddSheet.parsedURL: four characters, a host with a dot, and a bare
    host counts — pasting "youtube.com/watch?v=…" is a link, not a typo. */
@@ -4945,116 +4765,33 @@ function fillTopicSelect(sel, chosen) {
 function openAdd() {
   if (!store.session && !demoMode) { render(); showAuthStage("choose"); return; }
   if (demoMode) { toast("Sign up free and this + is yours.", "Sign up", exitDemoToSignup); return; }
-  // A sheet still on its way out hands its bork over before this one starts.
-  const sheet = $("add-dialog");
-  if (sheet.open && sheet.dataset.closing) { delete sheet.dataset.closing; sheet.classList.remove("closing"); sheet.close(); }
-  quickFileFinish();
+  const d = $("add-dialog");
+  if (d.open && d.dataset.closing) { delete d.dataset.closing; d.classList.remove("closing"); d.close(); }
+  const was = document.activeElement;
+  addOpener = was instanceof HTMLElement && was !== document.body && !was.closest("dialog") ? was : null;
   addSeq++;
-  addPreview = null; addTitle = ""; addTitleFetched = false; addReading = false; addOffline = null;
-  addTitleTouched = false; questFromAdd = false; addVia = null;
-  addQuests = new Set(); addDropped.clear(); sheetTags.add = []; addLastURL = null;
-  addDupe = null;
+  addDupe = null; addVia = null;
   picks.add = { topic: null, sub: null, source: null };
   $("add-url").value = ""; $("add-err").textContent = "";
-  $("add-tag").value = ""; syncTagGo("add");
-  $("add-title-input").value = ""; $("add-title-box").hidden = true; $("add-title-edit").hidden = false;
-  $("add-note-on").checked = false; $("add-note").value = ""; $("add-note-date").value = todayISO();
-  $("add-note-box").hidden = true; $("add-more").open = false;
-  $("add-thumb").removeAttribute("src");
   renderAdd();
-  openDlg($("add-dialog"));
+  if (!d.open) openDlg(d);
   $("add-url").focus();
   track("add_opened");
 }
-
-/* The bork you just saved — the app's compact previewRow with its green
-   "Saved". The cover falls back to the colour of the topic the dial is on,
-   with the platform glyph, so there is always something to look at. */
-function paintAddCard() {
-  const url = qf ? qf.url : parsedURL($("add-url").value);
-  if (!url) return;
-  const platform = detectPlatform(url), topic = topicFor(picks.add.topic);
-  $("add-cover").setAttribute("style", paletteVars(topic ? topic.hue : NEUTRAL_HUE));
-  $("add-glyph").innerHTML = glyph(platform);
-  const badge = $("add-badge");
-  badge.innerHTML = glyph(platform);
-  badge.setAttribute("aria-label", PLATFORM[platform].name);
-
-  const img = $("add-thumb"), src = addPreview?.image_url;
-  if (src && !badImg.has(src)) {
-    if (img.getAttribute("src") !== src) img.src = src;
-    img.hidden = false;
-  } else { img.hidden = true; img.removeAttribute("src"); }
-
-  const seconds = addPreview?.duration_seconds;
-  const dur = $("add-dur");
-  dur.hidden = !seconds;
-  if (seconds) dur.innerHTML = `<span aria-hidden="true">▶</span>${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-
-  $("add-title").textContent = addTitle || "Untitled";
-  const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } })();
-  const who = esc(addPreview?.author || host || PLATFORM[platform].name);
-  $("add-author").innerHTML = addReading
-    ? `${who} <i>· reading the link…</i>`
-    : (addTitleFetched ? who : `${who} <i>· couldn't read the page</i>`);
-}
-
-/* Where the tags you've added would file this, when nothing is filed yet —
-   AddSheet.tagPlacement. Same offline classifier, run over the tag words. */
-function renderPlacement() {
-  const button = $("add-place");
-  const url = parsedURL($("add-url").value);
-  // Once the link is saved the dial is where it gets filed; tags only tag.
-  if (qf || picks.add.topic || !sheetTags.add.length || !url) { button.hidden = true; return; }
-  const s = Filer.suggest(url, sheetTags.add.join(" "), null);
-  const topic = topicFor(s.topic);
-  if (!topic) { button.hidden = true; return; }
-  button.dataset.topic = s.topic;
-  button.dataset.sub = s.subtopic || "";
-  button.innerHTML = `<span aria-hidden="true">↳</span>File under ${esc(s.subtopic ? `${topic.name} › ${s.subtopic}` : topic.name)}?`;
-  button.hidden = false;
-}
-
-function renderAddQuests() {
-  const quests = liveMissions();
-  $("add-quest-chips").innerHTML = quests.map(m => {
-    const on = addQuests.has(m.id);
-    return `<button type="button" class="chip${on ? " on" : ""}" data-quest-pick="${esc(m.id)}" aria-pressed="${on}">${esc(m.title)}</button>`;
-  }).join("") + `<button type="button" class="chip new" data-act="new-quest">+ ${esc(quests.length ? "New side quest" : "Start a side quest")}</button>`;
-}
-
-/* Two steps in one sheet. Before tap 1: the link field (or, for a link you
-   already have, that bork). After it: "Saved. Where does it go?", the dial,
-   and Remove / Done in place of Not now / Bork it. */
+/* The entry dialog: the field and its line, or the bookmark you already have. */
 function renderAdd() {
-  const saved = !!qf;
-  const url = saved ? qf.url : parsedURL($("add-url").value);
-  const twin = !saved && addDupe && borks.get(addDupe);
-  const chosen = !saved && picks.add.source === "user" && topicFor(picks.add.topic);
-  $("add-h").textContent = saved ? "Saved. Where does it go?" : "Bookmark a link";
-  $("add-link").hidden = saved;
-  $("add-paste-hint").hidden = !!url;
-  $("add-paste-hint").textContent = chosen
-    ? `Paste it and it's saved straight into ${chosen.name}.`
-    : "Paste it and it's saved. One more tap files it.";
+  const twin = addDupe && borks.get(addDupe);
+  const chosen = picks.add.source === "user" && topicFor(picks.add.topic);
+  $("add-hint").hidden = !!twin;
+  $("add-hint").textContent = chosen
+    ? `Paste it and it's saved straight into ${SavedContent.breadcrumb(chosen.name, picks.add.sub)}.`
+    : "Paste it and it's saved. Then choose where it goes.";
   $("add-dupe").hidden = !twin;
-  $("add-details").hidden = !saved;
-  $("add-save").hidden = saved || !!twin;   // with a twin there is nothing to bork; there are two other things to do
-  $("add-cancel").hidden = saved;
-  $("add-remove").hidden = !saved || !!qf.filed;   // chosen, the toast's Undo is the way back
-  $("add-done").hidden = !saved;
-  if (twin) { renderDupe(twin); return; }
-  if (!saved) return;
-  quickFileRenderRefine();
-  if (!addTitleTouched) $("add-title-input").value = addTitle;
-  renderAddQuests();
-  $("add-title-edit").textContent = `✎ ${addTitleFetched ? "Edit title" : "Write a title"}`;
-  renderTrigger("add");   // topic chip → cover colour, tags, placement
+  $("add-save").hidden = !!twin;   // with a twin there is nothing to save; the two buttons on its card are the choices
+  if (twin) renderDupe(twin);
 }
-
-/* The bork you already have, drawn from the row rather than from the sheet:
-   its cover, its title, its topic in the topic's own colour, and the day it
-   was saved. Same pieces as a library card, laid out for one line of answer. */
+/* The bookmark you already have, drawn from the row: its cover, its title,
+   its topic in the topic's own colour, and the day it was saved. */
 function renderDupe(r) {
   const d = displayFields(r), topic = topicFor(r.category_id), hue = topic ? topic.hue : NEUTRAL_HUE;
   $("dupe-cover").setAttribute("style", paletteVars(hue));
@@ -5071,197 +4808,91 @@ function renderDupe(r) {
     + `<span class="when"><span class="sep" aria-hidden="true">·</span>saved ${esc(fmtDate(r.saved_at))}</span>`;
 }
 
-/* Everything the save path reads, seeded from the bork you already have — so
-   "Save again anyway" re-saves *that* bork and cannot quietly re-file it,
-   drop its tags or lose its note. Core/Store.save's rule, which is that a
-   second save enriches a link in place and never replaces it.
-   `source: "user"` because that filing was chosen by a person: it also stops
-   the offline filer and the model from having another go at it. */
-function seedFromDupe(r) {
-  addPreview = (r.image_url || r.author || r.duration_seconds != null)
-    ? { image_url: r.image_url ?? null, author: r.author ?? null, duration_seconds: r.duration_seconds ?? null }
-    : null;
-  addTitle = r.title || ""; addTitleFetched = !!r.title; addReading = false; addTitleTouched = false;
-  addOffline = null;
-  $("add-title-input").value = r.title || "";
-  picks.add = { topic: topicFor(r.category_id) ? r.category_id : null, sub: r.subcategory || null, source: "user" };
-  sheetTags.add = (r.tags || []).map(cleanTag).filter(Boolean);
-  const hasNote = !!(r.note_text || "").trim();
-  $("add-note-on").checked = hasNote;
-  $("add-note").value = r.note_text || "";
-  $("add-note-date").value = r.note_date || todayISO();
-  $("add-note-box").hidden = !hasNote;
+/* The link field changed. A paste is the save; typing waits for Enter or
+   Save, so half a link is never saved. A link you already have shows the
+   bookmark you have instead; a deleted one is a new link again, exactly as
+   it is to saveAdd and to the phone. */
+function addLinkChanged(pasted) {
+  $("add-err").textContent = "";
+  const url = parsedURL($("add-url").value);
+  addSeq++;   // any edit invalidates an answer already in flight
+  if (picks.add.source !== "user") picks.add = { topic: null, sub: null, source: null };
+  if (!url) { addDupe = null; renderAdd(); return; }
+  const twin = borks.get(stableID(url) || "");
+  if (twin && !twin.deleted_at) { addDupe = twin.id; renderAdd(); return; }
+  addDupe = null;
+  renderAdd();
+  if (pasted) { addVia = addVia || "paste"; saveAdd(); }
 }
-/* Leaving a duplicate behind for a different link: the topic, the note and
-   the picture on the sheet belonged to the other bork, not to this one. */
-function clearDupe() {
-  addDupe = null; addPreview = null; addTitleFetched = false;
-  picks.add = { topic: null, sub: null, source: null };
-  $("add-note-on").checked = false; $("add-note").value = "";
-  $("add-note-date").value = todayISO(); $("add-note-box").hidden = true;
+/* ⌘V anywhere, the paste bar, or a link dropped on the page: the entry
+   dialog, and the same save. */
+function borkLink(url, via) {
+  const d = $("add-dialog");
+  if (!d.open || d.dataset.closing) openAdd();
+  if (!d.open) return;   // signed out or the demo (openAdd said why)
+  $("add-url").value = url;
+  addVia = via;
+  addLinkChanged(true);
 }
-
-/* Filing, in the phone's order — after the save now, never before it.
-   1. Tap 1 saves the link at once, under our best offline guess (FilingSuggest
-      over `Filer`, the port of Core/Categorizer.swift) and marked
-      "automatic". There is nothing to wait for and nothing to spin.
-   2. The real page title and description arrive → the row gets them, and the
-      dial re-ranks on the caption and its hashtags.
-   3. Signed in, ask the categorize function (quota'd at 200 a day) once,
-      however sure that ranking already is, and re-rank with its answer: one
-      more piece of evidence, so sure keywords or your history with a
-      creator can still win.
-
-   Each new ranking reaches the dial through offer(): untouched, it crossfades;
-   touched, nothing moves under your thumb. A topic you pick yourself
-   outranks all three, always. */
-function fileOffline(url) {
-  const s = Filer.suggest(url, addTitle, null, { description: addPreview?.description || null, author: addPreview?.author || null });
-  addOffline = s;
-  mergeTags(s.tags);
-  return s;
-}
-/* The header over the dial says exactly as much as the evidence supports —
-   "Sorted for you" over a wrong topic is what a first user saw. The copy is
-   QuickFileDial.header, shared with triage and the lab page. Re-run whenever
-   the (hidden) topic chip re-renders, so a pick made in the picker updates
-   it without a hook there. */
-function renderFilingState() {
-  const s = qf;
-  const h = QuickFileDial.header(s && (s.shown || s.ranking), { yours: !!(s && (s.filed || (s.pin && s.pin.reason === "yours"))) });
-  $("add-sorted-icon").innerHTML = h.icon; // a fixed inline SVG from QuickFileDial.header
-  $("add-sorted-h").textContent = h.text;
-  // The sheet's own title already asks where it goes.
-  $("add-filing-h").hidden = h.state === "none";
-  $("add-suggest").hidden = true;
-}
-new MutationObserver(renderFilingState).observe($("add-topic"), { childList: true });
-/* Automatic tags join what you typed; they never replace it, and a tag you
-   took off stays off. Once you have touched the tags in the refine panel they
-   only join its chips, switched off. */
-function mergeTags(tags) {
-  const s = qf;
-  for (const raw of tags || []) {
-    const tag = cleanTag(raw);
-    if (!tag || Filer.isSiteName(tag)) continue;
-    if (s && s.sugTags && !s.sugTags.includes(tag)) s.sugTags.push(tag);
-    if (addDropped.has(tag) || sheetTags.add.includes(tag) || (s && s.tagsEdited)) continue;
-    sheetTags.add.push(tag);
-  }
+/* The first link in pasted or dropped text (a uri-list's comments skipped). */
+function linkIn(text) {
+  const raw = String(text || "");
+  const found = raw.match(/https?:\/\/[^\s<>"']+/i);
+  if (found) return parsedURL(found[0].replace(/[).,;:!?]+$/, ""));
+  const first = raw.split(/\r?\n/).map(l => l.trim()).find(l => l && !l.startsWith("#")) || "";
+  return /\s/.test(first) ? null : parsedURL(first);
 }
 
-/* The preview, for the bork tap 1 just saved. Its title, picture, author and
-   caption go onto the row by Enrichment.preview's rules (a title you wrote is
-   never replaced), and then the dial re-ranks on the real headline. */
-async function fetchPreviewInto(url, seq) {
-  const s = qf;
-  if (!s || s.url !== url) return;
-  let d = null;
-  try { d = await api("/functions/v1/preview", { method: "POST", body: { url } }); }
-  catch { /* preview is a bonus, never a blocker */ }
-  if (s.removed) return;
-  if (d && (d.title || d.image_url)) {
-    const title = d.title ? decodeEntities(d.title) : null;
-    s.preview = { ...d, title };
-    if (title) s.title = title;
-    quickFileWrite(s, (row) => {
-      const p = Enrichment.preview(row, s.preview, Filer.fallbackTitle(url));
-      return { ...p, body_text: p.body_text || row.body_text || null, author: p.author || row.author || null,
-        duration_seconds: row.duration_seconds ?? d.duration_seconds ?? null };
-    });
-  }
-  if (qf === s) {
-    addPreview = s.preview || null;
-    if (s.preview?.title && !addTitleTouched) addTitle = s.preview.title;
-    addTitleFetched = !!s.preview?.title;
-    addReading = false;
-    fileOffline(url);            // again, now with the real headline: its tags
-    quickFileLateTags(s);
-    renderAdd();
-  }
-  quickFileRerank(s);
-  suggestTopicFor(url, seq, s);
-}
-
-/* The model's judgement, once for every link saved here, however sure the
-   keywords already are; not for a re-save, a topic you picked first, or a
-   save you have filed or taken back. Silent on every failure — signed out,
-   offline, quota spent, server down all just leave the offline answer where
-   it is. The function drops low-confidence answers itself, so anything that
-   comes back with a topic is at least a fair guess.
-   It may answer after the sheet has closed: the row still gets it, as long as
-   the row still holds the guess we wrote. */
-async function suggestTopicFor(url, seq, session = qf) {
-  const s = session;
-  if (!s || s.url !== url || demoMode || !store.session || s.pin || s.removed) return;
-  const offline = addOffline;
-  try {
-    const d = await api("/functions/v1/categorize", { method: "POST", body: {
-      url, title: s.title || null, author: s.preview?.author || null, text: null,
-      description: s.preview?.description || null,
-      hashtags: Filer.hashtagsIn([s.title, s.preview?.description]),
-      tags: qf === s ? sheetTags.add.filter(t => !(offline?.tags || []).includes(t)) : [],
-      platform: detectPlatform(url),
-    } });
-    if (s.removed) return;
-    const answer = aiAnswer(d);
-    if (!answer) return;
-    s.ai = answer;
-    if (qf === s) { mergeTags(Array.isArray(d.tags) ? d.tags.slice(0, 4) : []); quickFileLateTags(s); }
-    quickFileRerank(s);
-  } catch { /* filing is a bonus; the person can always pick */ }
-}
-
-/* Tap 1: a paste into the field, Enter, "Bork it", ⌘V anywhere or a dropped
-   link. The save happens here and now — before the preview, the ranking's
-   second pass or the model — and the sheet becomes the dial over it.
+/* The save: a paste into the field, Enter, Save, ⌘V anywhere or a dropped
+   link. It happens here and now — before the post is read, the ranking's
+   second pass or the model — under our best offline guess (FilingSuggest
+   over `Filer`, the port of Core/Categorizer.swift), marked "automatic".
+   Then the save sheet opens over it.
    `again` is "Save again anyway" from the duplicate card. It is the same save
-   path, on the same stable ID, so it upserts the bork you already have — there
-   is no way for it to make a second row — and it keeps that bork's filing. */
+   path, on the same stable ID, so it upserts the bookmark you already have —
+   there is no way for it to make a second row — and it keeps that
+   bookmark's filing, tags and note (Core/Store.save: a second save enriches
+   in place and never replaces). */
 function saveAdd({ again = false } = {}) {
   if (!store.session || demoMode) {
     $("add-err").textContent = "Sign in to save to your web library.";
     return;
   }
-  if (qf) return;   // saved already: this sheet is the dial now
   const url = parsedURL($("add-url").value);
   const id = url && stableID(url);
   if (!id) { $("add-err").textContent = "That doesn't look like a link — paste a web address."; return; }
   const existing = borks.get(id);
   const dupe = !!(existing && !existing.deleted_at);
   if (dupe && !again) { $("add-err").textContent = "Already in your library."; return; }
-  commitTag("add");   // a tag typed but not yet added still counts
 
   const platform = detectPlatform(url);
-  if (!dupe) { addPreview = null; addTitle = Filer.fallbackTitle(url); addTitleFetched = false; }
-  fileOffline(url);   // its tags
-  // Where it goes for now. A re-save keeps the filing it has (Core/Store.save:
-  // a second save enriches in place and never re-files); a topic you picked
-  // before pasting is yours; otherwise our best offline guess, as a guess.
+  const title = (dupe && existing.title) || Filer.fallbackTitle(url);
+  const offline = Filer.suggest(url, title, null, { description: null, author: null });
+  // Where it goes for now. A re-save keeps the filing it has; a topic you
+  // picked before pasting is yours; otherwise our best offline guess, as a guess.
   const chosen = !dupe && picks.add.source === "user" && topicFor(picks.add.topic) ? picks.add : null;
   const pin = dupe && topicFor(existing.category_id)
     ? { categoryID: existing.category_id, subcategory: existing.subcategory || null, reason: existing.filing_source === "automatic" ? "guess" : "yours" }
     : chosen ? { categoryID: chosen.topic, subcategory: chosen.sub || null, reason: "yours" } : null;
-  const session = { url, title: addTitle || Filer.fallbackTitle(url), preview: dupe ? addPreview : null, ai: null, pin, created: !dupe };
+  const session = { url, title, ai: null, aiTags: [], pin, created: !dupe, input: null };
   const ranking = quickFileRanking(session);
   const best = ranking.preselect === 0 ? ranking.candidates[0] : null;
-  const note = $("add-note-on").checked ? $("add-note").value.trim() : "";
   const now = new Date().toISOString();
   const row = {
-    id, url,
-    title: $("add-title-input").value.trim() || addTitle || Filer.fallbackTitle(url),
-    platform, kind: PLATFORM[platform].kind, tags: sheetTags.add.slice(),
+    id, url, title,
+    platform, kind: PLATFORM[platform].kind,
+    tags: dupe ? (existing.tags || []).slice() : addCleanTags(offline.tags),
     category_id: dupe ? existing.category_id ?? null : best ? best.categoryID : null,
     subcategory: dupe ? existing.subcategory ?? null : best ? best.subcategory ?? null : null,
     filing_source: dupe ? existing.filing_source ?? null : chosen ? "user" : "automatic",
-    tags_edited: true, title_edited: addTitleTouched || existing?.title_edited || false,
+    tags_edited: true, title_edited: existing?.title_edited || false,
     enrichment_version: existing?.enrichment_version ?? null,
     enrichment_attempts: existing?.enrichment_attempts ?? null,
     enrichment_attempted_at: existing?.enrichment_attempted_at ?? null,
-    // Nothing on this sheet writes body_text, so a re-save must not erase the
-    // one the importer or the phone put there.
+    // A re-save must not erase the words the importer or the phone put there.
     body_text: (dupe && existing.body_text) || null,
-    note_text: note || null, note_date: note ? ($("add-note-date").value || todayISO()) : null,
+    note_text: dupe ? existing.note_text ?? null : null,
+    note_date: dupe ? existing.note_date ?? null : null,
     author: (dupe && existing.author) || Filer.fallbackAuthor(url),
     image_url: (dupe && existing.image_url) || null,
     duration_seconds: dupe ? existing.duration_seconds ?? null : null,
@@ -5272,50 +4903,178 @@ function saveAdd({ again = false } = {}) {
   platformFilter = null;
   if (tab !== "library") setTab("library", { focus: false }); else { render(); window.scrollTo({ top: 0 }); }
   const props = { platform, is_first: isFirst, via: addVia || "button", filed: chosen ? "user" : best ? ranking.evidence : "none",
-    tags: row.tags.length, note: !!note };
+    tags: row.tags.length, note: false };
   if (again) props.duplicate = true;   // only ever true; a first save says nothing about it
   track("bork_added", props);
   commit(row, existing || null);
   // A topic of yours becomes real the moment something is filed under it, so
   // that is also the moment to ask for its picture.
   askTopicArt([row.category_id].filter(Boolean));
-  quickFileStart(id, session, ranking);
+  addOpenSheet(id, session, ranking, offline);
 }
 
-/* ── Quick File: the dial's half of the sheet ──
+/* ── After the save: the sheet, the read, the model ──
    Everything from here to the Edit flow is a function declaration: node runs
    this stretch on its own (Scripts/test_account_rules.mjs). */
-function quickFileStart(id, session, ranking) {
+function addCleanTags(tags) {
+  return [...new Set((tags || []).map(cleanTag).filter(t => t && !Filer.isSiteName(t)))];
+}
+function addOpenSheet(id, session, ranking, offline) {
   const row = borks.get(id);
   if (!row) return;
-  // A re-save of a bork you filed, or a topic you picked before pasting, is
-  // already chosen: the panel shows at once, nothing is written and nothing
-  // drains until you change something.
-  const pin = session.pin, mine = pin && pin.reason === "yours"
-    ? ranking.candidates.find(c => c.categoryID === pin.categoryID) : null;
-  qf = Object.assign(session, {
-    id, ranking, shown: ranking, removed: false, more: false, dial: null,
-    filed: mine ? { ...mine, subcategory: pin.subcategory ?? null } : null,
-    before: null, drainTimer: null, drainStopped: !!mine, tagsEdited: false,
-    sugTags: (addOffline?.tags || []).map(cleanTag).filter(t => t && !Filer.isSiteName(t)),
-    guess: { categoryID: row.category_id ?? null, subcategory: row.subcategory ?? null },
+  const s = qf = Object.assign(session, { id, ranking, offline, removed: false, closed: false, asked: false, closedGuess: null });
+  const d = $("add-dialog");
+  if (d.open) { delete d.dataset.closing; d.classList.remove("closing"); d.close(); }   // the entry dialog hands over to the sheet
+  // A new save is read now; a re-save only when it still lacks words or a picture.
+  const reading = s.created || !Enrichment.hasWords(row) || !row.image_url ? addRead(s) : null;
+  SaveSheet.open(row, {
+    mode: "new", opener: addOpener, createdHere: s.created,
+    reading, retry: () => addRead(s),
+    panel: addPanelOptions(s),
+    onRemove: () => addRemove(s),
+    undo: s.created ? () => addUndo(s) : null,
+    onClose: (info) => addClosed(s, info),
   });
   addVia = null;
-  addReading = !session.preview;   // a fresh link is being read; a re-save already has its picture
-  addTitle = row.title || addTitle;
-  renderAdd();
-  qf.dial = QuickFileDial.mount($("add-dial"), {
-    ranking, topic: quickFileTopic, mode: "sheet", input: quickFileInput(qf),
-    refine: true, chosen: qf.filed,
-    onConfirm: (c, how) => quickFileChoose(c, how),
-    onMore: () => quickFileMore(),
-    onLater: () => closeDlg($("add-dialog")),
-  });
-  syncPicksToDial();
-  renderFilingState();
-  quickFileRenderRefine();
-  qf.dial.focus();
-  if (!session.preview) fetchPreviewInto(qf.url, addSeq);
+  if (!reading) suggestTopicFor(s);
+}
+/* What the filing panel gets from this paste, on top of what the sheet's
+   host gives every bookmark (sheetPanelOptions, region edit). */
+function addPanelOptions(s) {
+  const o = s.offline;
+  return {
+    ranking: s.ranking, input: quickFileInput(s),
+    guesserTags: o && o.topic ? { [o.topic]: addCleanTags(o.tags) } : {},
+  };
+}
+/* "Read into it": the post's words, author, date and picture, read now —
+   X's oEmbed and the preview function (docs/post-reader.js), through the
+   background queue's own reader and writer, but never through its daily
+   budget. Resolves to the row as stored afterwards (or as read, when the
+   write could not land), or null. */
+function addRead(s) {
+  const read = (async () => {
+    const row = borks.get(s.id);
+    if (!row || row.deleted_at) return null;
+    let patch = null;
+    try { patch = await enrichmentQueue.preview(row); } catch { patch = null; }
+    const now = borks.get(s.id);
+    if (!patch || !now || now.deleted_at) return now || null;
+    return (await addWriteRead(s.id, patch)) || { ...now, ...patch };
+  })();
+  read.then(() => { addLate(s); suggestTopicFor(s); }, () => {});
+  return read;
+}
+/* The read's patch, written by apply_bookmark_preview (the queue's write),
+   once the save itself — and any filing made since — has reached the server:
+   the RPC only writes over the row it was told about. */
+async function addWriteRead(id, patch) {
+  for (let i = 0; i < 3; i++) {
+    await (commit.chains && commit.chains.get(id));
+    const cur = borks.get(id);
+    if (!cur || cur.deleted_at) return null;
+    let saved = null;
+    try { saved = await enrichmentQueue.save(cur, patch, cur.updated_at); } catch { return null; }
+    if (!saved || !saved.length) continue;   // something was written in between: read the stamp again
+    enrichmentQueue.changed(saved);
+    // A change made here while the write was on its way is newer than the
+    // server's row: carry the read into it, so its own write keeps the words.
+    const mine = borks.get(id), got = saved.find(r => r.id === id);
+    if (got && mine && mine.updated_at > got.updated_at) {
+      const keep = {};
+      for (const k of ["title", "body_text", "image_url", "author", "enrichment_version", "posted_at", "avatar_url"]) {
+        if (!(k in got) || (k === "title" && mine.title_edited === true)) continue;
+        keep[k] = got[k];
+      }
+      commit({ ...mine, ...keep }, mine);
+    }
+    return borks.get(id);
+  }
+  return null;
+}
+/* The model's judgement, once for every link saved here, on the words the
+   read found; not for a re-save or a topic you picked first. Silent on every
+   failure — signed out, offline, quota spent, server down all just leave the
+   offline answer where it is. */
+async function suggestTopicFor(s) {
+  if (!s || s.asked || s.pin || s.removed || demoMode || !store.session) return;
+  s.asked = true;
+  const row = borks.get(s.id) || {};
+  try {
+    const d = await api("/functions/v1/categorize", { method: "POST", body: {
+      url: s.url, title: row.title || s.title || null, author: row.author || null,
+      text: PostContent.words(row) || null, description: null,
+      hashtags: Filer.hashtagsIn([row.title, row.body_text]), tags: [],
+      platform: detectPlatform(s.url),
+    } });
+    if (s.removed) return;
+    const answer = aiAnswer(d);
+    if (!answer) return;
+    s.ai = answer;
+    s.aiTags = Array.isArray(d.tags) ? d.tags.slice(0, 4) : [];
+    addLate(s);
+  } catch { /* filing is a bonus; the person can always pick */ }
+}
+/* A late answer (the read, the model): the ranking again, on what is known
+   now. With the sheet up it goes to the panel, which re-deals an untouched
+   wheel and otherwise offers "✨ AI suggests …". After the sheet closed, it
+   still lands on a guess nobody touched. */
+function addLate(s) {
+  if (!s || s.removed) return;
+  const row = borks.get(s.id);
+  if (!row || row.deleted_at) return;
+  const words = PostContent.words(row);
+  s.title = row.title || s.title;
+  s.input = { url: s.url, title: s.title || "", text: words || null, description: null, author: row.author || null, ocrText: null };
+  let ranking;
+  try { ranking = quickFileRanking(s); } catch { return; }
+  s.ranking = ranking;
+  const open = SaveSheet.current();
+  if (open && open.id === s.id && open.mode === "new" && !s.closed) {
+    open.panel.applyLate({ ranking, ai: s.ai, words: words || null, input: s.input,
+      tags: addCleanTags([...Filer.hashtagsIn([row.title, row.body_text]), ...(s.aiTags || [])]) });
+    return;
+  }
+  const g = s.closedGuess;
+  if (s.pin || !g || row.filing_source !== "automatic" || (row.category_id ?? null) !== g.category_id || (row.subcategory ?? null) !== g.subcategory) return;
+  const best = ranking.preselect === 0 ? ranking.candidates[0] : null;
+  if (!best || (best.categoryID === g.category_id && (best.subcategory ?? null) === g.subcategory)) return;
+  s.closedGuess = { category_id: best.categoryID, subcategory: best.subcategory ?? null };
+  commit({ ...row, ...s.closedGuess }, row);
+}
+/* The sheet closed. What it left is the guess a late answer may still
+   improve; Z undoes the save while the toast shows. */
+function addClosed(s, { how, status, undo }) {
+  s.closed = true;
+  const row = borks.get(s.id);
+  s.closedGuess = row && !row.deleted_at && row.filing_source === "automatic"
+    ? { category_id: row.category_id ?? null, subcategory: row.subcategory ?? null } : null;
+  if (how === "delete") return;
+  const kind = status ? status.kind : null;
+  if (how === "done" || kind === "yours") track("bork_filed", { how: how === "done" ? "done" : how, evidence: s.ranking ? s.ranking.evidence : "none" });
+  else track("bork_kept_guess", { filed: !!(row && row.category_id) });
+  qfUndo = undo ? { until: Date.now() + 8000, run: undo } : null;
+}
+/* Undo on a new save: it was the mistake. A tombstone like any delete, so
+   pasting the link again (here or on the phone) starts over. */
+function addUndo(s) {
+  qfUndo = null;
+  const cur = borks.get(s.id);
+  if (!cur || cur.deleted_at) return;
+  s.removed = true;
+  track("bork_removed", { platform: cur.platform, after_save: true });
+  commit({ ...cur, deleted_at: new Date().toISOString() }, cur);
+  toast("Bookmark removed.");
+}
+/* ⋯ › Remove this bookmark: the same, with its own Undo. */
+function addRemove(s) {
+  const row = borks.get(s.id);
+  s.removed = true;
+  if (!row || row.deleted_at) return;
+  const gone = { ...row, deleted_at: new Date().toISOString() };
+  track("bork_removed", { platform: row.platform, after_save: true });
+  commit(gone, row);
+  toast("Removed.", "Undo", () => { justAdded.add(row.id); commit({ ...row, deleted_at: null }, gone); toast("Back where it was."); });
 }
 /* The page's topic, as the dial wants it: name, hue, clay art and the
    subtopics its chips can offer. */
@@ -5344,7 +5103,7 @@ function filingMemory() {
   return filingMemory.value;
 }
 function quickFileInput(s) {
-  return { url: s.url, title: s.title || "", text: null, description: s.preview?.description || null, author: s.preview?.author || null, ocrText: null };
+  return s.input || { url: s.url, title: s.title || "", text: null, description: null, author: null, ocrText: null };
 }
 function quickFileRanking(s) {
   return FilingSuggest.rank(quickFileInput(s), filingMemory(), { ai: s.ai || null, pinned: s.pin || null, taxonomyOrder: filingOrder(), now: Date.now() });
@@ -5357,184 +5116,9 @@ function aiAnswer(d) {
   const subs = TOPIC_BY_ID[d.topic].subs || [];
   return { topic: d.topic, subtopic: subs.includes(d.subtopic) ? d.subtopic : null, confidence: d.confidence === "high" ? "high" : "medium" };
 }
-/* A late answer: offered to the dial while the sheet is up, and written over
-   the stored guess while it is still ours. A thinner answer never un-files. */
-function quickFileRerank(s) {
-  if (s.removed) return;
-  const ranking = quickFileRanking(s);
-  s.ranking = ranking;
-  if (qf === s && s.dial) {
-    const fresh = !s.dial.touched && !s.filed;
-    s.dial.offer(ranking);   // chosen, the dial only badges; the choice never moves
-    if (fresh) { s.shown = ranking; syncPicksToDial(); renderFilingState(); }
-    if (s.filed) quickFileRenderRefine();
-  }
-  if (s.pin || s.filed) return;
-  const best = ranking.preselect === 0 ? ranking.candidates[0] : null;
-  if (best) quickFileWrite(s, () => ({ category_id: best.categoryID, subcategory: best.subcategory ?? null }), { guess: true });
-}
-/* A write onto the bork this session saved. A guess is only written over the
-   guess we wrote last: once it is filed — here, on the phone, anywhere — the
-   row is yours and stays yours. */
-function quickFileWrite(s, patch, { guess = false } = {}) {
-  const row = borks.get(s.id);
-  if (!row || row.deleted_at) return false;
-  if (guess && (row.filing_source !== "automatic"
-      || (row.category_id ?? null) !== s.guess.categoryID || (row.subcategory ?? null) !== s.guess.subcategory)) return false;
-  const changes = patch(row);
-  const next = { ...row, ...changes };
-  if (Object.keys(changes).every(k => JSON.stringify(next[k] ?? null) === JSON.stringify(row[k] ?? null))) return false;
-  if (guess) s.guess = { categoryID: next.category_id ?? null, subcategory: next.subcategory ?? null };
-  commit(next, row);
-  return true;
-}
-/* What the folded-away half of the sheet holds, as fields of the row. */
-function quickFileDetails() {
-  commitTag("add");
-  const note = $("add-note-on").checked ? $("add-note").value.trim() : "";
-  const typed = $("add-title-input").value.trim();
-  const out = { tags: sheetTags.add.slice(), tags_edited: true, note_text: note || null,
-    note_date: note ? ($("add-note-date").value || todayISO()) : null };
-  if (addTitleTouched && typed) { out.title = typed; out.title_edited = true; }
-  return out;
-}
-function quickFileQuests(id) {
-  for (const qid of addQuests) {
-    const m = missions.get(qid);
-    if (!m || (m.bookmark_ids || []).includes(id)) continue;
-    commitMission({ ...m, bookmark_ids: [...(m.bookmark_ids || []), id] });
-  }
-  addQuests = new Set();
-}
-/* picks.add follows the dial, so the tag suggestions follow the topic it is on
-   and More… opens the picker there. */
-function syncPicksToDial() {
-  const s = qf;
-  if (!s || !s.dial || s.filed) return;
-  const slot = s.dial.highlighted, shown = s.shown || s.ranking;
-  const c = slot !== null && slot < 7 ? shown.candidates[slot] : null;
-  picks.add = { topic: c ? c.categoryID : null, sub: c ? c.subcategory ?? null : null, source: "dial" };
-  renderTrigger("add");
-}
-/* Tap 2 — a segment, the middle, a chip, a digit, or a pick from More… —
-   chooses, and the sheet stays: the choice is written at once as yours, the
-   ring stays live for a re-choice, and the refine panel under it sets the
-   subtopic and the tags. Done (or six untouched seconds after a pointer
-   choice, or Esc, or the backdrop) closes it, and the toast offers the undo.
-   `before` is the bork as it was before the first choice, tags included:
-   Undo takes a bork this sheet made out of the library, and puts one that was
-   already there back the way it was. */
-function quickFileChoose(c, how) {
-  const s = qf;
-  if (!s || s.removed) return;
-  const row = borks.get(s.id);
-  if (!row || row.deleted_at) return;
-  const first = !s.before, was = s.filed;
-  if (first) s.before = { category_id: row.category_id ?? null, subcategory: row.subcategory ?? null,
-    filing_source: row.filing_source ?? null, tags: (row.tags || []).slice(), tags_edited: row.tags_edited ?? null };
-  s.filed = c ? { ...c, subcategory: c.subcategory ?? null } : { categoryID: null, subcategory: null };
-  quickFileWrite(s, () => ({ category_id: c ? c.categoryID : null, subcategory: c ? c.subcategory ?? null : null,
-    filing_source: "user", tags: sheetTags.add.slice(), tags_edited: true }));
-  if (first) {
-    const shown = s.shown || s.ranking;
-    track("bork_filed", { how, evidence: shown.evidence, rank: c ? shown.candidates.findIndex(x => x.categoryID === c.categoryID) + 1 : 0 });
-  } else {
-    track("bork_refined", { what: (was?.categoryID ?? null) !== (c?.categoryID ?? null) ? "topic" : "subtopic" });
-  }
-  if (c && (was?.categoryID ?? null) !== c.categoryID) askTopicArt([c.categoryID]);
-  picks.add = { topic: c ? c.categoryID : null, sub: c ? c.subcategory ?? null : null, source: "dial" };
-  renderAdd();   // the topic chip (and with it the header and cover), Remove, the panel
-  if (first) quickFileArmDone(how);
-}
-/* A subtopic chip: the dial re-chooses with it, or without it when it was the
-   one already set. */
-function quickFileSetSub(sub) {
-  const s = qf;
-  if (s && s.dial && s.filed && s.filed.categoryID) s.dial.setSub(sub);
-}
-/* Tag chips toggle; "+ Tag" adds. Either is yours from then on: the row's
-   tags are replaced (tags_edited), and the model's later tags no longer join
-   them, only the chips. */
-function quickFileToggleTag(tag) {
-  const s = qf;
-  if (!s || !s.filed || !tag) return;
-  if (sheetTags.add.includes(tag)) { sheetTags.add = sheetTags.add.filter(t => t !== tag); addDropped.add(tag); }
-  else { sheetTags.add.push(tag); addDropped.delete(tag); }
-  quickFileTagsChanged(s);
-}
-function quickFileAddTag(raw) {
-  const s = qf;
-  if (!s || !s.filed) return false;
-  let added = false;
-  for (const part of String(raw ?? "").split(",")) {
-    const tag = QuickFileDial.refine.cleanTag(part);
-    if (!tag) continue;
-    addDropped.delete(tag);
-    if (!sheetTags.add.includes(tag)) { sheetTags.add.push(tag); added = true; }
-  }
-  if (added) quickFileTagsChanged(s);
-  return added;
-}
-function quickFileTagsChanged(s) {
-  s.tagsEdited = true;
-  quickFileWrite(s, () => ({ tags: sheetTags.add.slice(), tags_edited: true }));
-  track("bork_refined", { what: "tag" });
-  quickFileRenderRefine();
-}
-/* Tags that arrived late (the page, the model) for a bork already chosen. */
-function quickFileLateTags(s) {
-  if (qf !== s || !s.filed) return;
-  quickFileWrite(s, () => ({ tags: sheetTags.add.slice(), tags_edited: true }));
-  quickFileRenderRefine();
-}
-/* The panel under the dial: "Filed to Fitness › Running", the topic's
-   subtopics (this link's suggestions, then the ones you use most, then the
-   rest A–Z) and the tags (yours, this link's, then the ones you used lately
-   on this filing). Both rows only ever grow while the sheet is up, so a chip
-   never moves out from under the pointer. */
-/* The design puts Done inside the white refine slab once a choice is made;
-   until then (and after) it sits in the sheet's bottom row. The same node
-   moves, so its id, its listener and the drain band all go with it. */
-function dockAddDone(inPanel) {
-  const done = $("add-done"), home = inPanel ? $("add-refine") : $("add-remove").parentElement;
-  if (done.parentElement !== home) home.appendChild(done);
-}
-function quickFileRenderRefine() {
-  const s = qf, panel = $("add-refine");
-  if (!s || !s.filed) { panel.hidden = true; dockAddDone(false); return; }
-  panel.hidden = false;
-  dockAddDone(true);
-  const c = s.filed, t = c.categoryID ? topicFor(c.categoryID) : null;
-  const line = t ? `Filed to <b>${esc(SavedContent.breadcrumb(t.name, c.subcategory))}</b>` : "Left unfiled";
-  if ($("add-refine-h").innerHTML !== line) $("add-refine-h").innerHTML = line;
-  const subsEl = $("add-refine-subs");
-  const subs = t ? quickFileSubOrder(s, t.id) : [];
-  subsEl.hidden = !subs.length;
-  const clay = pal(t ? t.hue : NEUTRAL_HUE);
-  const look = `--qf-c:${clay.tint};--qf-on:${clay.deep};color:${clay.deep}`;
-  subsEl.innerHTML = subs.map(name => {
-    const on = name === c.subcategory;
-    return `<button type="button" class="qf-chip${on ? " is-on" : ""}" data-refine-sub="${esc(name)}" aria-pressed="${on}" style="${look}"`
-      + ` title="${esc(on ? `Just ${t.name}` : `${t.name} › ${name}`)}">${esc(name)}</button>`;
-  }).join("");
-  $("add-refine-tag-list").innerHTML = quickFileTagOrder(s, c).map(({ tag, on }) =>
-    `<button type="button" class="tag-chip${on ? " on" : ""}" data-refine-tag="${esc(tag)}" aria-pressed="${on}">#${esc(tag)}</button>`).join("");
-  const picked = subsEl.querySelector(".is-on");
-  if (picked && typeof picked.scrollIntoView === "function") picked.scrollIntoView({ block: "nearest", inline: "nearest" });
-}
-function quickFileSubOrder(s, topicID) {
-  const all = allSubs(topicID).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-  const fresh = QuickFileDial.refine.subtopicChips(all, s.dial ? s.dial.suggestedSubs(topicID) : [], quickFileUsedSubs(s, topicID));
-  s.subOrder = s.subOrder || new Map();
-  const kept = s.subOrder.get(topicID) || [];
-  const order = kept.concat(fresh.filter(x => !kept.includes(x)));
-  const sub = s.filed.subcategory;
-  if (sub && !order.includes(sub)) order.unshift(sub);
-  s.subOrder.set(topicID, order);
-  return order.slice();
-}
 /* Your most-used subtopics of a topic: the filings you made, most first,
-   then the newest, then A–Z (QuickFileRefine.subUse). */
+   then the newest, then A–Z (QuickFileRefine.subUse). The save sheet's
+   panel offers these first. */
 function quickFileUsedSubs(s, topicID) {
   const tally = new Map();
   for (const r of live()) {
@@ -5545,207 +5129,6 @@ function quickFileUsedSubs(s, topicID) {
   return [...tally.entries()]
     .sort((a, b) => b[1].n - a[1].n || (a[1].at < b[1].at ? 1 : a[1].at > b[1].at ? -1 : 0) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
     .slice(0, 8).map(([name]) => name);
-}
-function quickFileTagOrder(s, c) {
-  const recent = c.categoryID ? TagRecency.suggestions(
-    live().filter(r => r.id !== s.id).map(r => ({ categoryID: r.category_id, subcategory: r.subcategory, tags: r.tags || [], at: r.updated_at })),
-    { categoryID: c.categoryID, subcategory: c.subcategory, limit: 12 }) : [];
-  const fresh = QuickFileDial.refine.tagChips(sheetTags.add, s.sugTags || [], recent).map(x => x.tag);
-  const key = `${c.categoryID}\u001F${c.subcategory || ""}`;
-  // A tag you just typed goes in front, beside "+ Tag", where you can see it;
-  // anything else new joins the end.
-  const kept = s.tagOrder && s.tagOrder.key === key ? s.tagOrder.list : null;
-  const order = kept
-    ? fresh.filter(t => !kept.includes(t) && sheetTags.add.includes(t)).concat(kept, fresh.filter(t => !kept.includes(t) && !sheetTags.add.includes(t)))
-    : fresh;
-  s.tagOrder = { key, list: order };
-  return order.map(tag => ({ tag, on: sheetTags.add.includes(tag) }));
-}
-/* "+ Tag" swaps itself for a field. Enter adds and stays; Enter on nothing,
-   Esc or leaving it closes it, and a tag still in it when it closes counts. */
-function quickFileOpenTagField() {
-  const field = $("add-refine-tag");
-  $("add-refine-plus").hidden = true;
-  $("add-refine-plus").setAttribute("aria-expanded", "true");
-  field.hidden = false;
-  field.focus();
-}
-function quickFileCloseTagField(refocus) {
-  const field = $("add-refine-tag"), plus = $("add-refine-plus");
-  if (field.hidden) return;
-  if (field.value.trim()) quickFileAddTag(field.value);
-  field.value = "";
-  field.hidden = true;
-  plus.hidden = false;
-  plus.setAttribute("aria-expanded", "false");
-  if (refocus) plus.focus();
-}
-/* Done drains for six seconds after the first choice made with a pointer,
-   then the sheet closes by itself. A choice made from the keyboard or the
-   list never starts it (the web can't tell a screen reader is running, so
-   anyone choosing without a pointer is never timed), and any touch after the
-   choice stops it for good. A JS timer and a CSS transition, never an
-   animation: closeDlg listens for the dialog's animationend. */
-function quickFileArmDone(how) {
-  const s = qf;
-  if (!s || s.drainStopped || s.drainTimer || how === "key" || how === "list" || how === "api") return;
-  const done = $("add-done");
-  done.classList.add("is-full");
-  void done.offsetWidth;   // start the transition from full
-  done.classList.add("is-draining");
-  s.drainTimer = setTimeout(quickFileDrained, 6000, s);
-}
-function quickFileDrained(s) {
-  s.drainTimer = null;
-  if (qf === s && !s.drainStopped) closeDlg($("add-dialog"));
-}
-function quickFileStopDrain() {
-  const s = qf;
-  if (!s || !s.filed) return;
-  s.drainStopped = true;
-  if (s.drainTimer) { clearTimeout(s.drainTimer); s.drainTimer = null; }
-  $("add-done").classList.remove("is-full", "is-draining");
-}
-/* More…: the full picker over the sheet. A pick there chooses, "Not filed —
-   no topic" included; cancelling comes back to the dial. */
-function quickFileMore() {
-  const s = qf;
-  if (!s || s.more) return;
-  const slot = s.dial ? s.dial.highlighted : null, shown = s.shown || s.ranking;
-  const c = s.filed ? (s.filed.categoryID ? s.filed : null) : slot !== null && slot < 7 ? shown.candidates[slot] : shown.candidates[0];
-  picks.add = { topic: c ? c.categoryID : null, sub: c ? c.subcategory ?? null : null, source: "dial" };
-  s.more = true;
-  $("topic-dialog").addEventListener("close", () => {
-    s.more = false;
-    if (qf !== s) return;
-    const p = picks.add;
-    if (p.source === "user") {
-      const pick = p.topic ? { categoryID: p.topic, subcategory: p.sub || null, score: 0, reasons: ["yours"], altSubs: [], creator: null, creatorPicks: 0, matched: null } : null;
-      if (pick && s.dial) s.dial.choose(pick, "more"); else quickFileChoose(pick, "more");
-    } else if (s.filed) {
-      picks.add = { topic: s.filed.categoryID, sub: s.filed.subcategory ?? null, source: "dial" };
-      renderTrigger("add");
-      if (s.dial) s.dial.focus();
-    } else { syncPicksToDial(); if (s.dial) s.dial.focus(); }
-  }, { once: true });
-  openPicker("add");
-}
-/* Remove: the save was the mistake. A tombstone like any delete, with the
-   undo in the toast. Once something is chosen, the toast's Undo does this. */
-function quickFileRemove() {
-  const s = qf;
-  if (!s || s.removed || s.filed) return;
-  s.removed = true;
-  const row = borks.get(s.id);
-  closeDlg($("add-dialog"));
-  if (!row || row.deleted_at) return;
-  const gone = { ...row, deleted_at: new Date().toISOString() };
-  track("bork_removed", { platform: row.platform, after_save: true });
-  commit(gone, row);
-  toast("Removed.", "Undo", () => { justAdded.add(row.id); commit({ ...row, deleted_at: null }, gone); toast("Back where it was."); });
-}
-/* The sheet closed: Done, the drain, Esc, the backdrop, or another sheet
-   starting. A tag still in the field counts. A choice says where it went,
-   with the undo; a removal has said its piece. Otherwise the guess stays a
-   guess, the folded-away half is written through, and the toast says where
-   it went — with Sort, when there is something to sort. */
-function quickFileFinish() {
-  const s = qf;
-  if (!s) return;
-  if (s.filed && !s.removed) quickFileCloseTagField(false);
-  quickFileStopDrain();
-  qf = null;
-  $("add-refine").hidden = true;
-  dockAddDone(false);
-  $("add-refine-tag").value = ""; $("add-refine-tag").hidden = true; $("add-refine-plus").hidden = false;
-  if (s.dial) { s.dial.destroy(); s.dial = null; }
-  if (s.removed) return;
-  const row = borks.get(s.id);
-  if (!row || row.deleted_at) return;
-  if (s.filed) { quickFileFinishChosen(s); return; }
-  const changes = quickFileDetails();
-  const next = { ...row, ...changes };
-  if (Object.keys(changes).some(k => JSON.stringify(next[k] ?? null) !== JSON.stringify(row[k] ?? null))) commit(next, row);
-  quickFileQuests(s.id);
-  const t = topicFor(next.category_id);
-  const where = t ? SavedContent.breadcrumb(t.name, next.subcategory) : null;
-  const deck = where ? "guesses" : "unfiled";
-  const waiting = Triage.summary()[deck];
-  track("bork_kept_guess", { filed: !!where });
-  if (waiting) toast(where ? `Saved · our guess: ${where}` : "Saved · not filed yet", "Sort", () => Triage.open({ deck }));
-  else toast(where ? `Saved · our guess: ${where}` : "Saved · not filed yet");
-}
-/* A chosen sheet closing. The toast says where it went; Undo (or Z while the
-   toast shows) takes back everything since the first choice. A bork whose
-   filing was already yours and that nothing changed has nothing to undo. */
-function quickFileFinishChosen(s) {
-  quickFileWrite(s, () => quickFileDetails());
-  quickFileQuests(s.id);
-  const c = s.filed, t = c.categoryID ? topicFor(c.categoryID) : null;
-  const where = t ? SavedContent.breadcrumb(t.name, c.subcategory) : null;
-  if (!s.before) { toast(where ? `Saved to ${where}` : "Saved · not filed"); return; }
-  const before = s.before;
-  const undo = () => {
-    const cur = borks.get(s.id);
-    if (!cur || cur.deleted_at) return;
-    if (s.created) {
-      // A tombstone, like any delete, under what it was saved with, so
-      // pasting the link again (here or on the phone) starts over.
-      track("bork_removed", { platform: cur.platform, after_save: true });
-      commit({ ...cur, ...before, deleted_at: new Date().toISOString() }, cur);
-      toast("Save removed.");
-      return;
-    }
-    commit({ ...cur, ...before }, cur);
-    toast(before.filing_source === "automatic" ? "Back to our guess." : "Undone.");
-  };
-  qfUndo = { until: Date.now() + 8000, run: undo };
-  const said = where ? `${s.created ? "Saved" : "Filed"} to ${where}` : s.created ? "Saved · not filed" : "Left unfiled";
-  toast(said, "Undo", () => { qfUndo = null; undo(); });
-}
-/* The link field changed. A paste is tap 1, the save; typing waits for Enter
-   or "Bork it", so half a link is never saved. A link you already have shows
-   the bork you have instead; a tombstoned one is a new link again, exactly as
-   it is to saveAdd and to the phone. */
-function addLinkChanged(pasted) {
-  $("add-err").textContent = "";
-  if (qf) return;
-  const url = parsedURL($("add-url").value);
-  addSeq++;   // any edit invalidates an answer already in flight
-  addPreview = null; addOffline = null;
-  if (picks.add.source !== "user") picks.add = { topic: null, sub: null, source: null };
-  // A different link is a different bork: the last one's tags, quests and
-  // title don't carry over (the phone starts its sheet fresh the same way).
-  if ((url || null) !== addLastURL) {
-    addLastURL = url || null;
-    sheetTags.add = []; addDropped.clear(); addQuests = new Set();
-    addTitleTouched = false; $("add-title-input").value = "";
-    if (addDupe) clearDupe();
-  }
-  if (!url) { addDupe = null; addReading = false; renderAdd(); return; }
-  const twin = borks.get(stableID(url) || "");
-  if (twin && !twin.deleted_at) { addDupe = twin.id; seedFromDupe(twin); renderAdd(); return; }
-  addDupe = null;
-  addTitle = Filer.fallbackTitle(url); addTitleFetched = false;
-  renderAdd();
-  if (pasted) { addVia = addVia || "paste"; saveAdd(); }
-}
-/* ⌘V anywhere, or a link dropped on the page: open the sheet and save it. */
-function borkLink(url, via) {
-  const sheet = $("add-dialog");
-  if (!sheet.open || sheet.dataset.closing) openAdd();
-  if (!sheet.open || qf) return;   // signed out or the demo (openAdd said why), or this sheet already saved one
-  $("add-url").value = url;
-  addVia = via;
-  addLinkChanged(true);
-}
-/* The first link in pasted or dropped text (a uri-list's comments skipped). */
-function linkIn(text) {
-  const raw = String(text || "");
-  const found = raw.match(/https?:\/\/[^\s<>"']+/i);
-  if (found) return parsedURL(found[0].replace(/[).,;:!?]+$/, ""));
-  const first = raw.split(/\r?\n/).map(l => l.trim()).find(l => l && !l.startsWith("#")) || "";
-  return /\s/.test(first) ? null : parsedURL(first);
 }
 /* "Sort your borks" (docs/triage.js) borrows the library through this. In the
    demo every write stays in memory, on the demo rows. */
@@ -5936,7 +5319,6 @@ SaveSheet.use({
   newQuest: (done) => {
     const before = new Set(liveMissions().map(m => m.id));
     $("quest-dialog").addEventListener("close", () => done(liveMissions().find(m => !before.has(m.id))?.id || null), { once: true });
-    questFromAdd = false;
     openQuest(null);
   },
   share: (id) => openSingleShare(id),
@@ -6249,8 +5631,6 @@ async function saveQuest() {
   closeDlg($("quest-dialog"));
   toast(isNew ? "Side quest started." : "Side quest saved.");
   if (isNew) track("quest_created", { todos: (draft.todos || []).length, borks: (draft.bookmark_ids || []).length });
-  // Started from the Add sheet: the bork you're saving joins it, obviously.
-  if (questFromAdd) { questFromAdd = false; addQuests.add(draft.id); renderAddQuests(); }
 }
 async function deleteQuest() {
   const m = questDraft;
@@ -6322,9 +5702,6 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
   if (e.target.closest('a[href="/app"]')) track("get_the_app_clicked", { where: tab });
   if (e.target.closest("[data-store-cta]")) track("get_the_app_clicked", { where: "home-hero" });
-  // Going back to the thing is the open that counts — same rule as the app's
-  // DetailSheet, and what Revisit's "you keep coming back to" is built on.
-  if (e.target.closest("#edit-open")) { track("bork_original_opened"); if (editing) bumpOpen(editing); return; }
   const tabLink = e.target.closest("[data-tab-link]");
   if (tabLink) {
     e.preventDefault();
@@ -6392,36 +5769,8 @@ document.addEventListener("click", (e) => {
   // ordinary save path, which upserts on the stable ID.
   if (act === "dupe-open") { const id = addDupe; closeDlg($("add-dialog")); if (id) openEdit(id); return; }
   if (act === "dupe-save") { saveAdd({ again: true }); return; }
-  if (act === "close-edit") closeDlg($("edit-dialog"));
-  if (act === "pick-topic") openPicker(e.target.closest("[data-for]").dataset.for);
-  /* Add/Edit sheet parts. Both dialogs carry the same controls, so each one
-     says which sheet it belongs to rather than having its own handler. */
-  const tagGo = e.target.closest("[data-tag-go]");
-  if (tagGo) { commitTag(tagGo.dataset.tagGo); $(`${tagGo.dataset.tagGo}-tag`).focus(); return; }
-  const tagX = e.target.closest("[data-drop-tag]");
-  if (tagX) { dropTag(tagX.dataset.for, tagX.dataset.dropTag); return; }
-  const tagUse = e.target.closest("[data-use-tag]");
-  if (tagUse) { useTag(tagUse.dataset.for, tagUse.dataset.useTag); return; }
-  const titleEdit = e.target.closest("[data-title-edit]");
-  if (titleEdit) { openTitleEditor(titleEdit.dataset.titleEdit); return; }
-  if (act === "accept-place") {
-    const b = $("add-place");
-    picks.add = { topic: b.dataset.topic, sub: b.dataset.sub || null, source: "user" };
-    renderTrigger("add");
-    return;
-  }
-  const questPick = e.target.closest("[data-quest-pick]");
-  if (questPick) {
-    const id = questPick.dataset.questPick;
-    if (addQuests.has(id)) addQuests.delete(id); else addQuests.add(id);
-    renderAddQuests();
-    return;
-  }
-  if (act === "new-quest") { questFromAdd = true; openQuest(null); return; }
-  if (act === "tp-cancel") closePicker(false);
-  if (act === "tp-done") closePicker(true);
-  if (act === "save-edit") saveEdit();
-  if (act === "delete-bork") deleteBork();
+  if (act === "tp-cancel") closePicker();
+  if (act === "tp-done") usePick();
   if (act === "browse-back") { topicFilter = null; render(); pushRoute(); }
   if (act === "save-profile") saveProfile();
   if (act === "sign-out") confirmDlg({ title: "Sign out on this browser?", body: "Your bookmarks stay backed up. Sign back in any time with a code.", ok: "Sign out" }).then(ok => { if (ok) signOut(); });
@@ -6464,7 +5813,7 @@ document.addEventListener("click", (e) => {
   if (tile) { goTopic(tile.dataset.topic); return; }
   const srcRow = e.target.closest("[data-platform-row]");
   if (srcRow) { platformFilter = srcRow.dataset.platformRow; setTab("library"); return; }
-  if (act === "close-quest") { questFromAdd = false; closeDlg($("quest-dialog")); }
+  if (act === "close-quest") closeDlg($("quest-dialog"));
   if (act === "save-quest") saveQuest();
   if (act === "quest-brief") { generateQuestBrief(); return; }
   const briefStep = e.target.closest("[data-brief-step]");
@@ -6552,50 +5901,14 @@ $("import-file").addEventListener("change", (e) => { importPick(e.target.files?.
     if (file) importPick(file); else $("import-err").textContent = "That wasn't a file — drop the export you downloaded.";
   });
 }
-/* The link field. A paste is tap 1 — the save, and the dial; typing waits for
-   Enter or "Bork it", so a half-typed link is never saved. */
+/* The link field. A paste is the save; typing waits for Enter or Save, so a
+   half-typed link is never saved. */
 $("add-url").addEventListener("input", (e) => addLinkChanged(e.inputType === "insertFromPaste" || e.inputType === "insertFromDrop"));
-// Enter is "Bork it"; with the duplicate card up there is no Bork it, and the
-// two buttons under it say what the choices are.
+// Enter is Save; with the duplicate card up there is no Save, and the two
+// buttons on the card say what the choices are.
 $("add-url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (!addDupe) { addVia = "enter"; saveAdd(); } } });
-/* Quick File: the sheet's second step, and borking from anywhere on the page. */
-$("add-done").addEventListener("click", () => closeDlg($("add-dialog")));
-$("add-remove").addEventListener("click", quickFileRemove);
-$("add-dialog").addEventListener("close", quickFileFinish);
-// Refine: the panel's chips and the "+ Tag" field. Any touch inside the sheet
-// after a choice — a pointer, a key, the wheel — stops Done's drain for good;
-// the touch that makes the choice lands before it, so it doesn't count.
-for (const type of ["pointerdown", "keydown", "wheel"]) {
-  $("add-dialog").addEventListener(type, () => { if (qf && qf.filed) quickFileStopDrain(); }, { capture: true, passive: true });
-}
-$("add-refine").addEventListener("click", (e) => {
-  const sub = e.target.closest("[data-refine-sub]");
-  if (sub) { quickFileSetSub(sub.dataset.refineSub); return; }
-  const tag = e.target.closest("[data-refine-tag]");
-  if (tag) { quickFileToggleTag(tag.dataset.refineTag); return; }
-  if (e.target.closest("#add-refine-plus")) quickFileOpenTagField();
-});
-$("add-refine-tag").addEventListener("keydown", (e) => {
-  const field = e.currentTarget;
-  if (e.key === "Enter") {
-    e.preventDefault();
-    if (!field.value.trim()) { quickFileCloseTagField(true); return; }
-    quickFileAddTag(field.value);
-    field.value = "";
-  } else if (e.key === "Escape") {
-    // Closes the field, not the sheet.
-    e.preventDefault(); e.stopPropagation();
-    quickFileCloseTagField(true);
-  }
-});
-$("add-refine-tag").addEventListener("blur", () => { if (qf) quickFileCloseTagField(false); });
-{
-  // Tag suggestions follow the topic the dial is on, once it stops turning.
-  let settle = null;
-  $("add-dial").addEventListener("quickfile:turn", () => { clearTimeout(settle); settle = setTimeout(syncPicksToDial, 140); });
-}
 const typingIn = (el) => el instanceof Element && !!el.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])");
-// N opens Add. Z (or ⌘Z) undoes the last filing while its toast is showing.
+// N opens Add. Z (or ⌘Z) undoes the last save while its toast is showing.
 document.addEventListener("keydown", (e) => {
   if (e.defaultPrevented || e.altKey || typingIn(e.target) || document.querySelector("dialog[open]")) return;
   if ((e.key === "z" || e.key === "Z") && !e.shiftKey && qfUndo) {
@@ -6651,18 +5964,6 @@ document.addEventListener("paste", (e) => {
   });
 }
 Triage.use(quickFileHost());
-/* Tags, notes and titles: the same controls in both sheets. */
-for (const which of ["add", "edit"]) {
-  const field = $(`${which}-tag`);
-  field.addEventListener("input", () => {
-    if (field.value.includes(",")) { commitTag(which); return; }   // a comma ends a tag
-    syncTagGo(which);
-    renderTags(which);   // what you've typed filters the suggestions
-  });
-  field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commitTag(which); } });
-  $(`${which}-note-on`).addEventListener("change", (e) => toggleNote(which, e.target.checked));
-}
-$("add-title-input").addEventListener("input", () => { addTitleTouched = true; });
 /* Topic picker */
 let tpTimer = null;
 $("tp-q").addEventListener("input", () => {
@@ -6677,7 +5978,7 @@ $("tp-q").addEventListener("keydown", (e) => {
 });
 $("tp-list").addEventListener("keydown", (e) => {
   const nu = e.target.closest("#tp-new-name");
-  if (nu && e.key === "Enter") { e.preventDefault(); addSubtopicTo(nu.dataset.tpOf, nu.value, false); return; }
+  if (nu && e.key === "Enter") { e.preventDefault(); addSubtopicTo(nu.dataset.tpOf, nu.value); return; }
   const nt = e.target.closest("#tp-new-topic");
   if (nt && e.key === "Enter") { e.preventDefault(); addTopicNamed(nt.value); }
 });
@@ -6693,21 +5994,22 @@ $("tp-list").addEventListener("click", (e) => {
     if (tp.expanded) $("tp-list").querySelector(`[data-tp-topic="${id}"]`)?.scrollIntoView({ block: "nearest" });
     return;
   }
-  if (e.target.closest("[data-tp-none]")) { commitPick(null, null); return; }
+  if (e.target.closest("[data-tp-none]")) { markPick(null, null); return; }
   const sub = e.target.closest("[data-tp-sub]");
-  if (sub) { commitPick(sub.dataset.tpOf, sub.dataset.tpSub || null); return; }
+  if (sub) { markPick(sub.dataset.tpOf, sub.dataset.tpSub || null); return; }
   const add = e.target.closest("[data-tp-add]");
   if (add) { tp.adding = add.dataset.tpAdd; tp.focusNew = true; renderPicker(); return; }
   const go = e.target.closest("[data-tp-add-go]");
-  if (go) { addSubtopicTo(go.dataset.tpAddGo, $("tp-new-name")?.value || "", false); return; }
+  if (go) { addSubtopicTo(go.dataset.tpAddGo, $("tp-new-name")?.value || ""); return; }
   const use = e.target.closest("[data-tp-use]");
-  if (use) addSubtopicTo(use.dataset.tpUse, tp.filter, true);
+  if (use) addSubtopicTo(use.dataset.tpUse, tp.filter);
 });
-// Escape / backdrop close the sheet without going through Cancel; treat that as Cancel.
-// (Not via the dialog's `close` event: Chrome doesn't always fire it for a nested modal.)
+// Escape / backdrop close the sheet without going through Cancel; treat that as
+// Cancel: nothing marked is used. (Also on `close`: Chrome doesn't always fire
+// `cancel` for a nested modal.)
 {
   const d = $("topic-dialog");
-  const dismissed = () => { if (!tp) return; Object.assign(picks[tp.which], tp.snapshot); renderTrigger(tp.which); tp = null; };
+  const dismissed = () => { tp = null; };
   d.addEventListener("cancel", dismissed);
   d.addEventListener("click", (e) => {
     if (e.target !== d) return;
