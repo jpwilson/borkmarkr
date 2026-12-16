@@ -541,8 +541,9 @@ struct TagSection: View {
         .accessibilityIdentifier("Add tag chip")
     }
 
-    /// On: ink, white, a faded "#". Off: sand, ink, a secondary "#". ✨
-    /// before the "#" when the app put it there.
+    /// On: ink, white, a leading ✓ (as on a picked subtopic), a faded "#".
+    /// Off: sand, ink, a secondary "#". ✨ before the "#" when the app put it
+    /// there, on or off.
     private func tagChip(_ chip: FilingOrder.TagChip) -> some View {
         let pulse = pulsed?.outcome.tag == chip.tag ? pulsed?.token ?? 0 : 0
         let fresh: Int = {
@@ -551,6 +552,12 @@ struct TagSection: View {
         }()
         return Button { onToggle(chip.tag) } label: {
             HStack(spacing: 4) {
+                if chip.isOn {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: chipFont * 0.8, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                        .padding(.trailing, 1)
+                }
                 if chip.sparkle {
                     Image(systemName: "sparkles")
                         .font(.system(size: chipFont * 0.78, weight: .semibold))
