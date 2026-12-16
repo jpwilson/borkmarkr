@@ -87,50 +87,85 @@
   #demo-banner .demo-x { background: none; color: var(--faint); font-weight: 400; padding: 4px 6px; font-size: 15px; }
 
   /* ── region:nav ── */
-  /* ── Ribbon (same recipe as the landing page nav); sits under the demo banner when there is one ── */
+  /* ── The top bar (DESIGN.md §2): brand, sections, a 44px search field, the
+     one coral control ("＋ Bookmark a link", N), the avatar. "Get the app"
+     is on the You page and in the footer; the bar keeps it only for someone
+     who isn't signed in (the demo). Sits under the demo banner. ── */
+  @media (min-width: 761px) { :root { --nav-h: 64px; } }
   .nav { position: sticky; top: var(--banner-h); z-index: 30; background: color-mix(in srgb, var(--paper) 84%, transparent);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--hairline); }
-  .nav-in { display: flex; align-items: center; gap: 18px; height: var(--nav-h);
+  .nav-in { display: flex; align-items: center; gap: 16px; height: var(--nav-h);
     max-width: 1280px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 28px); }
   .brand { display: flex; align-items: center; gap: 9px; font-family: var(--font-head);
-    font-weight: 700; font-size: 19px; color: var(--ink); }
+    font-weight: 700; font-size: 19px; color: var(--ink); flex: 0 0 auto; }
   .brand img { width: 28px; height: 28px; border-radius: 8px; }
-  .nav-tabs { display: flex; gap: 4px; }
-  .nav-tab { border: 0; background: none; padding: 8px 14px; border-radius: 999px;
-    font-weight: 600; color: var(--ink-2); }
+  .nav-tabs { display: flex; gap: 2px; flex: 0 0 auto; }
+  .nav-tab { border: 0; background: none; padding: 8px 13px; border-radius: 999px;
+    font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .nav-tab:hover { color: var(--ink); background: var(--control); }
   .nav-tab.on { background: var(--ink); color: var(--paper); }
-  .nav-search { flex: 1; min-width: 120px; max-width: 380px; height: 40px; border: 1px solid var(--hairline);
-    border-radius: var(--r-search); padding: 0 14px; background: var(--surface); outline: none; font-weight: 500; }
-  /* Five tabs, a search field and two buttons is a lot of header. Below
-     1100px the row tightens rather than running off the side (at 800px it
-     used to push the page 10px wider than the window). */
-  @media (min-width: 761px) and (max-width: 1099px) {
-    .nav-in { gap: 10px; padding: 0 14px; }
-    .nav-tab { padding: 8px 10px; }
-    .nav-search { min-width: 100px; padding: 0 12px; }
-  }
+  /* The search field: a magnifier, then the words. It takes the room that is
+     left (up to 420px) and never less than its placeholder needs. */
+  .nav-search { flex: 1 1 auto; min-width: 228px; max-width: 420px; height: 44px; border: 1px solid var(--hairline);
+    border-radius: var(--r-search); padding: 0 14px 0 40px; background: var(--surface) no-repeat 14px 50% / 17px 17px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E655A' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.2-4.2'/%3E%3C/svg%3E");
+    outline: none; font-size: 15px; font-weight: 500; color: var(--ink); }
+  .nav-search::placeholder { color: var(--meta); opacity: 1; }
+  .nav-search:hover { border-color: var(--dashed); }
   .btn-sm { display: inline-flex; align-items: center; justify-content: center; height: 38px;
     padding: 0 16px; border-radius: 999px; border: 0; font-weight: 600; font-size: 14px;
     line-height: 1; white-space: nowrap; }
   .btn-coral { background: var(--coral); color: #fff; }
   .btn-plain { background: var(--surface); color: var(--ink); border: 1px solid var(--hairline); }
-  /* "+ Bork a link": the one thing you come here to do, where a desktop looks
-     for it, with N as its key. It replaces the floating button that sat on
-     top of the right-hand column. Icon only on a small laptop; on a phone the
-     tab bar's + does the job. "Get the app" steps back to the accent tint
-     beside it, and gives up its place below 1280px (it is in the footer). */
-  .nav-add { gap: 7px; padding: 0 8px 0 14px; }
-  .nav-add-plus { font-size: 20px; font-weight: 600; line-height: 1; margin: -2px 1px 0 0; }
+  /* "＋ Bookmark a link": the one thing you come here to do, and the only
+     filled control in the bar. 44px, a white-tinted ⊕, the label, N. */
+  .nav-add { flex: 0 0 auto; height: 44px; gap: 9px; padding: 0 9px 0 8px; font-size: 15px;
+    box-shadow: var(--lift-pill); transition: background-color .15s, box-shadow .15s, transform .15s; }
+  .nav-add:hover { background: var(--coral-dark); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px rgba(232,69,28,.28); }
+  .nav-add:active { transform: translateY(1px); }
+  .nav-add:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
+  .nav-add-plus { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(255,255,255,.22); flex: 0 0 auto; }
+  .nav-add-plus svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; fill: none; }
   .nav-add kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
     border-radius: 7px; background: rgba(255,255,255,.24); color: #fff; font: 600 11.5px/1 var(--font-body); }
-  /* "Get the app" is the secondary pill beside the coral one: white, hairline, ink. */
-  .nav-app { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hairline); }
-  @media (min-width: 761px) and (max-width: 1279px) { .nav-app { display: none; } }
-  /* Room for the whole "Search your bookmarks" where the bar has it. */
-  @media (min-width: 1380px) { .nav-search { min-width: 220px; } }
-  @media (min-width: 761px) and (max-width: 1099px) { .nav-add kbd { display: none; } .nav-add { padding: 0 15px 0 12px; } }
-  @media (min-width: 761px) and (max-width: 919px) {
-    .nav-add { width: 38px; padding: 0; } .nav-add .nav-add-label { display: none; } .nav-add-plus { margin: -2px 0 0; }
+  /* "Get the app": not in the signed-in bar; in the demo it is a quiet
+     white pill, so the coral one is still the only filled control. */
+  .nav-app { display: none; height: 44px; font-size: 15px; background: var(--surface); color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--hairline); }
+  .nav-app:hover { box-shadow: inset 0 0 0 1px var(--dashed); }
+  #demo-banner:not([hidden]) ~ .nav .nav-app { display: inline-flex; }
+  /* Five tabs, the search field and the button are a lot of bar, and the
+     placeholder must never clip. Below 1280px it tightens: the brand keeps
+     its mark, the key-cap goes, the tabs close up; below 1000px the type
+     steps down a point. "Bookmark a link" keeps its label down to 900px;
+     below that the button is a 44px ＋. In the demo, "Get the app" takes the
+     brand's words and the key-cap's room, from 1280px up. */
+  @media (min-width: 761px) and (max-width: 1279px) {
+    .nav-in { gap: 10px; padding: 0 16px; }
+    .brand span { display: none; }
+    .nav-tab { padding: 8px 9px; }
+    .nav-search { min-width: 216px; }
+    .nav-add kbd { display: none; }
+    .nav-add { padding: 0 16px 0 8px; }
+    #demo-banner:not([hidden]) ~ .nav .nav-app { display: none; }
+  }
+  @media (min-width: 1280px) {
+    #demo-banner:not([hidden]) ~ .nav .brand span,
+    #demo-banner:not([hidden]) ~ .nav .nav-add kbd { display: none; }
+    #demo-banner:not([hidden]) ~ .nav .nav-add { padding-right: 16px; }
+  }
+  @media (min-width: 761px) and (max-width: 999px) {
+    .nav-in { gap: 8px; }
+    .nav-tab { padding: 8px 6px; font-size: 15px; }
+    .nav-search { min-width: 200px; font-size: 14px; padding-left: 36px; background-position: 12px 50%; }
+    .nav-add { font-size: 14px; gap: 7px; padding: 0 13px 0 8px; }
+    .nav-add-plus { width: 26px; height: 26px; }
+  }
+  @media (min-width: 761px) and (max-width: 899px) {
+    .nav-search { min-width: 120px; }
+    .nav-add { width: 44px; padding: 0; } .nav-add .nav-add-label { display: none; }
+    .nav-add-plus { background: none; }
   }
   @media (max-width: 760px) { .nav-add { display: none; } }
   .avatar { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--sand);
@@ -147,6 +182,45 @@
   /* ── /region:nav ── */
 
   /* ── region:library-head ── */
+  /* ── The Library's paste bar (DESIGN.md §2): the plainest way in. A link
+     pasted, or typed and entered, is saved at once and the add sheet opens on
+     it, exactly as N or ⌘V would. 60px, white, hairline, radius 18; on a
+     phone 52px under the heading, with "Add". Hidden in the demo. ── */
+  #library-head { margin: 0 0 14px; min-width: 0; }
+  #demo-banner:not([hidden]) ~ main #library-head { display: none; }
+  @media (min-width: 1100px) {
+    .lib-feed > #library-head { grid-column: 1 / -1; grid-row: 1; margin-bottom: 16px; }
+    .lib-feed > #library-head:not([hidden]) ~ #platform-chips,
+    .lib-feed > #library-head:not([hidden]) ~ #library-tools { grid-row: 2; }
+  }
+  .paste-bar { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 8px 0 18px; margin: 0;
+    background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-card);
+    transition: border-color .15s, box-shadow .15s; }
+  .paste-bar:hover { border-color: var(--dashed); }
+  .paste-bar:focus-within { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral); }
+  .paste-glyph { display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 auto; color: var(--meta); }
+  .paste-glyph svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .paste-bar input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; padding: 0;
+    font: 500 16px/1 var(--font-body); color: var(--ink); }
+  .paste-bar input::placeholder { color: var(--meta); opacity: 1; }
+  .paste-bar input:focus-visible { outline: 0; }
+  .paste-key { flex: 0 0 auto; color: var(--faint); font: 600 12px/1 var(--font-body); padding: 5px 7px;
+    border: 1px solid var(--hairline); border-radius: 7px; }
+  .paste-bar:focus-within .paste-key { display: none; }
+  .paste-go { flex: 0 0 auto; height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--coral);
+    color: #fff; font: 600 15px/1 var(--font-body); transition: background-color .15s, opacity .15s; }
+  .paste-go:hover:not([disabled]) { background: var(--coral-dark); }
+  .paste-go[disabled] { opacity: .45; cursor: default; }
+  .paste-go .narrow { display: none; }
+  .paste-msg { margin: 6px 4px 0; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--destructive); }
+  .paste-msg:empty { display: none; }
+  @media (max-width: 760px) {
+    .paste-bar { height: 52px; padding: 0 6px 0 14px; gap: 10px; }
+    .paste-bar input { font-size: 16px; }
+    .paste-key { display: none; }
+    .paste-go { height: 40px; padding: 0 18px; }
+    .paste-go .wide { display: none; } .paste-go .narrow { display: inline; }
+  }
   /* ── /region:library-head ── */
 
   /* ── Section heads (SectionHeader: Bricolage 19/24, a quiet action at the right) ── */
@@ -397,20 +471,63 @@
   .backlink { border: 0; background: none; color: var(--coral-deep); font-weight: 600; font-size: 15px; padding: 0; min-height: 44px; margin: -6px 0 6px; }
 
   /* ── region:browse-drill ── */
-  /* ── Topic page: a short art banner, then the title on paper with the count.
-     No colour band; the name never sits over the art. ── */
-  .hero { position: relative; margin: 0 0 6px; }
-  .hero-art { position: relative; display: block; height: 120px; border-radius: var(--r-card); overflow: hidden;
-    background: var(--clay-ground); border: 1px solid var(--hairline); }
-  .hero-art img { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: min(100%, 560px); height: 100%;
-    object-fit: cover; display: block; }
-  /* Wider than the scene: it sits in the middle and its edges fade into the ground. */
-  @media (min-width: 600px) { .hero-art img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); } }
-  .hero-text { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 16px 0 4px; min-width: 0; }
+  /* ── Shared chips (DESIGN.md rule 5): on/off is unmistakable.
+     .c-chip        off: white, 1.5px hairline, --ink-2 text
+     .c-chip.on     on: ink fill, white text, a leading ✓
+     .c-chip.topic  a subtopic: on fills with the topic's deep (--pd, from paletteVars)
+     .c-chip.auto   chosen for you: a leading ✨ (✓ ✨ when on)
+     .c-chip.quiet  "All …": a text chip; on, it is ink and underlined, never filled
+     .c-chip .n     a count after the label
+     A click toggles; a click never deletes anything. ── */
+  .c-chip { flex: 0 0 auto; position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px;
+    border: 1.5px solid var(--hairline); border-radius: var(--r-chip); background: var(--surface); color: var(--ink-2);
+    font: 600 14px/1 var(--font-body); white-space: nowrap; cursor: pointer; transition: background-color .12s, border-color .12s, color .12s; }
+  .c-chip::before { content: ""; position: absolute; inset: -5px 0; }   /* 44px hit area */
+  .c-chip:hover { border-color: var(--dashed); color: var(--ink); }
+  .c-chip .n { font-weight: 500; color: var(--meta); font-variant-numeric: tabular-nums; }
+  .c-chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .c-chip.on::after { content: "✓"; order: -1; font-size: 12px; font-weight: 700; margin-right: -1px; }
+  .c-chip.on .n { color: rgba(255,255,255,.74); }
+  .c-chip.topic.on { background: var(--pd, var(--ink)); border-color: var(--pd, var(--ink)); }
+  .c-chip.auto::after { content: "✨"; order: -1; font-size: 12px; }
+  .c-chip.auto.on::after { content: "✓ ✨"; }
+  .c-chip.quiet { border-color: transparent; background: transparent; color: var(--ink-2); padding: 0 9px; }
+  .c-chip.quiet:hover { color: var(--ink); border-color: transparent; }
+  .c-chip.quiet.on { background: transparent; border-color: transparent; color: var(--ink);
+    text-decoration: underline 2px; text-underline-offset: 7px; }
+  .c-chip.quiet.on::after { content: none; }
+  .c-chip[hidden] { display: none; }
+
+  /* ── Topic page: a 72px header (56px medallion of the topic's clay, the
+     name, the count, Share), three chip rows, then a results line that says
+     what the grid is showing. ── */
+  .hero { display: flex; align-items: center; gap: 16px; min-height: 72px; margin: 0 0 8px; }
+  .topic-medallion { position: relative; width: 56px; height: 56px; flex: 0 0 auto; border-radius: 50%; overflow: hidden;
+    background: var(--clay-ground); box-shadow: inset 0 0 0 1px rgba(25,21,16,.06), var(--lift-pill); }
+  .topic-medallion img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.6); }   /* the scenes sit mid-frame with room around them */
+  .hero-text { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
   .hero-text > span { min-width: 0; }
   .hero-text b { display: block; font: 700 30px/34px var(--font-head); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
-  .hero-text small { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--meta); }
+  .hero-text small { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--meta); }
+  #topic-refinements .chips { align-items: center; padding: 4px 0 8px; }
+  .c-chip-find { flex: 0 0 auto; width: 150px; height: 34px; padding: 0 12px 0 32px; border: 1.5px solid var(--hairline); border-radius: var(--r-chip);
+    background: var(--surface) no-repeat 11px 50% / 14px 14px; font: 500 14px/1 var(--font-body); color: var(--ink); outline: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E655A' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.2-4.2'/%3E%3C/svg%3E"); }
+  .c-chip-find::placeholder { color: var(--meta); opacity: 1; }
+  .c-chip-find:focus-visible { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral); }
+  .c-find-none { align-self: center; font-size: 13px; font-weight: 500; color: var(--meta); padding: 0 4px; }
+  .c-results { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 36px; margin: 4px 0 12px;
+    padding: 0 2px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink-2);
+    scroll-margin-top: calc(var(--banner-h) + var(--nav-h) + 12px); }
+  .c-results b { color: var(--ink); font-weight: 600; }
+  .c-clear { position: relative; border: 0; background: none; padding: 0; color: var(--coral-deep); font: 600 14px/20px var(--font-body); }
+  .c-clear::before { content: ""; position: absolute; inset: -12px -8px; }
+  .c-clear:hover { text-decoration: underline; }
+  @media (max-width: 760px) {
+    .hero { gap: 12px; min-height: 64px; }
+    .topic-medallion { width: 48px; height: 48px; }
+    .hero-text b { font-size: 26px; line-height: 30px; }
+  }
 
   /* ── Share a topic: a secondary pill beside the title ── */
   .hero-share { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px;
@@ -428,6 +545,8 @@
   .share-menu button[disabled] { color: var(--meta); cursor: default; }
   .share-menu svg { width: 17px; height: 17px; flex: 0 0 auto; fill: none; stroke: currentColor;
     stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .72; }
+  .share-menu .share-err { display: block; padding: 2px 11px 8px 38px; max-width: 260px; font-size: 13px; line-height: 18px;
+    font-weight: 500; color: var(--destructive); }
   /* ── /region:browse-drill ── */
 
   /* ── Search ── */
@@ -1352,8 +1471,8 @@
       </nav>
       <input type="search" class="nav-search" id="search-desktop" placeholder="Search your bookmarks" autocomplete="off" aria-label="Search your bookmarks">
       <span class="spacer"></span>
-      <button class="btn-sm btn-coral nav-add" id="add-desktop" title="Bookmark a link (N)" aria-label="Bookmark a link" aria-keyshortcuts="N"><span class="nav-add-plus" aria-hidden="true">+</span><span class="nav-add-label">Bookmark a link</span><kbd aria-hidden="true">N</kbd></button>
-      <a class="btn-sm btn-coral nav-app" href="/app">Get the app</a>
+      <button class="btn-sm btn-coral nav-add" id="add-desktop" title="Bookmark a link (N)" aria-label="Bookmark a link" aria-keyshortcuts="N"><span class="nav-add-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></span><span class="nav-add-label">Bookmark a link</span><kbd aria-hidden="true">N</kbd></button>
+      <a class="btn-sm nav-app" href="/app">Get the app</a>
       <button class="avatar" id="avatar-btn" data-tab-link="you" title="You" aria-label="You">?</button>
     </div>
   </header>
@@ -1367,7 +1486,15 @@
       <div id="home-sections"></div>
       <div class="lib-feed">
       <!-- region:library-head -->
-      <div id="library-head" hidden></div>
+      <div id="library-head">
+        <form class="paste-bar" id="paste-bar" novalidate>
+          <span class="paste-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.5 13.5a4.5 4.5 0 0 0 6.4 0l2-2a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M13.5 10.5a4.5 4.5 0 0 0-6.4 0l-2 2a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></span>
+          <input id="paste-url" type="url" inputmode="url" placeholder="Paste a link to bookmark it" aria-label="Paste a link to bookmark it" aria-describedby="paste-msg" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+          <kbd class="paste-key" aria-hidden="true">⌘V</kbd>
+          <button type="submit" class="paste-go" id="paste-go" disabled><span class="wide">Bookmark</span><span class="narrow">Add</span></button>
+        </form>
+        <p class="paste-msg" id="paste-msg" aria-live="polite"></p>
+      </div>
       <!-- /region:library-head -->
       <nav class="chips" id="platform-chips" aria-label="Filter by source"></nav>
       <div class="library-tools" id="library-tools"></div>
@@ -3509,17 +3636,12 @@ function renderBrowse(all) {
     const rows = all.filter(r => r.category_id === topicFilter);
     renderTopicHero(t, rows);
     if (t && !demoMode) buildShareCard(t, rows);
-    if (topicRefine.id !== topicFilter) topicRefine = { id: topicFilter, sub: null, source: null, tag: null };
-    // Subtopics in the topic's own tint and deep (TopicChip); sources neutral
-    // (FilterChip); tags the sand "#" pill.
-    const chip = (key, value, label, active, kind = "") => `<button class="chip${kind}${active ? " on" : ""}" data-refine="${key}" data-value="${esc(value)}" aria-pressed="${active}">${esc(label)}</button>`;
-    const subtopics = LibraryPresentation.subtopics(rows), tags = LibraryPresentation.tags(rows, topicRefine.sub);
-    $("topic-refinements").innerHTML = `${subtopics.length ? `<nav class="chips" aria-label="Subtopics" style="${paletteVars(t ? t.hue : NEUTRAL_HUE)}">${chip("sub", "", "All subtopics", !topicRefine.sub, " tchip")}${subtopics.map(sub => chip("sub", sub, sub, topicRefine.sub === sub, " tchip")).join("")}</nav>` : ""}
-      <nav class="chips" aria-label="Sources">${platformItems(rows).map(p => chip("source", p.key, p.label, (topicRefine.source || "") === p.key)).join("")}</nav>
-      ${tags.length ? `<nav class="chips" aria-label="Tags">${chip("tag", "", "All tags", !topicRefine.tag, " tagc")}${tags.map(([tag]) => chip("tag", tag, "#" + tag, topicRefine.tag === tag, " tagc")).join("")}</nav>` : ""}
-      ${topicRefine.sub || topicRefine.source || topicRefine.tag ? '<button class="linkish" data-refine="clear">Clear filters</button>' : ""}`;
+    if (topicRefine.id !== topicFilter) { topicRefine = { id: topicFilter, sub: null, source: null, tag: null }; topicTagFind = { query: "", open: false }; }
+    renderTopicRefinements(t, rows);
     const filtered = LibraryPresentation.filter(rows, topicRefine);
-    renderGrid($("grid-topic"), filtered, `browse|${topicFilter}|${demoMode}`);
+    // Cross-posts fold here as in the Library, except while picking.
+    renderGrid($("grid-topic"), filtered, `browse|${topicFilter}|${demoMode}`, { crossPosts: !sel().on });
+    renderTopicResults(rows, filtered);
     $("empty-topic").hidden = filtered.length > 0;
     return;
   }
@@ -3673,28 +3795,31 @@ const IMAGE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4
 let shareMenuOpen = false;
 let shareCard = null;        // { key, blob, url } — the rendered PNG
 let shareCardBuilding = null;
+let shareCardError = null;   // { key, reason } — why the last try made no picture
 
 /* The borks the page is showing, newest first — what both share options send. */
 const topicRows = () => (demoMode ? DEMO_BORKS : live())
   .filter(r => r.category_id === topicFilter).sort(bySaved);
 
+/* The header: a 56px medallion of the topic's clay, the name, the topic's
+   whole count (filters never change it), and Share at the right. */
 function renderTopicHero(t, rows) {
   if (!t) {
     if (memo.get("browse-hero") === "none") return;
     memo.set("browse-hero", "none");
-    $("browse-hero").innerHTML = `<span class="hero-art">${artImg(null, "", false)}</span><div class="hero-text"><span><b>Topic</b><small>${plural(rows.length, "bookmark")}</small></span></div>`;
+    $("browse-hero").innerHTML = `<span class="topic-medallion">${artImg(null, "", false)}</span><div class="hero-text"><span><b>Topic</b><small>${plural(rows.length, "bookmark")}</small></span></div>`;
     return;
   }
   const src = topicArtSrc(t);
-  const ready = !!shareCard && shareCard.key === shareCardKey(t, rows);
-  const key = `hero|${t.id}|${t.name}|${rows.length}|${src || ""}|${shareMenuOpen}|${ready}|${demoMode}`;
+  const cardKey = shareCardKey(t, rows);
+  const ready = !!shareCard && shareCard.key === cardKey;
+  const failed = !ready && shareCardBuilding !== cardKey && shareCardError && shareCardError.key === cardKey ? shareCardError.reason : "";
+  const key = `hero|${t.id}|${t.name}|${t.hue}|${rows.length}|${src || ""}|${shareMenuOpen}|${ready}|${failed}|${demoMode}`;
   if (memo.get("browse-hero") === key) return;
   memo.set("browse-hero", key);
-  // A short art banner, then the title in Bricolage on paper with the count.
-  // The initial that used to sit under the scene (and showed through it as a
-  // stray "F") is gone: a scene that fails becomes the compass, nothing else.
+  // crossorigin, so the share card's loadArt is a cache hit and its canvas stays readable.
   $("browse-hero").innerHTML =
-    `<span class="hero-art"><img src="${esc(src || COMPASS_ART)}" alt="" crossorigin="anonymous" data-fb="art"></span>
+    `<span class="topic-medallion" style="${paletteVars(t.hue)}"><img src="${esc(src || COMPASS_ART)}" alt="" crossorigin="anonymous" data-fb="art"></span>
     <div class="hero-text"><span><b>${esc(t.name)}</b><small>${plural(rows.length, "bookmark")}</small></span>
     <span style="position:relative;flex:0 0 auto"><button class="hero-share" data-act="share-topic" aria-haspopup="true" aria-expanded="${shareMenuOpen}" aria-label="Share this topic">${SHARE_ICON}Share</button>${
       shareMenuOpen ? `<div class="share-menu" id="share-menu" role="menu">
@@ -3702,8 +3827,105 @@ function renderTopicHero(t, rows) {
         <button role="menuitem" data-act="share-links">${LINK_ICON}Share links</button>
         ${ready
           ? `<button role="menuitem" data-act="share-image">${IMAGE_ICON}Share as image</button>`
-          : `<button role="menuitem" disabled>${IMAGE_ICON}Preparing image…</button>`}
+          : failed
+            ? `<button role="menuitem" data-act="share-image">${IMAGE_ICON}Share as image</button><span class="share-err" role="status">Couldn't make the image: ${esc(failed)}. Click to try again.</span>`
+            : `<button role="menuitem" disabled>${IMAGE_ICON}Preparing image…</button>`}
       </div>` : ""}</span></div>`;
+}
+
+/* ── The topic page's chip rows ───────────────────────────────────────────
+   Subtopics (with counts, only those in use), Source, and every tag used in
+   this topic, most used first, with "Find a tag" once there are more than
+   ten. The chip that is on carries an empty value, so a second click turns
+   it off (the [data-refine] click handler sets what the chip says). */
+const TOPIC_TAGS_SHOWN = 24;   // before "+N more"; Find a tag searches them all
+let topicTagFind = { query: "", open: false };
+
+function refineChip(key, value, label, { on = false, n = null, kind = "", attrs = "" } = {}) {
+  return `<button type="button" class="c-chip${kind}${on ? " on" : ""}" data-refine="${key}" data-value="${on ? "" : esc(value)}" aria-pressed="${on}"${attrs}>${esc(label)}${n == null ? "" : `<span class="n">${n}</span>`}</button>`;
+}
+function renderTopicRefinements(t, rows) {
+  const r = topicRefine;
+  const subs = LibraryPresentation.subtopicCounts(rows);
+  const sources = platformItems(rows);
+  const tags = LibraryPresentation.tags(rows, r.sub, { minUses: 1, limit: Infinity });
+  const box = $("topic-refinements");
+  const key = JSON.stringify([t && t.id, t && t.hue, subs, sources.map(p => p.key + ":" + p.n), tags, r.sub, r.source, r.tag]);
+  if (memo.get("topic-refinements") !== key || !box.firstElementChild) {
+    memo.set("topic-refinements", key);
+    const finding = document.activeElement && document.activeElement.id === "topic-tag-find";
+    const subRow = subs.length ? `<nav class="chips" aria-label="Subtopics" style="${paletteVars(t ? t.hue : NEUTRAL_HUE)}">${
+      refineChip("sub", "", "All subtopics", { on: !r.sub, kind: " quiet" })}${
+      subs.map(([sub, n]) => refineChip("sub", sub, sub, { on: r.sub === sub, n, kind: " topic" })).join("")}</nav>` : "";
+    const srcRow = `<nav class="chips" aria-label="Sources">${
+      sources.map(p => refineChip("source", p.key, p.key ? p.label : "All sources", { on: (r.source || "") === p.key, n: p.key ? p.n : null, kind: p.key ? "" : " quiet" })).join("")}</nav>`;
+    const more = tags.length - TOPIC_TAGS_SHOWN;
+    const tagRow = tags.length ? `<nav class="chips" id="topic-tags" aria-label="Tags">${
+      refineChip("tag", "", "All tags", { on: !r.tag, kind: " quiet" })}${
+      tags.length > 10 ? `<input type="search" class="c-chip-find" id="topic-tag-find" placeholder="Find a tag" aria-label="Find a tag" autocomplete="off" spellcheck="false" value="${esc(topicTagFind.query)}">` : ""}${
+      tags.map(([tag, n], i) => refineChip("tag", tag, "#" + tag, { on: r.tag === tag, n,
+        attrs: ` data-tag="${esc(tag.toLowerCase())}"${i >= TOPIC_TAGS_SHOWN && r.tag !== tag ? " data-extra" : ""}` })).join("")}${
+      more > 0 ? `<button type="button" class="c-chip quiet" data-topic-tags="more" aria-expanded="false">+${more} more</button>` : ""}<span class="c-find-none" hidden>No tag matches</span></nav>` : "";
+    box.innerHTML = subRow + srcRow + tagRow;
+    if (finding && $("topic-tag-find")) { const f = $("topic-tag-find"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+  }
+  applyTopicTagFind();
+}
+/* Find a tag: filters the tag chips in place, nothing re-rendered. */
+function applyTopicTagFind() {
+  const nav = $("topic-tags");
+  if (!nav) return;
+  const q = topicTagFind.query.trim().toLowerCase().replace(/^#/, "");
+  let shown = 0;
+  nav.querySelectorAll(".c-chip[data-tag]").forEach(c => {
+    const hide = q ? !c.dataset.tag.includes(q) : (c.hasAttribute("data-extra") && !topicTagFind.open);
+    c.hidden = hide;
+    if (!hide) shown++;
+  });
+  const more = nav.querySelector("[data-topic-tags=more]");
+  if (more) { more.hidden = !!q; more.textContent = topicTagFind.open ? "Fewer" : `+${nav.querySelectorAll("[data-extra]").length} more`; more.setAttribute("aria-expanded", String(topicTagFind.open)); }
+  nav.querySelector(".c-find-none").hidden = !q || shown > 0;
+}
+$("topic-refinements").addEventListener("input", (e) => {
+  if (e.target.id !== "topic-tag-find") return;
+  topicTagFind.query = e.target.value; applyTopicTagFind();
+});
+$("topic-refinements").addEventListener("keydown", (e) => {
+  if (e.target.id === "topic-tag-find" && e.key === "Escape" && e.target.value) {
+    e.preventDefault(); e.stopPropagation(); e.target.value = ""; topicTagFind.query = ""; applyTopicTagFind();
+  }
+});
+$("topic-refinements").addEventListener("click", (e) => {
+  if (!e.target.closest("[data-topic-tags=more]")) return;
+  topicTagFind.open = !topicTagFind.open; applyTopicTagFind();
+});
+
+/* The results line, directly above the grid (aria-live): "Showing 4 of 10 ·
+   Agents · #claude  Clear". After a filter changes, if it is off screen, it
+   comes to rest just under the top bar so the change is seen. */
+function renderTopicResults(rows, filtered) {
+  let el = $("topic-results");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "topic-results"; el.className = "c-results";
+    el.setAttribute("aria-live", "polite");
+    $("grid-topic").before(el);
+  }
+  const r = topicRefine;
+  const parts = [r.sub, r.source && (PLATFORM[r.source] ? PLATFORM[r.source].name : r.source), r.tag && "#" + r.tag].filter(Boolean);
+  const html = parts.length
+    ? `<span><b>Showing ${filtered.length} of ${rows.length}</b>${parts.map(p => ` · ${esc(p)}`).join("")}</span><button type="button" class="c-clear" data-refine="clear">Clear</button>`
+    : `<span><b>Showing all ${plural(rows.length, "bookmark")}</b></span>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  const where = `${topicFilter}|${r.sub}|${r.source}|${r.tag}`, was = memo.get("topic-results");
+  memo.set("topic-results", where);
+  if (!was || was.split("|")[0] !== String(topicFilter) || was === where) return;
+  const nav = document.querySelector(".nav");
+  const under = nav ? nav.getBoundingClientRect().bottom : 0;
+  const box = el.getBoundingClientRect();
+  if (box.top >= under && box.bottom <= window.innerHeight) return;
+  const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: Math.max(0, window.scrollY + box.top - under - 12), behavior: smooth ? "smooth" : "auto" });
 }
 
 /* ── Share links ── */
@@ -3760,24 +3982,35 @@ const shareCardKey = (t, rows) =>
    canvas stays readable: the public topic-art bucket sends
    access-control-allow-origin, and /img is our own. A scene we cannot read
    resolves to null and the card falls back to the tint band. */
-function loadArt(src) {
+function loadArt(src, ms = 6000) {
   return new Promise((resolve) => {
     if (!src) return resolve(null);
     const img = new Image();
+    const timer = setTimeout(() => resolve(null), ms);   // a scene that never arrives is a scene we don't draw
     img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
     img.src = src;
   });
+}
+const SHARE_CARD_TIMEOUT = 15000;
+const settleWithin = (promise, ms) => Promise.race([promise, new Promise(r => setTimeout(r, ms))]);
+/* Why a share card failed, in words a person can act on. */
+function shareCardReason(e) {
+  const name = e && e.name, msg = String((e && e.message) || "");
+  if (name === "SecurityError") return "a picture on it came from a site that won't let it be copied";
+  if (name === "TimeoutError") return "it took too long to draw";
+  if (/memory|quota/i.test(msg)) return "the browser ran out of memory for it";
+  return msg || "something went wrong while drawing it";
 }
 async function cardFontsReady() {
   if (!document.fonts || !document.fonts.load) return;
   try {
-    await Promise.all([
+    await settleWithin(Promise.all([
       document.fonts.load(`700 ${pt(28)}px "Bricolage Grotesque"`),
       document.fonts.load(`600 ${pt(13)}px "Instrument Sans"`),
       document.fonts.load(`700 ${pt(12.5)}px "Instrument Sans"`),
-    ]);
+    ]), 3000);
   } catch { /* the fallback stack still draws something */ }
 }
 /* Wrap to at most `max` lines, the last one ellipsised — the canvas has no
@@ -3805,7 +4038,7 @@ async function drawShareCard(t, rows, art) {
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W; canvas.height = CARD_H;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
+  if (!ctx) throw new Error("this browser can't draw pictures here");
   const css = getComputedStyle(document.documentElement);
   const token = (name, fallback) => (css.getPropertyValue(name) || "").trim() || fallback;
   const paper = token("--paper", "#F6F3EE"), meta = token("--meta", "#8A8378");
@@ -3903,30 +4136,53 @@ async function drawShareCard(t, rows, art) {
   ctx.font = `500 ${pt(10.5)}px "Instrument Sans", sans-serif`;
   ctx.fillText(TopicShare.footer(), left + markSize + pt(8), markY + pt(12.5));
 
-  return new Promise((resolve) => {
-    try { canvas.toBlob(resolve, "image/png"); } catch { resolve(null); }
+  // A tainted canvas throws a SecurityError here; that used to become a
+  // silent null and left the menu on "Preparing image…" for good.
+  return new Promise((resolve, reject) => {
+    try { canvas.toBlob(b => b ? resolve(b) : reject(new Error("the browser couldn't save the drawing as a PNG")), "image/png"); }
+    catch (e) { reject(e); }
   });
 }
-async function buildShareCard(t, rows) {
+async function buildShareCard(t, rows, { retry = false } = {}) {
   const key = shareCardKey(t, rows);
   if ((shareCard && shareCard.key === key) || shareCardBuilding === key) return;
+  // A card that failed is tried again only when asked (Share as image), not on every render.
+  if (!retry && shareCardError && shareCardError.key === key) return;
   shareCardBuilding = key;
+  shareCardError = null;
   try {
-    const art = await loadArt(topicArtSrc(t));
-    await cardFontsReady();
-    const blob = await drawShareCard(t, rows, art);
-    if (!blob) return;
+    const blob = await Promise.race([
+      (async () => {
+        const art = await loadArt(topicArtSrc(t));
+        await cardFontsReady();
+        return drawShareCard(t, rows, art);
+      })(),
+      new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error("timeout"), { name: "TimeoutError" })), SHARE_CARD_TIMEOUT)),
+    ]);
     if (shareCard) URL.revokeObjectURL(shareCard.url);
     shareCard = { key, blob, url: URL.createObjectURL(blob) };
+  } catch (e) {
+    shareCardError = { key, reason: shareCardReason(e) };
+  } finally {
+    if (shareCardBuilding === key) shareCardBuilding = null;
     memo.delete("browse-hero");
     render();
-  } catch { /* the links option never needed it */ }
-  finally { if (shareCardBuilding === key) shareCardBuilding = null; }
+  }
 }
 async function shareTopicImage() {
   const t = topicFor(topicFilter);
-  if (!t || !shareCard) return;
+  if (!t) return;
   const rows = topicRows();
+  // Not made yet, or it failed: try once more, now, and say why if it fails again.
+  if (!shareCard || shareCard.key !== shareCardKey(t, rows)) {
+    await buildShareCard(t, rows, { retry: true });
+    if (!shareCard || shareCard.key !== shareCardKey(t, rows)) {
+      const reason = shareCardError && shareCardError.reason;
+      shareMenuOpen = false; render();
+      toast(`Couldn't make the image: ${reason || "it isn't ready yet"}. Share links still works.`);
+      return;
+    }
+  }
   const name = `${t.id.replace(/[^a-z0-9]+/gi, "-")}-bookmarker.png`;
   const file = typeof File === "function" ? new File([shareCard.blob], name, { type: "image/png" }) : null;
   const url = shareCard.url;
@@ -3942,6 +4198,50 @@ async function shareTopicImage() {
                : "Couldn't open the image — allow pop-ups and try again.");
 }
 /* ── /region:browse-drill ── */
+
+/* ── region:library-head ── */
+/* ── The Library's paste bar ──────────────────────────────────────────────
+   A pasted link is saved at once and the add sheet opens on it, by the same
+   road as ⌘V and N (borkLink → addLinkChanged → saveAdd), so the result is
+   identical: saved, then the sheet in its saved state, or the bookmark you
+   already have. Typing waits for Enter or the button, and a half-typed link
+   is never saved: the line under the field says why. */
+function pasteBarLink(text) {
+  return linkIn(text) || parsedURL(text);
+}
+function pasteBarSync() {
+  const field = $("paste-url");
+  $("paste-go").disabled = !pasteBarLink(field.value);
+}
+function pasteBarGo(via) {
+  const field = $("paste-url"), msg = $("paste-msg");
+  const raw = field.value.trim();
+  const url = pasteBarLink(raw);
+  if (!url) {
+    msg.textContent = raw
+      ? "That isn't a whole link yet. Paste the full web address, like https://x.com/… or example.com/page."
+      : "Paste a link first.";
+    return;
+  }
+  msg.textContent = "";
+  field.value = ""; pasteBarSync(); field.blur();
+  borkLink(url, via);
+}
+// The paste key as this keyboard writes it.
+if (!/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "")) $("paste-bar").querySelector(".paste-key").textContent = "Ctrl V";
+$("paste-bar").addEventListener("submit", (e) => { e.preventDefault(); pasteBarGo("enter"); });
+$("paste-url").addEventListener("input", (e) => {
+  $("paste-msg").textContent = "";
+  pasteBarSync();
+  if (e.inputType === "insertFromPaste" || e.inputType === "insertFromDrop") {
+    if (pasteBarLink(e.target.value)) pasteBarGo("paste");
+    else $("paste-msg").textContent = "That doesn't look like a link. Paste a web address, like https://x.com/…";
+  }
+});
+$("paste-url").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); e.target.value = ""; $("paste-msg").textContent = ""; pasteBarSync(); e.target.blur(); }
+});
+/* ── /region:library-head ── */
 
 /* "12 borks for “running”", or, scoped, what field it looked in. */
 function searchMeta(n, q, scopes) {

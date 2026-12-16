@@ -87,8 +87,9 @@ const PLAN = [
   { name: "17-cards-compact", path: "/", signedIn: true, js: density("compact") },
   { name: "18-cards-list", path: "/", signedIn: true, js: density("list") },
   { name: "19-topic-ai", path: "/#browse/ai", signedIn: true },
+  // A subtopic, then a tag inside it: the chips' on state and the results line.
   { name: "20-topic-ai-filtered", path: "/#browse/ai", signedIn: true,
-    js: `(()=>{const b=document.querySelector('[data-refine="source"][data-value="x"]');b&&b.click();return !!b})()` },
+    js: `(async()=>{const s=document.querySelector('[data-refine="sub"][data-value="Agents"]')||document.querySelector('[data-refine="sub"].c-chip:not(.quiet)');if(!s)return false;s.click();await new Promise(r=>setTimeout(r,400));const t=document.querySelector('[data-refine="tag"].c-chip:not(.quiet)');t&&t.click();return !!t})()` },
   // fixture-60 is the long X post, fixture-61 the one with a video.
   { name: "21-detail-x-long", path: "/", signedIn: true, js: openCard("fixture-60") },
   { name: "22-detail-x-video", path: "/", signedIn: true, js: openCard("fixture-61") },
