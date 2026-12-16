@@ -77,8 +77,41 @@ for (const id of ["fixture-60", "fixture-62", "fixture-63", "fixture-64"]) {
 ok(/class="sc-av"[^>]*><i>N<\/i><img src="[^"]*profile_images/.test(SaveCard.html(byId("fixture-62"))), "fixture-62: the avatar over its monogram");
 ok(/class="sc-av"[^>]*><i>M<\/i><\/span>/.test(SaveCard.html(byId("fixture-60"))), "fixture-60: a monogram without an avatar");
 ok(SaveCard.html(byId("fixture-64")).includes(">Eval checklist to reuse<"), "a typed title is the words card's title");
-ok(SaveCard.html(byId("fixture-63")).includes(">Theo Lindqvist on X<"), "a title that is only the words becomes 'Name on X'");
-ok(SaveCard.html(byId("fixture-60")).includes(">Posted 28 Nov<"), "a words card says when it was posted");
+const bodyOf = (html) => /<div class="card-body">([\s\S]*)<\/div>\s*<\/article>/.exec(html)[1];
+// A words card with no real title has no title element and no byline in its body.
+for (const id of ["fixture-60", "fixture-62", "fixture-63"]) {
+  const r = byId(id), body = bodyOf(SaveCard.html(r));
+  ok(!/card-title/.test(body), `${id}: a words card without a real title has no title`);
+  ok(!body.includes(PostContent.byline(r)) && !/ on X</.test(body), `${id}: no byline in the body`);
+  ok(/sc-fit-0/.test(SaveCard.html(r)), `${id}: its cover takes the freed space`);
+}
+ok(/class="card-title sc-one">Eval checklist to reuse</.test(bodyOf(SaveCard.html(byId("fixture-64")))), "a typed title is one line on a words card");
+// The date appears once, on the filing line, short, with the long form in its title.
+for (const r of rows) {
+  for (const density of ["cards", "list"]) {
+    const html = SaveCard.html(r, { density }), dates = html.match(/<span class="date"[^>]*>[^<]*<\/span>/g) || [];
+    ok(dates.length === 1, `${r.id} ${density}: one date`);
+    ok(/<div class="card-meta">[\s\S]*<span class="date" title="(Posted|Saved) \d{1,2} [A-Z][a-z]{2} \d{4}">\d{1,2} [A-Z][a-z]{2}( \d{4})?<\/span><\/div>/.test(html), `${r.id} ${density}: the date ends the filing line`);
+    ok(!/>Saved \d|>Posted \d|Saved \d+ [A-Z][a-z]{2}</.test(html.replace(/title="[^"]*"|aria-label="[^"]*"/g, "")), `${r.id} ${density}: no "Saved"/"Posted" on the face`);
+  }
+}
+ok(/<span class="date" title="Posted 28 Nov 2026">28 Nov<\/span>/.test(SaveCard.html(byId("fixture-60"))), "fixture-60: posted 28 Nov");
+ok(/aria-label="[^"]*Posted 28 Nov 2026"/.test(SaveCard.html(byId("fixture-60"))), "the accessible label says when it was posted");
+// A byline is never the bold line.
+for (const r of rows) {
+  for (const density of ["cards", "list", "compact"]) {
+    const html = SaveCard.html(r, { density });
+    const bold = /class="(?:card-title|tile-t)[^"]*">([^<]*)</.exec(html);
+    if (bold && PostContent.face(r) !== "bare") ok(bold[1] !== PostContent.byline(r).replace(/&/g, "&amp;"), `${r.id} ${density}: the bold line is not "${bold[1]}"`);
+  }
+}
+// List: no line repeats another.
+for (const r of rows) {
+  const html = SaveCard.html(r, { density: "list" });
+  const lines = [/class="card-title[^"]*">([^<]*)</, /class="sc-lead[^"]*">([^<]*)</, /class="card-author">[\s\S]*?<\/span><\/span><span>([^<]*)</]
+    .map(re => (re.exec(html) || [])[1]).filter(Boolean);
+  ok(new Set(lines).size === lines.length, `${r.id}: list lines differ`);
+}
 
 /* 3. A bare face has the topic's art and says what it is; picture and video keep theirs. */
 {
@@ -96,7 +129,13 @@ ok(SaveCard.html(byId("fixture-60")).includes(">Posted 28 Nov<"), "a words card 
   ok(cover.includes("amplify_video_thumb") && cover.includes('data-fb="remove"'), "a video cover is its poster, with the dead-picture fallback");
   ok(cover.includes("sc-play") && cover.includes(">1:53<"), "a video has its play disc and duration");
   const reel = byId("fixture-67"), rh = SaveCard.html(reel);
-  ok(/class="sc-lead ph-no-capture">3 prompts I use every morning/.test(rh), "a picture card carries the post's own lead");
+  ok(/class="card-title ph-no-capture">3 prompts I use every morning/.test(rh), "a picture card with only a byline for a title shows the post's words in bold");
+  ok(/class="sc-lead is-meta">@promptsbypia</.test(rh), "…and who posted it in the grey line");
+  const vh = SaveCard.html(byId("fixture-61"));
+  ok(/class="card-title ph-no-capture">Watch an agent team ship/.test(vh), "a video whose title would be a byline shows its words in bold");
+  ok(/class="sc-lead is-meta">Devon Reyes · @devonbuilds</.test(vh) && !vh.includes("Devon Reyes on X"), "…the author in the grey line, and no byline");
+  const yt = rows.find((x) => x.platform === "youtube" && PostContent.face(x) !== "words" && x.title);
+  ok(new RegExp(`class="card-title">${yt.title.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(SaveCard.html(yt).replace(/&#39;/g, "'")), "a real page title stays the bold line");
 }
 // A dead picture falls back to words, then bare.
 {
@@ -135,7 +174,7 @@ ok(["picture", "video", "words", "bare"].every((f) => faces.has(f)), "the fixtur
   ok(html.includes(`data-also="${b.id}"`) && (html.match(/class="pbadge"/g) || []).length === 2, "a folded card keeps data-also and both badges");
 }
 // Same height: the Grid lead line is always there.
-for (const r of rows) ok(/class="sc-lead/.test(SaveCard.html(r)), `${r.id}: the Grid card reserves its lead line`);
-ok(SaveCard.estHeight(240, "cards") === 240 * 0.75 + 128 && SaveCard.estHeight(150, "compact") === 150, "estHeight");
+for (const r of rows) if (PostContent.face(r) !== "words") ok(/class="sc-lead/.test(SaveCard.html(r)), `${r.id}: the Grid card has its grey line`);
+ok(SaveCard.estHeight(240, "cards") === 240 * 0.75 + 108 && SaveCard.estHeight(150, "compact") === 150, "estHeight");
 
 console.log(`test_save_card: ${checks} checks passed`);
