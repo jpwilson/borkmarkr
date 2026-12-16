@@ -70,45 +70,60 @@ const SaveCard = (() => {
     .map(([k, v]) => ` ${k}="${esc(v)}"`).join("");
 
   /* ── Dates ── */
-  function day(d) {
-    const year = new Date(host.now()).getFullYear();
-    return `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() !== year ? " " + d.getFullYear() : ""}`;
-  }
-  function savedDate(row) {
+  /* The date lives in one place, the right end of the filing line, short:
+     "28 Nov" (the year only when it is not this one). Its title says which:
+     "Posted 28 Nov 2026" (X, TikTok IDs) or "Saved 16 Dec 2026". */
+  const dayShort = (d) => `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() !== new Date(host.now()).getFullYear() ? " " + d.getFullYear() : ""}`;
+  const dayLong = (d) => `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+  function dateOf(row) {
+    const posted = PC.postedAt(row, host.now());
+    if (posted) return { short: dayShort(posted), long: `Posted ${dayLong(posted)}` };
     const ms = Date.parse(row.saved_at || "");
-    return Number.isFinite(ms) ? new Date(ms) : null;
+    if (!Number.isFinite(ms)) return null;
+    const d = new Date(ms);
+    return { short: dayShort(d), long: `Saved ${dayLong(d)}` };
   }
-  /* "16 Dec" when it was posted (X, TikTok), else "Saved 3 Dec". */
-  function dateLabel(row) {
-    const posted = PC.postedAt(row, host.now());
-    if (posted) return day(posted);
-    const saved = savedDate(row);
-    return saved ? `Saved ${day(saved)}` : "";
-  }
-  /* The words card's line under its title: "Posted 16 Dec", or "Saved 3 Dec". */
-  function postedLine(row) {
-    const posted = PC.postedAt(row, host.now());
-    if (posted) return `Posted ${day(posted)}`;
-    const saved = savedDate(row);
-    return saved ? `Saved ${day(saved)}` : "";
-  }
+  /* "28 Nov" for the card face; dateOf(row).long says posted or saved. */
+  const dateLabel = (row) => dateOf(row)?.short || "";
 
-  /* ── What the card shows, once ── */
+  /* ── What the card shows, once ──
+     The bold line is the most informative text, never a byline ("Name on X"):
+     the person's own title; else the page's real title (a video's, an
+     article's: titleFor gave something other than the byline); else, on a
+     picture or video, the post's words. A words card without a real title
+     has no title at all: its cover is the post. A bare card keeps titleFor. */
   function model(row, o) {
     const isBad = (u) => !!u && (host.isBad(u) || !!(o.isBad && o.isBad(u)));
     const face = PC.face(row, { isBad });
     const pic = face === "picture" || face === "video" ? PC.picture(row, { isBad }) : "";
-    const title = PC.titleFor(row) || PC.byline(row);
+    const byline = PC.byline(row);
+    const t = PC.titleFor(row);
+    const real = t && t !== byline ? t : "";
+    const words = PC.words(row);
+    const lead = PC.leadFor(row, real || "");
     const who = PC.author(row);
     const topic = host.topic(row.category_id) || null;
     const pal = host.palette(topic ? topic.hue : null) || SAND;
-    return {
-      row, face, pic, title, topic, pal,
-      words: face === "words" ? PC.words(row).slice(0, WORDS_MAX) : "",
-      lead: PC.leadFor(row, title),
+    const m = {
+      row, face, pic, topic, pal, byline, real, lead,
+      words: face === "words" ? words.slice(0, WORDS_MAX) : "",
       who: { name: who.name, handle: who.handle, avatar: who.avatar && !isBad(who.avatar) ? who.avatar : "" },
       platform: row.platform || "web",
+      date: dateOf(row),
     };
+    // The bold line, and whether it is the post's own words.
+    if (real) { m.title = real; m.titleIsWords = false; }
+    else if (face === "bare") { m.title = t || byline; m.titleIsWords = false; }
+    else if (lead || words) { m.title = lead || PC.lead(words); m.titleIsWords = true; }
+    else { m.title = kindLabel(row); m.titleIsWords = false; }
+    return m;
+  }
+  /* What a post with no title and no words is: "Instagram reel", "Post on X". */
+  const KIND = { reel: "reel", clip: "video", short: "Short", video: "video", pin: "pin", post: "post" };
+  function kindLabel(row) {
+    const p = host.platformName(row.platform);
+    if (!p || row.platform === "web") return PC.host(row) || "Web page";
+    return KIND[row.kind] && row.platform !== "x" ? `${p} ${KIND[row.kind]}` : `Post on ${p}`;
   }
 
   /* ── Pieces ── */
@@ -132,6 +147,11 @@ const SaveCard = (() => {
   /* Who wrote it, for the monogram: the first letter of a name or handle. */
   const initial = (m) => ((m.who.name || m.who.handle || host.platformName(m.platform) || "?").replace(/^@/, "").trim().charAt(0) || "?").toUpperCase();
   const whoName = (m) => m.who.name || (m.who.handle ? "@" + m.who.handle : PC.byline(m.row));
+  /* "Devon Reyes · @devonbuilds", "@kaylawalks", or a web page's host. */
+  const authorLine = (m) => {
+    const parts = [m.who.name, m.who.handle ? "@" + m.who.handle : ""].filter(Boolean);
+    return parts.length ? parts.join(" · ") : (m.platform === "web" ? PC.host(m.row) : "");
+  };
   /* A 24 px avatar: the picture when there is one, over its monogram. */
   const avatar = (m, fb = "remove") => `<span class="sc-av" aria-hidden="true"><i>${esc(initial(m))}</i>${m.who.avatar
     ? `<img src="${esc(m.who.avatar)}" alt="" loading="lazy" data-fb="${fb}">` : ""}</span>`;
@@ -168,21 +188,26 @@ const SaveCard = (() => {
     return `<div class="${cls}"><img class="cv-art" src="${esc(artSrc(m.topic))}" alt="" loading="lazy" data-fb="art">${marks}<span class="sc-pill">${esc(pillText(m))}</span></div>`;
   }
 
-  /* The line under the title: the lead on a picture or video, "Posted 16 Dec"
-     on a words card, "Not read yet" on a bare one still to be read. In the
-     Grid it always takes its two lines, so every card is one height. */
-  function leadText(m) {
-    if (m.face === "picture" || m.face === "video") return m.lead;
-    if (m.face === "words") return postedLine(m.row);
-    return host.due(m.row) ? NOT_READ : "";
+  /* The grey line under the title. Picture and video: the lead when the title
+     is a real title and the lead adds to it, else who posted it. Bare: "Not
+     read yet" while it is due, else who posted it. */
+  function greyLine(m) {
+    if (m.face === "bare") return host.due(m.row) ? NOT_READ : authorLine(m);
+    if (!m.titleIsWords && m.lead) return m.lead;
+    return authorLine(m);
   }
-  /* The filing line: medallion, "Topic › Sub", the date at the right. */
-  function filingLine(m, o, withDate = true) {
+  /* The filing line: medallion, "Topic › Sub", the short date at the right. */
+  function filingLine(m, o, extra = "") {
     const filed = m.topic ? medal(m) + path(m) : o.triage ? `<span class="filing-path">${NOT_FILED}</span>` : fileIt(m.row);
-    const date = withDate ? dateLabel(m.row) : "";
-    // "Saved " folds away on a narrow card (save-card.css), leaving the day.
-    const dateHTML = esc(date).replace(/^Saved /, '<span class="sc-saved">Saved </span>');
-    return `<div class="card-meta">${filed}${notePen(m.row)}${date ? `<span class="date">${dateHTML}</span>` : ""}</div>`;
+    const date = m.date ? `<span class="date" title="${esc(m.date.long)}">${esc(m.date.short)}</span>` : "";
+    return `<div class="card-meta">${filed}${extra}${notePen(m.row)}${date}</div>`;
+  }
+  /* What a screen reader hears for the whole card. */
+  function label(m) {
+    const what = m.title || PC.lead(m.words) || m.byline;
+    const by = whoName(m) ? `${host.platformName(m.platform) || "Web"}, ${whoName(m)}` : "";
+    const where = m.topic ? host.breadcrumb(m.topic.name, m.row.subcategory) : NOT_FILED;
+    return [what, by, where, m.date && m.date.long].filter(Boolean).map(x => String(x).replace(/[\s.]+$/, "")).join(". ");
   }
 
   /* ── Densities ── */
@@ -193,6 +218,7 @@ const SaveCard = (() => {
       + (o.triage || o.strip ? "" : `;contain-intrinsic-size:auto ${Math.round(est)}px`)
       + (o.idx != null ? `;--i:${o.idx}` : "");
     return `class="${classes.filter(Boolean).join(" ")}"` + (o.triage ? "" : ` role="button" tabindex="0"`) + attr({
+      "aria-label": o.triage ? null : label(m),
       "data-id": m.row.id, "data-platform": m.platform, "data-face": m.face, "data-density": o.density,
       "data-n": o.n != null ? String(o.n) : null, "data-also": also.length ? also.map(a => a.id).join(",") : null,
       "data-strip": o.strip ? "1" : null, "data-meta": o.strip && o.meta ? o.meta : null,
@@ -204,11 +230,22 @@ const SaveCard = (() => {
 
   function grid(m, o) {
     const also = o.also || [];
-    const line = o.strip ? (o.meta || "") : leadText(m);
-    const quiet = m.face === "words" || m.face === "bare" || o.strip;
+    if (m.face === "words") {
+      // The post is the cover; a real title gets one line, else none, and the
+      // cover grows into what the body does not use (save-card.css sc-fit-*).
+      const title = m.real ? `<div class="card-title sc-one">${esc(m.real)}</div>` : "";
+      const meta = o.strip ? `<div class="sc-lead is-meta">${esc(o.meta || "")}</div>` : "";
+      const fit = `sc-fit-${(m.real ? 1 : 0) + (o.strip ? 1 : 0)}`;
+      return `<article ${rootAttrs(m, o, [...baseClasses(m, o), "sc-grid", fit])}>
+    ${cover(m, also, o)}
+    <div class="card-body">${title}${meta}${filingLine(m, o)}</div>
+  </article>`;
+    }
+    const line = o.strip ? (o.meta || "") : greyLine(m);
+    const greyIsWords = !o.strip && m.face !== "bare" && !m.titleIsWords && !!m.lead;
     return `<article ${rootAttrs(m, o, [...baseClasses(m, o), "sc-grid"])}>
     ${cover(m, also, o)}
-    <div class="card-body"><div class="card-title">${esc(m.title)}</div><div class="sc-lead${quiet ? " is-meta" : " ph-no-capture"}">${esc(line)}</div>${filingLine(m, o, m.face !== "words" || !!o.strip)}</div>
+    <div class="card-body"><div class="card-title${m.titleIsWords ? " ph-no-capture" : ""}">${esc(m.title)}</div><div class="sc-lead${greyIsWords ? " ph-no-capture" : " is-meta"}">${esc(line)}</div>${filingLine(m, o)}</div>
   </article>`;
   }
 
@@ -224,7 +261,7 @@ const SaveCard = (() => {
       : pictureImg(m, "remove");
     return `<article ${rootAttrs(m, o, [...baseClasses(m, o), "tile", "sc-compact"])}>
       <div class="cover">${pic}<span class="badges">${badges(m, also)}</span>${m.face === "video" ? `<span class="sc-play" aria-hidden="true"></span>` : ""}</div>${unfiled}
-      <div class="tile-cap"><span class="tile-t">${esc(m.title)}</span>${m.topic && m.face !== "bare" ? medal(m) : ""}</div></article>`;
+      <div class="tile-cap"><span class="tile-t${m.titleIsWords ? " ph-no-capture" : ""}">${esc(m.title)}</span>${m.topic && m.face !== "bare" ? medal(m) : ""}</div></article>`;
   }
 
   function list(m, o) {
@@ -234,14 +271,18 @@ const SaveCard = (() => {
     else if (m.who.avatar) thumb = `<span class="feed-thumb sc-thumb-av"><i>${esc(initial(m))}</i><img src="${esc(m.who.avatar)}" alt="" loading="lazy" data-fb="remove"></span>`;
     else thumb = `<span class="feed-thumb sc-thumb-mono" aria-hidden="true"><i>${esc(initial(m))}</i></span>`;
     const tags = (m.row.tags || []).slice(0, 3).map(t => "#" + t).join(" · ");
-    const filed = m.topic ? medal(m) + path(m) : fileIt(m.row);
+    // Line 1 is the bold rule; a words post without a real title leads with its words.
+    const firstIsWords = m.face === "words" ? !m.real : m.titleIsWords;
+    const first = m.face === "words" && !m.real ? (PC.lead(m.words) || m.words) : m.title;
+    // Line 2 only when it adds something to line 1.
+    const second = !firstIsWords && m.lead && m.lead !== first ? m.lead : "";
     const who = [whoName(m), m.who.name && m.who.handle ? "@" + m.who.handle : ""].filter(Boolean).join(" ");
-    const lead = m.lead || (m.face === "words" ? PC.lead(m.words) : "");
+    const tagHTML = tags ? `<span class="card-tags">${esc(tags)}</span>` : "";
     return `<article ${rootAttrs(m, o, [...baseClasses(m, o), "feed-row", "sc-list"])}>
     ${thumb}
-    <div class="card-body"><div class="card-title">${esc(m.title)}</div>${lead ? `<div class="sc-lead ph-no-capture">${esc(lead)}</div>` : ""}
-      <div class="card-meta">${filed}${tags ? `<span class="card-tags">${esc(tags)}</span>` : ""}${notePen(m.row)}</div>
-      <div class="card-author"><span class="sc-badges">${badges(m, also)}</span><span>${esc(who)}${who ? " · " : ""}${esc(dateLabel(m.row))}</span></div>${alsoLine(m, also)}</div></article>`;
+    <div class="card-body"><div class="card-title${firstIsWords ? " ph-no-capture" : ""}">${esc(first)}</div>${second ? `<div class="sc-lead ph-no-capture">${esc(second)}</div>` : ""}
+      ${filingLine(m, o, tagHTML)}
+      <div class="card-author"><span class="sc-badges">${badges(m, also)}</span><span>${esc(who)}</span></div>${alsoLine(m, also)}</div></article>`;
   }
 
   function html(row, opts = {}) {
@@ -253,12 +294,13 @@ const SaveCard = (() => {
     return grid(m, o);
   }
 
-  /* What a card will measure: cover 4:3 plus title (40), lead (36), filing
-     line (20), gaps and padding (30). Compact is square; a list row 80. */
+  /* What a card will measure: cover 4:3 plus title (40), grey line (18),
+     filing line (20), gaps (8) and padding (20), and its border (2).
+     Compact is square; a list row 80. */
   function estHeight(colW = 220, density = "cards") {
     if (density === "compact") return colW;
     if (density === "list") return 80;
-    return colW * 0.75 + 128;
+    return colW * 0.75 + 108;
   }
 
   /* The opts a drawn card was made with, read back from its data attributes. */

@@ -65,21 +65,32 @@
   mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
 
 /* ── Body ── */
-.sc .card-body { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px 11px; min-width: 0; container-type: inline-size; }
-@container (max-width: 215px) { .sc-saved { display: none; } }
+.sc .card-body { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px 11px; min-width: 0; }
 .sc .card-title { font: 600 15px/20px var(--font-body); height: 40px; display: -webkit-box;
   -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 /* The lead: the post's own first words, two lines kept whether or not there are any. */
-.sc-lead { font: 500 13px/18px var(--font-body); color: var(--ink-2); height: 36px; display: -webkit-box;
-  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sc-lead { font: 500 13px/18px var(--font-body); color: var(--ink-2); height: 18px; display: -webkit-box;
+  -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .sc-lead.is-meta { color: var(--meta); }
+/* A words card's own title: one line. */
+.sc .card-title.sc-one { height: 20px; -webkit-line-clamp: 1; }
+
+/* Every Grid card is one height: cover 4:3 + body. A words card has a
+   shorter body (one title line or none, no grey line), so its cover grows by
+   exactly what the body does not use. The card is a size container so the
+   cover can be 75cqi (4:3 of its own width) plus that. */
+.sc-grid:not(.sc-tri) { container-type: inline-size; }
+.sc-grid.sc-face-words:not(.sc-tri) .cover { aspect-ratio: auto; height: calc(75cqi + var(--sc-grow, 0px)); }
+.sc-fit-0 { --sc-grow: 66px; }   /* no title: title 40 + grey 18 + two gaps 8 */
+.sc-fit-1 { --sc-grow: 42px; }   /* one-line title (or a strip's line): 20 + 18 + 4 */
+.sc-strip.sc-fit-2 { --sc-grow: 19px; }
 /* The filing line: the topic's medallion, "Topic › Sub", the date at the right. */
 .card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px;
   color: var(--meta); font: 500 12.5px/16px var(--font-body); }
 .sc-medal { position: relative; width: 20px; height: 20px; flex: 0 0 20px; border-radius: 50%; overflow: hidden;
   background: var(--pt, var(--clay-ground)); box-shadow: 0 0 0 1px rgba(25,21,16,.06); }
 .sc-medal img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.card-meta .filing-path { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.card-meta .filing-path { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
 .card-meta .date { flex: 0 0 auto; margin-left: auto; padding-left: 4px; color: var(--meta); font-size: inherit; font-variant-numeric: tabular-nums; }
 .card-meta .note-dot { flex: 0 0 auto; }
 .note-dot { color: var(--coral-deep); font-size: 12px; }
@@ -121,7 +132,7 @@
 .sc-list .card-title { grid-column: 1; grid-row: 1; height: auto; -webkit-line-clamp: 1; }
 .sc-list .card-meta { grid-column: 2; grid-row: 1; justify-self: end; max-width: 46vw; height: 20px; }
 .sc-list .card-meta .filing-path { flex: 0 1 auto; }
-.sc-list .card-tags { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-list .card-tags { flex: 0 20 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-list .sc-lead { height: auto; -webkit-line-clamp: 1; }
 @media (max-width: 760px) {
   .sc-list .card-body { grid-template-columns: minmax(0, 1fr); }
@@ -146,7 +157,7 @@
 .sc-strip .sc-handle { display: none; }
 .sc-strip .card-body { padding: 8px 10px 10px; }
 .sc-strip .card-title { font-size: 14px; line-height: 19px; height: 38px; }
-.sc-strip .sc-lead { height: 18px; -webkit-line-clamp: 1; }
+.sc-strip .card-title.sc-one { height: 19px; }
 
 /* ── The card in the triage deck ── */
 .sc-tri { display: flex; flex-direction: column; color: var(--ink); }

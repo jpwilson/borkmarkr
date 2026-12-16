@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = ["docs/index.html", "docs/browse.js", "docs/triage.js", "docs/revisit.js",
-  "docs/import.js", "docs/quick-file.js", "docs/words.js"];
+  "docs/import.js", "docs/quick-file.js", "docs/words.js", "docs/save-card.js"];
 
 /* Every exception, with its reason. A line is excused when it contains the text. */
 const ALLOW = [
