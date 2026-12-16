@@ -2229,3 +2229,22 @@ catalog was a snapshot taken when it opened.
   crash or a swipe loses nothing, and a swipe still gives a toast with Undo.
   The owner was told and can ask for a swipe to discard instead.
 - "Sort your borks" keeps its one tap per card; it is a different job.
+
+## A bookmark shows what it says, on the phone too (ios/post-words, 1.5 build 27)
+
+The owner reviewed the desktop site on 16 Dec 2026 (see "The web says what a
+bookmark is") and said of the phone: "if it translates to mobile, do that."
+
+- X posts keep their picture and date: `LinkPreview` merges X's oEmbed (words,
+  name, handle) with the page's Open Graph picture and time instead of
+  returning oEmbed alone. X and Threads saves are re-read once
+  (`EnrichmentPolicy.version(for:)` is 3 for them). An avatar is never drawn
+  as a post's picture.
+- Cards use the same four faces as the web (`Core/PostContent.swift`): a text
+  post shows its words and author on the topic's tint; the clay art is a
+  medallion on the filing line and the cover only of a save with nothing read.
+- The detail sheet shows the post's words, author and posted date.
+- A tag that is on carries a ✓, like a selected subtopic.
+- "SIDE QUEST" is followed by one line saying what one is.
+- The word is "bookmark" (its own commit, so it can be reverted alone). The
+  Shortcut phrase is now "Bookmark a link with bookmarker".
