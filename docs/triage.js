@@ -344,7 +344,9 @@ const Triage = (() => {
     const left = S.queue.length - S.pos - 1;
     ui.stack.innerHTML = (left >= 2 ? `<div class="tri-peek" style="--k:2" aria-hidden="true"></div>` : "")
       + (left >= 1 ? `<div class="tri-peek" style="--k:1" aria-hidden="true"></div>` : "")
-      + cardHTML(r, rise && !reduced());
+      + (typeof SaveCard === "object" && SaveCard.html
+        ? SaveCard.html(r, { triage: true, rise: rise && !reduced(), isBad: (u) => badPics.has(u) })
+        : cardHTML(r, rise && !reduced()));
   }
 
   function mountDial(r) {

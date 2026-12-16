@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/* SaveCard (docs/save-card.js): every bookmark card says what its post is.
+   Runs over the preview fixture's own rows (Scripts/preview_web_fixture.mjs,
+   read as text, so the server never starts) with a stand-in host.
+
+     node Scripts/test_save_card.mjs */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const require = createRequire(import.meta.url);
+const { PostContent } = require(path.join(ROOT, "docs/post-content.js"));
+globalThis.PostContent = PostContent;
+const { SaveCard } = require(path.join(ROOT, "docs/save-card.js"));
+
+/* ── The fixture's rows, as the fixture server builds them ── */
+const src = fs.readFileSync(path.join(ROOT, "Scripts/preview_web_fixture.mjs"), "utf8");
+const from = src.indexOf("const owner="), to = src.indexOf("/* Who the made-up X accounts");
+assert.ok(from > 0 && to > from, "fixture: couldn't find the rows (const owner= … /* Who the made-up X accounts)");
+const ctx = vm.createContext({});
+vm.runInContext(src.slice(from, to) + `
+  ;this.rows=[...ROWS.map(([title,platform,kind,url,author,category,sub,tags,image,seconds,filing,body],i)=>({id:"fixture-"+i,url,title,author,body_text:body??null,platform,kind,category_id:category,subcategory:sub,tags,image_url:image,duration_seconds:seconds,note_text:i===0?"note":null,saved_at:new Date(Date.now()-i*6*3600000).toISOString(),enrichment_version:2})),
+    ...HONEST.map(([title,platform,kind,url,author,category,sub,tags,image,seconds,filing,body,extra],i)=>({id:"fixture-"+(ROWS.length+i),url,title,author,body_text:body??null,platform,kind,category_id:category,subcategory:sub,tags,image_url:image,duration_seconds:seconds,note_text:null,saved_at:new Date(Date.now()-(i+1)*30*60000).toISOString(),enrichment_version:2,...extra}))];`, ctx);
+const rows = ctx.rows;
+assert.ok(rows.length >= 68, "fixture: expected the 60 rows and the 8 honest ones");
+
+/* ── A stand-in host: topics with art, a palette, glyphs ── */
+const TOPIC_NAMES = { ai: "AI", fitness: "Fitness", marketing: "Marketing", recipes: "Recipes" };
+const ART = (t) => t ? `/img/topics/${t.id}.jpg` : "/img/quests/compass.jpg";
+SaveCard.use({
+  topic: (id) => id ? { id, name: TOPIC_NAMES[id] || id, hue: 3 } : null,
+  art: ART,
+  palette: () => ({ tint: "#EEE", mid: "#999", deep: "#333" }),
+  glyph: (k) => `<svg class="pg" data-g="${k}"></svg>`,
+  platformName: (k) => ({ x: "X", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", web: "Web" }[k] || "Web"),
+  due: (r) => !r.body_text && !r.image_url,
+  now: () => Date.UTC(2026, 11, 16),
+});
+const byId = (id) => rows.find((r) => r.id === id);
+const coverOf = (html) => {
+  const m = /<div class="cover[^"]*">([\s\S]*?)<\/div>\s*<div class="card-body">/.exec(html);
+  assert.ok(m, "a Grid card has a cover then a body");
+  return m[1];
+};
+let checks = 0;
+const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
+
+/* 1. The six X posts filed under AI are six different cards. */
+const aiX = rows.filter((r) => r.platform === "x" && r.category_id === "ai");
+ok(aiX.length === 6, `six X posts under AI (got ${aiX.length})`);
+const covers = aiX.map((r) => coverOf(SaveCard.html(r)));
+ok(new Set(covers).size === covers.length, "no two AI X posts render the same cover");
+// After the reader has run, the one with nothing read gets its words too, and still differs.
+const read65 = { ...byId("fixture-65"), body_text: "Stop asking which automation tool is best. Ask which step of your week you would pay someone to never do again." };
+ok(PostContent.face(read65) === "words", "a read bare post becomes a words card");
+const coversAfter = aiX.map((r) => coverOf(SaveCard.html(r.id === "fixture-65" ? read65 : r)));
+ok(new Set(coversAfter).size === coversAfter.length, "after reading, still six different covers");
+
+/* 2. A words face: the author and the start of the words, and no topic art in its cover. */
+for (const id of ["fixture-60", "fixture-62", "fixture-63", "fixture-64"]) {
+  const r = byId(id);
+  ok(PostContent.face(r) === "words", `${id} is a words card`);
+  const html = SaveCard.html(r), cover = coverOf(html);
+  const who = PostContent.author(r);
+  ok(cover.includes(who.name), `${id}: the cover names ${who.name}`);
+  const start = PostContent.words(r).split("\n")[0].slice(0, 30).replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+  ok(cover.includes(start), `${id}: the cover starts with the post's words`);
+  ok(!/\/img\/topics\/|\/img\/quests\//.test(cover), `${id}: no clay art in a words cover`);
+  ok(/class="sc-text ph-no-capture"/.test(cover), `${id}: the words are kept out of recordings`);
+  ok(/class="sc-medal"[^>]*><img src="\/img\/topics\/ai\.jpg"/.test(html), `${id}: the topic's medallion on the filing line`);
+}
+// The avatar is drawn for the text post whose only picture is one.
+ok(/class="sc-av"[^>]*><i>N<\/i><img src="[^"]*profile_images/.test(SaveCard.html(byId("fixture-62"))), "fixture-62: the avatar over its monogram");
+ok(/class="sc-av"[^>]*><i>M<\/i><\/span>/.test(SaveCard.html(byId("fixture-60"))), "fixture-60: a monogram without an avatar");
+ok(SaveCard.html(byId("fixture-64")).includes(">Eval checklist to reuse<"), "a typed title is the words card's title");
+ok(SaveCard.html(byId("fixture-63")).includes(">Theo Lindqvist on X<"), "a title that is only the words becomes 'Name on X'");
+ok(SaveCard.html(byId("fixture-60")).includes(">Posted 28 Nov<"), "a words card says when it was posted");
+
+/* 3. A bare face has the topic's art and says what it is; picture and video keep theirs. */
+{
+  const r = byId("fixture-65"), html = SaveCard.html(r), cover = coverOf(html);
+  ok(PostContent.face(r) === "bare", "fixture-65 is bare");
+  ok(cover.includes('src="/img/topics/ai.jpg"'), "a bare cover is the topic's clay art");
+  ok(cover.includes(">Post on X<"), "a bare cover says 'Post on X'");
+  ok(html.includes(">Not read yet<"), "a bare card still due says 'Not read yet'");
+  const web = rows.find((x) => x.platform === "web" && PostContent.face(x) === "bare");
+  if (web) ok(coverOf(SaveCard.html(web)).includes(PostContent.host(web)), "a bare web page shows its host");
+}
+{
+  const html = SaveCard.html(byId("fixture-61")), cover = coverOf(html);
+  ok(PostContent.face(byId("fixture-61")) === "video", "fixture-61 is a video");
+  ok(cover.includes("amplify_video_thumb") && cover.includes('data-fb="remove"'), "a video cover is its poster, with the dead-picture fallback");
+  ok(cover.includes("sc-play") && cover.includes(">1:53<"), "a video has its play disc and duration");
+  const reel = byId("fixture-67"), rh = SaveCard.html(reel);
+  ok(/class="sc-lead ph-no-capture">3 prompts I use every morning/.test(rh), "a picture card carries the post's own lead");
+}
+// A dead picture falls back to words, then bare.
+{
+  const r = byId("fixture-67");
+  const dead = SaveCard.html(r, { isBad: (u) => u === r.image_url });
+  ok(/data-face="words"/.test(dead), "a dead picture with words falls back to the words face");
+  const bare = SaveCard.html({ ...r, body_text: null, title: "Post" }, { isBad: (u) => u === r.image_url });
+  ok(/data-face="bare"/.test(bare), "a dead picture without words falls back to bare");
+}
+
+/* 4. Every density renders every face without throwing, with the hooks the page needs. */
+const faces = new Set();
+for (const r of rows) {
+  faces.add(PostContent.face(r));
+  for (const density of ["cards", "compact", "list"]) {
+    const html = SaveCard.html(r, { density, n: 3, also: [] });
+    ok(/^<article class="card [^"]*\bsc\b/.test(html), `${r.id} ${density}: a .card article`);
+    ok(html.includes(`data-id="${r.id}"`) && html.includes('data-n="3"') && html.includes('role="button" tabindex="0"'), `${r.id} ${density}: id, place and keyboard hooks`);
+    if (density === "list") ok(/class="feed-row|\bfeed-row\b/.test(html) && /class="feed-thumb/.test(html), `${r.id}: a list row with its thumb`);
+    if (density === "list" && !PostContent.picture(r)) {
+      const thumb = /<span class="feed-thumb[\s\S]*?<\/span>/.exec(html)[0];
+      ok(!/\/img\/(topics|quests)\//.test(thumb), `${r.id}: a list thumb without a picture is never clay`);
+    }
+    if (density === "compact") ok(/\btile\b/.test(html), `${r.id}: a compact tile`);
+    if (!r.category_id) ok(html.includes('data-triage="one"') && html.includes("Unfiled · File it"), `${r.id} ${density}: unfiled keeps 'File it'`);
+  }
+  ok(/class="recent-card|\brecent-card\b/.test(SaveCard.html(r, { strip: true, meta: "opened 2×" })), `${r.id}: a strip card`);
+  const tri = SaveCard.html(r, { triage: true });
+  ok(/^<article class="tri-card /.test(tri) && !/^<article class="card/.test(tri) && tri.includes("tri-cover"), `${r.id}: a triage card`);
+}
+ok(["picture", "video", "words", "bare"].every((f) => faces.has(f)), "the fixture has all four faces");
+// Cross-posts: their badges stack, and the folded ids are kept.
+{
+  const a = rows[0], b = rows[1];
+  const html = SaveCard.html(a, { also: [b] });
+  ok(html.includes(`data-also="${b.id}"`) && (html.match(/class="pbadge"/g) || []).length === 2, "a folded card keeps data-also and both badges");
+}
+// Same height: the Grid lead line is always there.
+for (const r of rows) ok(/class="sc-lead/.test(SaveCard.html(r)), `${r.id}: the Grid card reserves its lead line`);
+ok(SaveCard.estHeight(240, "cards") === 240 * 0.75 + 128 && SaveCard.estHeight(150, "compact") === 150, "estHeight");
+
+console.log(`test_save_card: ${checks} checks passed`);

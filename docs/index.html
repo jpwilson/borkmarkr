@@ -229,18 +229,9 @@
   .h-more { border: 0; background: none; color: var(--coral-deep); font-weight: 600; font-size: 15px; padding: 0 2px; min-height: 44px; }
 
   /* ── region:cards ── */
-  /* ── A small card for strips (Revisit): the save card at 156 px ── */
+  /* ── A strip of small cards (Revisit); the cards are docs/save-card.css ── */
   .recents { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 6px; }
   .recents::-webkit-scrollbar { display: none; }
-  .recent-card { flex: 0 0 156px; display: flex; flex-direction: column; background: var(--surface);
-    border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden; cursor: pointer; }
-  .rc-cover { position: relative; aspect-ratio: 4 / 3; background: var(--clay-ground); overflow: hidden; }
-  .rc-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .rc-cover .pbadge { position: absolute; left: 8px; top: 8px; z-index: 1; }
-  .rc-title { font: 600 14px/19px var(--font-body); margin: 8px 11px 0; overflow-wrap: anywhere; height: 38px;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .rc-meta { padding: 2px 11px 10px; color: var(--meta); font-size: 13px; line-height: 18px; font-weight: 500; }
-  .recent-card .rc-title:last-child { margin-bottom: 10px; }
   /* ── /region:cards ── */
 
   /* ── Topic chips: the topic's tint, its deep colour for the words ── */
@@ -368,76 +359,16 @@
   .chip.tchip.on::after { content: "✓"; order: -1; font-size: 12px; }
 
   /* ── region:cards ── */
-  /* ── The save card (BookmarkCard): white, hairline, radius 18, no shadow.
-     A 4:3 cover flush to the top — the save's own picture, or its topic's
-     clay art when it has none (never an empty box, never a gradient) — the
-     app's mark top-left, the duration bottom-right. Then the title in two
-     reserved lines and the topic's dot with "Topic › Sub". Every card is the
-     same height, so the feed is a plain grid with the side quests after its
-     second row. Each card carries --pt/--pd/--ps: tint, deep, mid. */
+  /* ── The save card itself (BookmarkCard, its faces and densities) is
+     docs/save-card.css. What stays here is the grid it sits in and the
+     small pieces other parts of the page share. ── */
   .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: var(--gap); align-items: start; }
-  .card { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--surface);
-    border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden; cursor: pointer; color: var(--ink);
-    content-visibility: auto; contain-intrinsic-size: auto 240px;
-    scroll-margin: calc(var(--banner-h) + var(--nav-h) + 16px) 0 calc(var(--tabbar-h) + 40px); }
-  .card:focus-visible { outline: 2.5px solid var(--coral); outline-offset: 3px; }
-  .cover { position: relative; width: 100%; aspect-ratio: 4 / 3; background: var(--clay-ground); overflow: hidden; }
-  .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
-  .cover img.cv-art { object-position: 50% 50%; }
-  /* PlatformBadge: the app's own colour, its mark in white. */
-  .pbadge { width: 22px; height: 22px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 6px;
-    background: #0F1014; color: #fff; }
-  .pbadge .pg { width: 12px; height: 12px; }
-  .pbadge .pg-txt { font-size: 8px; }
-  .pbadge[data-p="instagram"] { background: linear-gradient(135deg, #833AB4, #C13584 55%, #F77737); }
-  .pbadge[data-p="tiktok"] { background: #0D0E12; color: #5CE8E4; }
-  .pbadge[data-p="youtube"] { background: #CC1B2B; }
-  .pbadge[data-p="shorts"] { background: #FF0033; }
-  .pbadge[data-p="pinterest"] { background: #B8121F; }
-  .pbadge[data-p="web"] { background: #48505C; }
-  .pbadge + .pbadge { margin-left: -6px; box-shadow: 0 0 0 1.5px #fff; }
-  .badges { position: absolute; left: 8px; top: 8px; z-index: 1; display: flex; }
-  .dur-chip { position: absolute; right: 8px; bottom: 8px; z-index: 1; height: 20px; padding: 0 6px; border-radius: 6px;
-    background: rgba(25,21,16,.72); color: #fff; font: 600 11.5px/20px var(--font-body); font-variant-numeric: tabular-nums; }
-  .selecting .dur-chip { display: none; }
   /* The Add sheet's cover keeps its glyph: a failed load simply reveals it. */
   .cover-glyph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--sand-ink); background: var(--sand); }
   .cover-glyph .pg { width: 30px; height: 30px; position: relative; opacity: .7; }
   .badge { position: absolute; left: 8px; top: 8px; width: 22px; height: 22px; display: grid; place-items: center;
     background: rgba(25,21,16,.72); color: #fff; border-radius: 6px; }
   .badge .pg { width: 12px; height: 12px; }
-  .card-body { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px 11px; min-width: 0; }
-  .card-title { font: 600 15px/20px var(--font-body); height: 40px; display: -webkit-box;
-    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-  .card-author { display: flex; align-items: center; gap: 6px; color: var(--meta); font-size: 13px; line-height: 18px; font-weight: 500; min-width: 0; }
-  .card-author > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* The filing line: the topic's 8 px dot in mid, "Topic › Sub" in secondary. */
-  .card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px;
-    color: var(--meta); font-size: 13px; line-height: 18px; font-weight: 500; }
-  .card-meta .tdot { width: 8px; height: 8px; border-radius: 4px; background: var(--ps, var(--faint)); flex: 0 0 auto; }
-  .card-meta .filing-path { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card-meta .date { flex: 0 0 auto; font-size: inherit; }
-  .card-meta > * + .date::before { content: "·"; margin-right: 6px; }
-  .card-meta .note-dot { flex: 0 0 auto; margin-left: auto; }
-  .also { color: var(--meta); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* Not filed yet: the one card that asks for something, and the way in to
-     filing just that one (docs/triage.js answers data-triage). */
-  .file-it { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
-    border: 1.5px dashed var(--dashed); border-radius: 999px; background: var(--surface); color: var(--coral-deep);
-    font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .file-it:hover { border-color: var(--coral); }
-  .selecting [data-triage] { pointer-events: none; }
-  /* Compact: square tiles, the cover alone with the title on a scrim. */
-  .card.tile { aspect-ratio: 1 / 1; contain-intrinsic-size: auto 150px; }
-  .tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; background: var(--clay-ground); }
-  .tile-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 30px 10px 9px; color: #fff;
-    background: linear-gradient(to top, rgba(25,21,16,.78), rgba(25,21,16,.34) 60%, rgba(25,21,16,0)); }
-  .tile-t { font: 600 13px/17px var(--font-body); display: -webkit-box; -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-  .tile .file-it { position: absolute; right: 8px; top: 8px; z-index: 2; }
-  .selecting .tile .file-it { display: none; }
-  .date { color: var(--meta); font-size: 13px; }
-  .note-dot { color: var(--coral-deep); font-size: 12px; }
   .chip.tagc { background: var(--sand); color: var(--ink); border-color: transparent; }
   .chip.tagc.on { background: var(--ink); color: #fff; }
   .topic-chip { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
@@ -450,7 +381,7 @@
   .feed-quests .h-row { margin: 0 0 8px; }
   @media (min-width: 1100px) { .feed-quests { display: none; } }
   /* Skeleton while the first pull runs: the card's own shape, flat */
-  .skel { aspect-ratio: 4 / 4.1; background: var(--surface); border: 1px solid var(--hairline);
+  .skel { aspect-ratio: 4 / 4.6; background: var(--surface); border: 1px solid var(--hairline);
     border-radius: var(--r-card); position: relative; overflow: hidden; }
   .skel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 4 / 3; background: var(--paper); }
   .skel::after { content: ""; position: absolute; inset: 0;
@@ -2994,17 +2925,6 @@ function coverAspect(r) {
   const u = r.image_url || "";
   return X_MEDIA.test(u) ? (X_VIDEO.test(u) ? "16 / 9" : "4 / 3") : null;
 }
-/* Which card a save gets. X and Threads are words, as in the app, unless X
-   sent the post's own picture. Anything else with a picture is a media card
-   (an article's page image gets 3:2, the app's 112pt article cover); a kind
-   that has a cover but no picture, or a dead one, is a poster. */
-function cardShape(r) {
-  const pic = picOf(r), src = pic && !isAvatar(pic) ? pic : null;
-  if (r.platform === "x" || r.platform === "threads")
-    return src && X_MEDIA.test(src) ? { kind: "media", aspect: X_VIDEO.test(src) ? "16 / 9" : "4 / 3", src } : { kind: "text" };
-  if (src) return { kind: "media", aspect: KIND_ASPECT[r.kind] || "3 / 2", src };
-  return { kind: KIND_ASPECT[r.kind] ? "poster" : "text" };
-}
 const live = () => [...borks.values()].filter(r => !r.deleted_at);
 const initial = () => (profile.display_name || profile.handle || store.session?.email || "?").trim().charAt(0).toUpperCase() || "?";
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -3121,27 +3041,6 @@ function rememberBadImg(src) {
   }, 500);
 }
 const picOf = (r) => (r.image_url && !badImg.has(r.image_url)) ? r.image_url : null;
-const avatarOf = (r) => { const u = picOf(r); return u && isAvatar(u) ? u : null; };
-const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return null; } };
-const fmtDuration = (secs) => {
-  const s = Math.round(Number(secs) || 0);
-  if (s <= 0) return null;
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, "0");
-  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
-};
-
-/* The app's PlatformBadge: the platform's colour, its mark. */
-const pbadge = (k) => `<span class="pbadge" data-p="${esc(k)}" role="img" aria-label="${esc(PLATFORM[k]?.name || "Web")}">${glyph(k)}</span>`;
-/* A folded card's other apps, as badges stacked behind its own. */
-const badgesHTML = (r, also = []) =>
-  [r.platform, ...new Set(also.map(a => a.platform).filter(k => k !== r.platform))].slice(0, 3).map(pbadge).join("");
-const andList = (names) => names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] || "";
-/* "Also on TikTok": what a folded card stands for. Information only. */
-function alsoHTML(r, also = []) {
-  if (!also.length) return "";
-  const elsewhere = [...new Set(also.filter(a => a.platform !== r.platform).map(a => PLATFORM[a.platform]?.name || "the web"))];
-  return `<div class="also">${esc(elsewhere.length ? `Also on ${andList(elsewhere)}` : `Saved ${also.length + 1} times`)}</div>`;
-}
 /* The clay art that stands in for a missing picture: the topic's own scene,
    or the compass on the clay ground for an unfiled save or a topic with no
    scene yet. Never an empty box, never a gradient (ClayCover). */
@@ -3150,74 +3049,27 @@ const artFor = (t) => (t && topicArtSrc(t)) || COMPASS_ART;
 /* An <img> of clay art. data-fb="art" falls back to the compass, once. */
 const artImg = (t, cls = "cv-art", lazy = true) =>
   `<img class="${cls}" src="${esc(artFor(t))}" alt=""${lazy ? ' loading="lazy"' : ""} data-fb="art">`;
-/* The line under a card: the topic's 8 px dot in mid and "Topic › Sub", or,
-   for an unfiled save, the chip that files just that one (the data-triage
-   protocol, answered by docs/triage.js's own listener). A note is a ✎. */
-const fileItHTML = (r) => `<span class="file-it" data-triage="one" data-id="${esc(r.id)}" title="Choose where it goes">Unfiled · File it</span>`;
-function metaHTML(r, topic, { date = false } = {}) {
-  const note = r.note_text ? `<span class="note-dot" title="Has a note">✎</span>` : "";
-  const filed = topic
-    ? `<span class="tdot"></span><span class="filing-path">${esc(SavedContent.breadcrumb(topic.name, r.subcategory))}</span>`
-    : fileItHTML(r);
-  return `<div class="card-meta">${filed}${date ? `<span class="date">${fmtDate(r.saved_at)}</span>` : ""}${note}</div>`;
-}
-/* One card. o: idx (stagger slot), fresh (just saved), n (its place in the
-   feed, for the keyboard), also (cross-posts folded into it: their marks
-   stack behind its own), density, colW and est (the column width, and the
-   height content-visibility reserves). Media, poster and text survive as a
-   class only: every card is now the same shape (BookmarkCard). */
-function cardHTML(r, o = {}) {
-  const d = displayFields(r);
-  const topic = topicFor(r.category_id);
-  const hue = topic ? topic.hue : NEUTRAL_HUE;
-  const shape = cardShape(r);
-  const also = o.also || [];
-  const compact = o.density === "compact";
-  const est = o.est ?? estHeight(r, o.colW, o.density);
-  const cls = ["card", compact && "tile", `card-${shape.kind}`, !topic && "unfiled", o.fresh && "card-in"].filter(Boolean).join(" ");
-  const attrs = `class="${cls}" role="button" tabindex="0" data-id="${esc(r.id)}" data-platform="${esc(r.platform)}"`
-    + (o.n != null ? ` data-n="${o.n}"` : "") + (also.length ? ` data-also="${esc(also.map(a => a.id).join(","))}"` : "")
-    + ` style="${paletteVars(hue)};contain-intrinsic-size:auto ${Math.round(est)}px${o.idx != null ? `;--i:${o.idx}` : ""}"`;
-  const dur = shape.kind === "media" ? fmtDuration(r.duration_seconds) : null;
-  const durChip = dur ? `<span class="dur-chip">${dur}</span>` : "";
-  const badges = `<span class="badges">${badgesHTML(r, also)}</span>`;
-  if (compact) {
-    const pic = shape.kind === "media"
-      ? `<img class="tile-img" src="${esc(shape.src)}" alt="" loading="lazy" data-fb="remove">` : artImg(topic, "tile-img cv-art");
-    return `<article ${attrs}>${pic}${badges}${topic ? "" : fileItHTML(r)}
-      <div class="tile-cap"><span class="tile-t">${esc(d.title)}</span></div></article>`;
-  }
-  const pic = shape.kind === "media" ? `<img src="${esc(shape.src)}" alt="" loading="lazy" data-fb="remove">` : artImg(topic);
-  return `<article ${attrs}>
-    <div class="cover">${pic}${badges}${durChip}</div>
-    <div class="card-body"><div class="card-title">${esc(d.title)}</div>${metaHTML(r, topic)}</div>
-  </article>`;
-}
-/* What a card will measure, for the space content-visibility holds while it
-   is off screen: one shape now, so one sum (BookmarkCard.estimatedHeight). */
-function estHeight(r, colW = 220, density = "cards") {
-  if (density === "compact") return colW;
-  if (density === "list") return 78;
-  return colW * 0.75 + 84;
-}
+/* One card, drawn by docs/save-card.js (SaveCard: four faces, three
+   densities). o: idx (stagger slot), fresh (just saved), n (its place in the
+   feed, for the keyboard), also (cross-posts folded into it), density, colW
+   and est (the column width, and the height content-visibility reserves). */
+SaveCard.use({
+  topic: (id) => topicFor(id),
+  art: (t) => artFor(t),
+  palette: (hue) => pal(hue),
+  glyph: (k) => glyph(k),
+  platformName: (k) => PLATFORM[k]?.name || (k === "web" || !k ? "Web" : ""),
+  breadcrumb: (topic, sub) => SavedContent.breadcrumb(topic, sub),
+  isBad: (u) => badImg.has(u),
+  due: (r) => typeof Enrichment === "object" && Enrichment.due(r),
+});
+function cardHTML(r, o = {}) { return SaveCard.html(r, { density: "cards", ...o }); }
+function estHeight(r, colW = 220, density = "cards") { return SaveCard.estHeight(colW, density); }
 function columnCount() {
   return LibraryPresentation.columns(window.innerWidth);
 }
-/* List density: BookmarkRow — a 56 px cover at radius 10 (the picture, or
-   the topic's clay art), the title, the filing line and tags, "@who · when". */
-function listCardHTML(r, o = {}) {
-  const d = displayFields(r), t = topicFor(r.category_id), shape = cardShape(r);
-  const thumb = shape.src ? `<span class="feed-thumb"><img src="${esc(shape.src)}" alt="" loading="lazy" data-fb="remove"></span>`
-    : `<span class="feed-thumb art">${artImg(t, "cv-art")}</span>`;
-  const filed = t ? `<span class="tdot"></span><span class="filing-path">${esc(SavedContent.breadcrumb(t.name, r.subcategory))}</span>` : fileItHTML(r);
-  const also = o.also || [];
-  return `<article class="card feed-row" role="button" tabindex="0" data-id="${esc(r.id)}"${o.n != null ? ` data-n="${o.n}"` : ""}${also.length ? ` data-also="${esc(also.map(a => a.id).join(","))}"` : ""} style="${paletteVars(t ? t.hue : NEUTRAL_HUE)}">
-    ${thumb}
-    <div class="card-body"><div class="card-title">${esc(d.title)}</div><div class="card-meta">${filed}
-      ${r.tags?.length ? `<span class="card-tags">${esc(r.tags.slice(0, 3).map(t => "#" + t).join(" · "))}</span>` : ""}
-      ${r.note_text ? '<span class="note-dot" title="Has a note">✎</span>' : ""}</div>
-      <div class="card-author">${badgesHTML(r, also)}<span>${esc(d.author || (r.platform === "web" ? hostOf(r.url) : null) || PLATFORM[r.platform]?.name || "Web")} · ${fmtDate(r.saved_at)}</span></div>${alsoHTML(r, also)}</div></article>`;
-}
+/* List density: BookmarkRow, the same card as a row. */
+function listCardHTML(r, o = {}) { return SaveCard.html(r, { ...o, density: "list" }); }
 /* The feed is a plain grid now that every card is one height: cards in
    reading order, and `insert` (the side-quest strip) after `at` of them.
    Rows may arrive folded ({ row, also }) when cross-posts are grouped. */
@@ -3290,10 +3142,8 @@ function redrawCard(card) {
   const r = find(card.dataset.id);
   if (!r) return;
   const also = (card.dataset.also || "").split(",").filter(Boolean).map(find).filter(Boolean);
-  const n = card.dataset.n != null ? Number(card.dataset.n) : null;
   const tpl = document.createElement("template");
-  tpl.innerHTML = card.classList.contains("feed-row") ? listCardHTML(r, { n, also })
-    : cardHTML(r, { n, also, density: card.classList.contains("tile") ? "compact" : "cards", colW: card.offsetWidth || 220 });
+  tpl.innerHTML = SaveCard.html(r, { ...SaveCard.optsOf(card), also });
   const next = tpl.content.firstElementChild;
   if (!next) return;
   next.classList.toggle("sel", card.classList.contains("sel"));
@@ -3305,17 +3155,8 @@ function redrawCard(card) {
 const bySaved = (a, b) => (b.saved_at || "").localeCompare(a.saved_at || "");
 
 /* `meta` is one line saying why this card is in this strip — Revisit uses it
-   for "opened 4×" and the date. Recent leaves it off. */
-function recentCardHTML(r, meta) {
-  const topic = topicFor(r.category_id);
-  const src = cardShape(r).src;
-  // The topic's clay art sits underneath; a picture covers it, and a dead one uncovers it.
-  const img = src ? `<img src="${esc(src)}" alt="" loading="lazy" data-fb="remove">` : "";
-  return `<div class="recent-card" data-id="${esc(r.id)}" role="button" tabindex="0">
-    <div class="rc-cover">${artImg(topic, "cv-art")}${img}${pbadge(r.platform)}</div>
-    <div class="rc-title">${esc(displayFields(r).title)}</div>
-    ${meta ? `<div class="rc-meta">${esc(meta)}</div>` : ""}</div>`;
-}
+   for "opened 4×" and the date. The Grid card at 156 px. */
+function recentCardHTML(r, meta) { return SaveCard.html(r, { density: "cards", strip: true, meta }); }
 /* ── /region:cards ── */
 
 /* ── The library home: intro, sort card, quests, top topics ── */
