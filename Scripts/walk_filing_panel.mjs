@@ -3,7 +3,7 @@
  * A headless walk over the filing panel lab (docs/lab/filing-panel.html),
  * with real keys and clicks, and optionally its screenshots.
  *
- *     PORT=4922 node Scripts/walk_filing_panel.mjs [--shots=<folder>]
+ *     PORT=4922 node Scripts/walk_filing_panel.mjs [--shots=<folder>] [--only=01-new-rest,07-open-rest]
  *
  * Starts the fixture server (Scripts/preview_web_fixture.mjs) on PORT and a
  * headless Chrome on CDP_PORT (default PORT + 4448) with a throw-away
@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 if (typeof WebSocket === "undefined") { console.error("walk_filing_panel needs Node 22+ (global WebSocket)."); process.exit(2); }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHOTS = (process.argv.find((a) => a.startsWith("--shots=")) || "").slice(8) || null;
+// --only=01-new-rest,04-tag-added: just those shots (names without the size).
+const ONLY = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const PORT = Number(process.env.PORT) || 4922, CDP = Number(process.env.CDP_PORT) || PORT + 4448;
 const O = `http://127.0.0.1:${PORT}`;
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -103,7 +105,7 @@ try {
   const tagChip = (t) => ev(`(()=>{const c=document.querySelector('.fp-tags [data-tag="${t}"]');return c?{pressed:c.getAttribute("aria-pressed"),check:!!c.querySelector(".fp-check"),hidden:c.hidden}:null})()`);
   const statusText = () => ev(`document.querySelector(".fp-status-main").textContent`);
   async function shot(name) {
-    if (!SHOTS) return;
+    if (!SHOTS || (ONLY.length && !ONLY.some((n) => name.startsWith(n + "-")))) return;
     const r = await send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(SHOTS, name + ".png"), Buffer.from(r.data, "base64"));
     console.log(`  shot ${name}.png`);
@@ -136,6 +138,36 @@ try {
   await press("Escape");
   check("Esc again leaves the field for its section, inside the panel", await ev(`document.activeElement?.classList.contains("fp-tags")`), true);
   check("…and never reached the sheet", await ev(`[...document.querySelectorAll("#lab-log li")].some(l=>l.textContent.startsWith("Esc reached"))`), false);
+
+  /* Every chip that is on is in view, whatever the rail and its width: no
+     on chip behind "+N" and nothing visible past the second row. */
+  const onChipsShown = (width) => ev(`(async()=>{
+    ${width ? `document.querySelector(".lab-filing").style.width="${width}px";document.querySelector(".lab-quest").style.width="${width}px";` : ""}
+    await new Promise(r=>setTimeout(r,400));
+    const out=[];
+    for (const box of document.querySelectorAll(".fp-chips")) {
+      const items=[...box.children].filter(el=>!el.hidden&&el.offsetParent!==null);
+      let row=0,top=items.length?items[0].offsetTop:0;const rowOf=new Map();
+      for (const el of items){if(el.offsetTop>top+4){row++;top=el.offsetTop;}rowOf.set(el,row);}
+      const clamped=[...box.children].some(el=>el.hidden);
+      for (const c of box.querySelectorAll(".fp-chip.is-on")) if (c.hidden||c.offsetParent===null) out.push("hidden: "+c.textContent.trim());
+      // Past two rows only when the on chips alone need more room.
+      if (clamped && items.some(el=>rowOf.get(el)>1&&!el.classList.contains("is-on")&&!el.classList.contains("fp-more"))) out.push("an off chip past row 2 in "+box.parentElement.className);
+    }
+    return out;})()`);
+  await go("?mode=open&sub=Local%20models");
+  check("open, filed under a subtopic far down the A–Z: its chip shows (not behind +N)", await onChipsShown(), []);
+  check("…and at 300 px wide", await onChipsShown(300), []);
+  await go("?mode=open&sub=Local%20models&ontags=1");
+  check("ten tags on, 260 px wide: every on chip shows", await onChipsShown(260), []);
+  await go("?mode=open");
+  await ev(`(()=>{const t=document.querySelector(".fp-title");t.focus();t.value="My own words";t.dispatchEvent(new Event("input",{bubbles:true}));const n=document.querySelector(".fp-note");return true})()`);
+  await press("Escape");
+  check("Esc in Title keeps the text and leaves the field", await ev(`[document.querySelector(".fp-title").value,document.activeElement?.classList.contains("fp-title"),labPanel.values().title]`),
+    ["My own words", false, "My own words"]);
+  await ev(`document.querySelector(".fp-note").focus()`);
+  await press("Escape");
+  check("Esc in Note keeps the note", await ev(`[document.querySelector(".fp-note").value,document.activeElement?.classList.contains("fp-note")]`), ["Try this on the next project.", false]);
 
   await go("?mode=new");
   const before = await ev(`labPanel.values().category_id`);

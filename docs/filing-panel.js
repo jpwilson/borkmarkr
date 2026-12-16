@@ -673,41 +673,44 @@ const FilingPanel = (() => {
     }
 
     /* Two rows, then the rest hide (the "+N" chip or the A–Z button says
-       how many). Chips that are on never hide: they move up to the cut. At
+       how many). A chip that is on never hides and never moves: off chips
+       hide from the end, one at a time, re-measuring each time, until every
+       visible chip (and the "+N") sits in the first two rows. Only when the
+       on chips alone need more room does the rail run past two rows. At
        390 px the rail is one sideways row and nothing hides. */
     function clampRows(box, more, rows = 2) {
       const chips = [...box.querySelectorAll(".fp-chip")];
       for (const c of chips) c.hidden = false;
       if (more) more.hidden = true;
       if (!chips.length || getComputedStyle(box).flexWrap === "nowrap" || box.offsetParent === null) return 0;
-      const cutAt = () => {
-        let row = 0, top = chips[0].offsetTop;
-        for (let i = 0; i < chips.length; i++) {
-          if (chips[i].offsetTop > top + 4) { row++; top = chips[i].offsetTop; }
-          if (row >= rows) return i;
+      const isOn = (c) => c.classList.contains("is-on");
+      /* The row of each visible item, in order; true when one is past `rows`. */
+      const overflows = () => {
+        const items = [...box.children].filter((el) => !el.hidden);
+        if (!items.length) return false;
+        let row = 0, top = items[0].offsetTop;
+        for (const el of items) {
+          if (el.offsetTop > top + 4) { row++; top = el.offsetTop; }
+          if (row >= rows) return true;
         }
-        return -1;
+        return false;
       };
-      let cut = cutAt();
-      if (cut < 0) return 0;
-      // Keep chips that are on in view: move them up to just before the cut.
-      const late = chips.slice(cut).filter((c) => c.classList.contains("is-on"));
-      if (late.length) {
-        for (const c of late) box.insertBefore(c, chips[cut]);
-        chips.splice(0, chips.length, ...box.querySelectorAll(".fp-chip"));
-        cut = cutAt();
-        if (cut < 0) return 0;
-      }
+      if (!overflows()) return 0;
       let hidden = 0;
-      for (let i = cut; i < chips.length; i++) { chips[i].hidden = true; hidden++; }
-      if (more) {
-        more.hidden = false;
-        more.textContent = `+${hidden}`;
-        const secondTop = chips[cut - 1] ? chips[cut - 1].offsetTop : 0;
-        while (more.offsetTop > secondTop + 4 && cut > 0 && !chips[cut - 1].classList.contains("is-on")) {
-          cut--; chips[cut].hidden = true; hidden++;
-          more.textContent = `+${hidden}`;
-        }
+      const update = () => { if (more) { more.hidden = false; more.textContent = `+${hidden}`; } };
+      // First, everything that starts on a row past the limit (and is off) goes at once…
+      let row = 0, top = chips[0].offsetTop;
+      for (const c of chips) {
+        if (c.offsetTop > top + 4) { row++; top = c.offsetTop; }
+        if (row >= rows && !isOn(c)) { c.hidden = true; hidden++; }
+      }
+      update();
+      // …then off chips from the end, one by one, until it all fits.
+      while (overflows()) {
+        const last = [...chips].reverse().find((c) => !c.hidden && !isOn(c));
+        if (!last) break;   // only on chips are left showing: they all stay
+        last.hidden = true; hidden++;
+        update();
       }
       return hidden;
     }
@@ -729,12 +732,13 @@ const FilingPanel = (() => {
         { duration: 700, easing: "cubic-bezier(.3,.7,.3,1)", delay: 400 });
     }
     /* Esc in a field: clears text, then leaves the field (focus goes to its
-       section). It never reaches the sheet from inside a field. */
-    function escField(e, field, onClear) {
+       section). With `keep` (Title, Note: what the person wrote) it only
+       leaves, and the text stays. It never reaches the sheet from inside a field. */
+    function escField(e, field, onClear, { keep = false } = {}) {
       if (e.key !== "Escape") return false;
       e.preventDefault();
       e.stopPropagation();
-      if (field.value) { field.value = ""; onClear(); }
+      if (field.value && !keep) { field.value = ""; onClear(); }
       else { const sec = field.closest(".fp-sec"); if (sec) sec.focus({ preventScroll: true }); }
       return true;
     }
@@ -1026,7 +1030,7 @@ const FilingPanel = (() => {
         input.addEventListener("input", () => setTitle(input.value));
         input.addEventListener("blur", () => commitText());
         input.addEventListener("keydown", (e) => {
-          if (escField(e, input, () => setTitle(""))) return;
+          if (escField(e, input, () => {}, { keep: true })) { commitText(); return; }
           if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
             e.preventDefault();
             const note = mounted.get("note") && mounted.get("note").root.querySelector("textarea");
@@ -1048,7 +1052,7 @@ const FilingPanel = (() => {
         const grow = () => { area.style.height = "auto"; area.style.height = `${Math.min(area.scrollHeight + 2, 320)}px`; };
         area.addEventListener("input", () => { setNote(area.value); grow(); });
         area.addEventListener("blur", () => commitText());
-        area.addEventListener("keydown", (e) => { escField(e, area, () => { setNote(""); grow(); }); });
+        area.addEventListener("keydown", (e) => { if (escField(e, area, () => {}, { keep: true })) commitText(); });
         date.addEventListener("change", () => setNoteDate(date.value));
         return { root, paint() {
           if (document.activeElement !== area && area.value !== st.note) { area.value = st.note; grow(); }

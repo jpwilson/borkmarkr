@@ -4,7 +4,8 @@
      from the app, noindex, not in sitemap.xml or Scripts/check-seo.mjs.
      Switches: ?mode=new|open  &guess=none  &late=health:sleep (a late AI answer
      after 2 s)  &touch=1 (pick a slab first, so the late answer becomes the chip)
-     &tags=150  &subs=18  &quests=0  &reduced=1 -->
+     &tags=150  &subs=18  &quests=0  &reduced=1
+     &sub=Local%20models (open: the save's subtopic)  &ontags=1 (open: ten tags on) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -172,8 +173,8 @@ The trick is boring. Small tasks, a reviewer agent that only reads, and a human 
 
   const url = "https://x.com/lenamarsh/status/2133233238004957999";
   const row = mode === "open"
-    ? { id: "lab-1", url, title: "Three agents, one to-do list", title_edited: true, category_id: "ai", subcategory: "Agents", filing_source: "user",
-        tags: ["agents", "orchestration"], tags_edited: true, note_text: "Try this on the next project.", note_date: "2026-12-14" }
+    ? { id: "lab-1", url, title: "Three agents, one to-do list", title_edited: true, category_id: "ai", subcategory: q.get("sub") || "Agents", filing_source: "user",
+        tags: q.get("ontags") === "1" ? ["zone2", "watercolour", "warmup", "van", "tokyo", "thrift", "sunday", "sourdough", "slides", "running"] : ["agents", "orchestration"], tags_edited: true, note_text: "Try this on the next project.", note_date: "2026-12-14" }
     : { id: "lab-1", url, title: "Lena Marsh on X", title_edited: false, category_id: ranking.preselect === 0 ? "ai" : null,
         subcategory: ranking.preselect === 0 ? "Agents" : null, filing_source: "automatic", tags: ["claude"], tags_edited: true, note_text: null, note_date: null };
   document.getElementById("lab-h").textContent = mode === "open" ? "Saved from X" : "✓ Saved to bookmarker";
