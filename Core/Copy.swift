@@ -43,10 +43,10 @@ enum Copy {
     static let insightsQuestion = "What are you finding interesting?"
     static let insightsFallback = "Your week of borks, read back to you"
 
-    /// The side-quest guide. Seb did not know what a side quest was, so every
-    /// surface says the same thing in plain words: a topic files what a bork
-    /// *is*, a quest is *why* you kept it.
-    static let sideQuestOneLiner = "Topics file what a bork is. A side quest is why you kept it."
+    /// The side-quest guide. People did not know what a side quest was, so
+    /// every surface that offers one says the same thing in plain words, the
+    /// web included: a goal you are collecting for, with an example.
+    static let sideQuestOneLiner = "A side quest is a goal you're collecting bookmarks for, like “Run a faster 10k”."
     static let sideQuestCoachLine = "Name a goal, pull in the borks that help, tick things off."
     static let howSideQuestsWork = "How side quests work"
     static let sideQuestExplainerHeading = "A side quest is\nwhy you kept it."

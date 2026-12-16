@@ -23,7 +23,15 @@ struct SideQuestRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            FilingLabel(text: "SIDE QUEST", style: style)
+            VStack(alignment: .leading, spacing: 3) {
+                FilingLabel(text: "SIDE QUEST", style: style)
+                // What one is, in one line, where one is offered.
+                Text(Copy.sideQuestOneLiner)
+                    .font(style.ui(13, .medium))
+                    .foregroundStyle(QuickFileStyle.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("Side quest explainer")
+            }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(quests) { quest in
