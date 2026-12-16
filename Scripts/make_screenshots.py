@@ -13,16 +13,17 @@ drawn over the app's own pixels.
     Scripts/capture_screenshots.sh        # take the captures
     venv/bin/python Scripts/make_screenshots.py   # frame them
 
-Output: Marketing/screenshots/*.png at 1320x2868, ready to upload, and the
-6.5" set beside it in Marketing/screenshots-6.5/.
+Output: Marketing/screenshots/*.png at 1320x2868 (6.9"), ready to upload, and
+beside it the 6.3" set (1206x2622, *-6.3in.png) in Marketing/screenshots-6.3/
+and the 6.5" set (1284x2778, *-6.5in.png) in Marketing/screenshots-6.5/.
 
 A neutral set, every cover drawn as clay instead of a creator's thumbnail:
 
     NEUTRAL=1 OUT=<folder> python3 Scripts/make_screenshots.py
 
 composes each panel from its capture's `-neutral` twin where there is one
-(Scripts/capture_screenshots.sh takes them) and writes the 6.5" set to
-`<folder>-6.5`.
+(Scripts/capture_screenshots.sh takes them) and writes the 6.3" and 6.5" sets
+to `<folder>-6.3` and `<folder>-6.5`.
 """
 
 import math
@@ -257,28 +258,48 @@ def wrap(text: str, f: ImageFont.FreeTypeFont, width: int, draw) -> list[str]:
     return lines
 
 
+# ── The smaller iPhone slots ─────────────────────────────────────────────────
+# App Store Connect asks for one set per display class. The 6.9" set above goes
+# in "iPhone with Dynamic Island (large display)". The other two are the same
+# panels scaled to cover the smaller canvas and trimmed evenly, a few pixels at
+# most, since the aspect ratios agree to within 0.4%. Their file names carry the
+# size so a set can't be dragged into the wrong slot.
+#   6.3"  1206x2622  "iPhone with Dynamic Island (medium display)", required
+#   6.5"  1284x2778  "iPhone with Face ID (large display)", optional
+
+SECONDARY = [
+    ("6.3", (1206, 2622)),
+    ("6.5", (1284, 2778)),
+]
+
+
+def resized(path: pathlib.Path, label: str, size: tuple[int, int]) -> pathlib.Path:
+    """`path` scaled to cover `size`, centre-trimmed to it, written to
+    `<OUT>-<label>/<name>-<label>in.png`."""
+    tw, th = size
+    im = Image.open(path).convert("RGB")
+    scale = max(tw / im.width, th / im.height)
+    sw, sh = round(im.width * scale), round(im.height * scale)
+    left, top = (sw - tw) // 2, (sh - th) // 2
+    im = im.resize((sw, sh), Image.LANCZOS).crop((left, top, left + tw, top + th))
+    out = OUT.with_name(f"{OUT.name}-{label}") / f"{path.stem}-{label}in.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    im.save(out, optimize=True)
+    return out
+
+
 def main() -> None:
     if not SHOTS.exists():
         raise SystemExit(f"No captures in {SHOTS} — run Scripts/capture_screenshots.sh first")
+    built = []
     for i, panel in enumerate(PANELS, start=1):
-        print("wrote", build(panel, SHOTS, i), "from", capture(panel, SHOTS).name)
+        path = build(panel, SHOTS, i)
+        built.append(path)
+        print("wrote", path, "from", capture(panel, SHOTS).name)
+    for label, size in SECONDARY:
+        for path in built:
+            print("wrote", resized(path, label, size))
 
 
 if __name__ == "__main__":
     main()
-
-# App Store Connect also has a 6.5" slot (1284x2778). Same aspect ratio to
-# within 0.4%, so a resize plus a 6px trim top and bottom is pixel-honest.
-def also_65(path):
-    from PIL import Image
-    im = Image.open(path).convert("RGB").resize((1284, 2790), Image.LANCZOS)
-    im = im.crop((0, 6, 1284, 2784))
-    out = path.parent.with_name(path.parent.name + "-6.5") / path.name
-    out.parent.mkdir(parents=True, exist_ok=True)
-    im.save(out, optimize=True)
-    print("wrote", out)
-
-if __name__ == "__main__":
-    import pathlib as _pl
-    for f in sorted(OUT.glob("*.png")):
-        also_65(f)

@@ -62,6 +62,16 @@ enum ScreenshotDefaults {
 
     static var addURL: URL? { value(for: "-add").flatMap { URL(string: $0) } }
 
+    /// `-editFirst` opens "Edit save" on the newest save (with `-seed`, the
+    /// first card in the Library), for the filing screen's edit captures.
+    static var editFirst: Bool {
+        #if DEBUG
+        return CommandLine.arguments.contains("-editFirst")
+        #else
+        return false
+        #endif
+    }
+
     /// `-triage` opens "Sort your borks" on launch; `-triage guesses` opens
     /// its second deck, "Check our guesses".
     ///
@@ -109,17 +119,6 @@ enum ScreenshotDefaults {
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-    }
-
-    /// `-quickFileChosen` starts the Add sheet's dial and the Quick File
-    /// harness already chosen on the top candidate, as a tap would leave
-    /// them, so the refine panel can be photographed; `simctl` can't tap.
-    static var quickFileChosen: Bool {
-        #if DEBUG
-        return CommandLine.arguments.contains("-quickFileChosen")
-        #else
-        return false
-        #endif
     }
 
     /// `-dumpShareCard <path>` writes the rendered share card to a PNG.
@@ -246,6 +245,55 @@ enum ScreenshotDefaults {
     /// with an Undo action, so its placement above the tab bar can be
     /// photographed. Consumer: RootView (wired).
     static var toast: String? { value(for: "-toast") }
+
+    // MARK: - 1.5 filing screen
+
+    /// `-wheelLab` opens the spinning wheel alone over a fake 52-topic list
+    /// (`QuickFileWheelLab`), for judging its feel. Consumer: BorkmarkrApp.
+    static var wheelLab: Bool { contains("-wheelLab") }
+
+    /// `-wheelLabSize 262`: the lab wheel's diameter (default 300).
+    static var wheelLabSize: CGFloat? { value(for: "-wheelLabSize").flatMap(Double.init).map { CGFloat($0) } }
+
+    /// `-wheelLabOnce`: the lab wheel in triage's `.once` mode.
+    static var wheelLabOnce: Bool { contains("-wheelLabOnce") }
+
+    /// `-wheelLabUnfiled`: the lab list leads with "Not filed yet".
+    static var wheelLabUnfiled: Bool { contains("-wheelLabUnfiled") }
+
+    /// `-filingSections` opens the filing screen's sections alone (rails,
+    /// fields, the dock and Done) over made-up data, so they can be used and
+    /// photographed before the screen is assembled. Consumer: BorkmarkrApp
+    /// (`FilingSectionsHarness`).
+    static var openFilingSections: Bool { contains("-filingSections") }
+
+    /// `-filingNoGuess`: the Add sheet's filing screen opens with no guess
+    /// ("Not filed yet"), and nothing that arrives later makes one.
+    static var filingNoGuess: Bool { contains("-filingNoGuess") }
+
+    /// `-filingTag <text>`: the filing screen opens with the tag field
+    /// docked and <text> typed in it, so the capture scripts can photograph
+    /// a tag being typed (no keyboard is driven; the dock raises it).
+    static var filingTag: String? { value(for: "-filingTag") }
+
+    /// A made-up late answer from the model, for the filing screen.
+    struct LateAI {
+        let topicID: String
+        let subtopic: String?
+        let seconds: Double
+    }
+
+    /// `-filingLateAI <topic>:<subtopic>:<seconds>` (for example
+    /// `health:Sleep:3`): the Add sheet's model answer is that, that late,
+    /// signed in or not. The subtopic may be empty; the seconds may end in s.
+    static var filingLateAI: LateAI? {
+        guard let raw = value(for: "-filingLateAI") else { return nil }
+        let parts = raw.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard let topic = parts.first, !topic.isEmpty else { return nil }
+        let sub = parts.count > 1 && !parts[1].isEmpty ? parts[1] : nil
+        let seconds = parts.count > 2 ? Double(parts[2].replacingOccurrences(of: "s", with: "")) ?? 2 : 2
+        return LateAI(topicID: topic, subtopic: sub, seconds: seconds)
+    }
 
     private static func contains(_ flag: String) -> Bool {
         #if DEBUG

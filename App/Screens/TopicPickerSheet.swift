@@ -23,6 +23,10 @@ import SwiftData
 struct TopicPickerSheet: View {
     @Binding var categoryID: String?
     @Binding var subcategory: String?
+    /// Where the save already is, when the picker is opened with nothing
+    /// picked (the filing screen's "All topics", so Cancel changes nothing):
+    /// that topic opens, and its subtopic is marked.
+    var current: (topicID: String?, subtopic: String?) = (nil, nil)
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accent) private var accent
@@ -64,6 +68,11 @@ struct TopicPickerSheet: View {
             subs: { merged.subs(for: $0) },
             filter: trimmedFilter
         )
+    }
+
+    /// The filing to mark: what has been picked here, else `current`.
+    private var marked: (topicID: String?, subtopic: String?) {
+        categoryID != nil ? (categoryID, subcategory) : current
     }
 
     private var canAddTopicFromFilter: Bool {
@@ -112,6 +121,8 @@ struct TopicPickerSheet: View {
                         // Hoisted: `shown` filters and ranks, and the body
                         // asks for it more than once.
                         let rows = shown
+                        // The list's top, for a search to go back to.
+                        Color.clear.frame(height: 0).id(Self.top)
                         LazyVStack(spacing: 8) {
                             // Nothing typed: the invitation, first. It scrolls
                             // away the moment a topic is open — the footer is
@@ -149,8 +160,7 @@ struct TopicPickerSheet: View {
                     }
                     .onChange(of: expanded) { _, _ in scrollToExpanded(proxy) }
                     .onChange(of: trimmedFilter) { _, needle in
-                        reconcileExpansion(needle: needle)
-                        scrollToExpanded(proxy)
+                        showMatches(for: needle, proxy)
                     }
                 }
             }
@@ -247,7 +257,7 @@ struct TopicPickerSheet: View {
                 didSnapshot = true
             }
             if expanded == nil {
-                expanded = categoryID
+                expanded = categoryID ?? current.topicID
             }
         }
     }
@@ -461,6 +471,7 @@ struct TopicPickerSheet: View {
                     items: subs,
                     custom: Set(subs.filter { merged.isCustom($0, in: topic) }),
                     highlighted: highlighted,
+                    selected: marked.topicID == topic.id ? marked.subtopic : nil,
                     onPick: { sub in
                         categoryID = topic.id
                         subcategory = sub
@@ -555,7 +566,31 @@ struct TopicPickerSheet: View {
         expanded = shown.first?.id
     }
 
+    /// Every change of the search text: back to the top of the list, where
+    /// the matches are, with the first (best) match open. Without the jump a
+    /// list that had been scrolled down to the picked topic stayed there
+    /// while the matches drew above it: "Cycl" showed an empty screen with
+    /// Sports › Cycling scrolled off the top.
+    private func showMatches(for needle: String, _ proxy: ScrollViewProxy) {
+        guard !needle.isEmpty else {
+            // Clearing the search keeps the open topic, and goes to it.
+            scrollToExpanded(proxy)
+            return
+        }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            proxy.scrollTo(Self.top, anchor: .top)
+            expanded = shown.first?.id
+        }
+    }
+
+    private static let top = "picker-top"
+
     private func scrollToExpanded(_ proxy: ScrollViewProxy) {
+        // While searching the list stays at its top (`showMatches`): the
+        // first match is the open one.
+        guard trimmedFilter.isEmpty else { return }
         let target = expanded
         guard let target, shown.contains(where: { $0.id == target }) else { return }
         Task { @MainActor in
@@ -646,6 +681,9 @@ struct FlowChips: View {
     let items: [String]
     var custom: Set<String> = []
     var highlighted: Set<String> = []
+    /// The subtopic the save is filed under: the topic's deep fill, white
+    /// text and a check.
+    var selected: String? = nil
     let onPick: (String) -> Void
     var onRename: ((String) -> Void)?
     var onDelete: ((String) -> Void)?
@@ -657,21 +695,30 @@ struct FlowChips: View {
             ForEach(items, id: \.self) { item in
                 let isCustom = custom.contains { $0.caseInsensitiveCompare(item) == .orderedSame }
                 let isHit = highlighted.contains { $0.caseInsensitiveCompare(item) == .orderedSame }
+                let isOn = selected.map { $0.caseInsensitiveCompare(item) == .orderedSame } ?? false
                 Button { onPick(item) } label: {
-                    Text(item)
-                        .textRole(.chip, color: palette.deep)
-                        .lineLimit(1)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: ChipSize.topic.height)
-                        .background(palette.tint, in: Capsule())
-                        .overlay(
-                            Capsule().strokeBorder(palette.deep.opacity(isHit ? 1 : 0), lineWidth: 1.5)
-                        )
-                        .frame(minHeight: Tokens.minTapTarget)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 5) {
+                        if isOn {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                        Text(item)
+                            .textRole(.chip, color: isOn ? .white : palette.deep)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: ChipSize.topic.height)
+                    .background(isOn ? palette.deep : palette.tint, in: Capsule())
+                    .overlay(
+                        Capsule().strokeBorder(palette.deep.opacity(isHit && !isOn ? 1 : 0), lineWidth: 1.5)
+                    )
+                    .frame(minHeight: Tokens.minTapTarget)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(ChipStyle())
-                .accessibilityAddTraits(isHit ? .isSelected : [])
+                .accessibilityLabel(item)
+                .accessibilityAddTraits(isOn || isHit ? .isSelected : [])
                 .contextMenu {
                     if isCustom {
                         Button("Rename") { onRename?(item) }
@@ -683,4 +730,4 @@ struct FlowChips: View {
     }
 }
 
-// `FlowLayout` lives in Core/Layout/FlowLayout.swift (shared with the refine panel).
+// `FlowLayout` lives in Core/Layout/FlowLayout.swift (shared with the filing screen).

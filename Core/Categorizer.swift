@@ -345,6 +345,43 @@ enum Categorizer {
         )
     }
 
+    /// Every topic's tags, not just the winner's: for each topic that scores
+    /// at least `suggest`'s own floor (6), the tags `suggest` would give if
+    /// that topic had won. So `tagsByTopic(…)[s.categoryID] == s.tags` for
+    /// any `s = suggest(…)` with a topic, and the filing screen can switch on
+    /// the tags of whichever topic is selected, and only those
+    /// (`TagLedger`'s `.guesser` tags). `suggest` is unchanged.
+    static func tagsByTopic(
+        url: URL,
+        title: String,
+        text: String? = nil,
+        description: String? = nil,
+        hashtags: [String]? = nil,
+        author: String? = nil
+    ) -> [String: [String]] {
+        let analysis = analyse(url: url, title: title, text: text, description: description,
+                               hashtags: hashtags, author: author)
+        var out: [String: [String]] = [:]
+        for (id, score) in analysis.categoryScores where score >= topicFloor {
+            let tags = tagList(for: analysis.hits[id] ?? [], hashtags: analysis.hashtags)
+            if !tags.isEmpty { out[id] = tags }
+        }
+        return out
+    }
+
+    /// The post's own hashtags, read exactly as `suggest` reads them when it
+    /// isn't handed a list: lowercased, in order, once each, minus "#fyp"
+    /// and site names. These belong to the post, whatever topic it is filed
+    /// under (`TagLedger`'s `.post` tags).
+    static func postHashtags(title: String, text: String? = nil, description: String? = nil) -> [String] {
+        hashtags(in: [title, text ?? "", description ?? ""])
+    }
+
+    /// `suggest`'s floor, below which a topic's score is a coincidental
+    /// substring. Spelled out again for `tagsByTopic` so `suggest` stays
+    /// untouched; the two must agree.
+    private static let topicFloor = 6
+
     /// Everything `suggest` and `scores` read: each category's matcher hits,
     /// its score and its heaviest subtopic. One pass with two readers, so the
     /// single answer and the ranked list can never disagree about what a link

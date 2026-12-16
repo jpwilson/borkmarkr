@@ -58,7 +58,9 @@ struct TriageSheet: View {
     @State private var started = false
     @State private var cards: [Bookmark] = []
     @State private var position = 0
-    @State private var model: QuickFileModel?
+    /// The card in front's wheel, and the ranking and input it was dealt from
+    /// (for the status line and the subtopic chips).
+    @State private var dealt: Dealt?
     @State private var order: [String] = []
     /// The library's memory when the sheet opened, and what this session added.
     @State private var baseMemory = FilingMemory.empty
@@ -87,6 +89,12 @@ struct TriageSheet: View {
     private static let modelBudget = 12
     private static let modelLookahead = 2
     private static let readLookahead = 3
+
+    private struct Dealt {
+        let wheel: QuickFileWheel
+        var ranking: FilingRanking
+        var input: FilingInput
+    }
 
     private struct Tally: Identifiable, Equatable {
         let id: String
@@ -125,15 +133,15 @@ struct TriageSheet: View {
                 progressBar
                 tallyRow
                     .zIndex(2)
-                if let card = current, let model {
+                if let card = current, let dealt {
                     stack(layout)
                         .padding(.top, 6)
                     Spacer(minLength: 4)
-                    QuickFileHeader(model: model, style: style)
+                    statusLine(dealt)
                         .padding(.bottom, 8)
-                    QuickFileDial(model: model, style: style, diameter: layout.dial)
-                        .id(ObjectIdentifier(model))
-                    QuickFileDialFooter(model: model, style: style)
+                    QuickFileWheelView(wheel: dealt.wheel, style: style, diameter: layout.dial)
+                        .id(ObjectIdentifier(dealt.wheel))
+                    subtopicChips(card, dealt)
                         .padding(.top, 10)
                         .padding(.horizontal, 18)
                     actions(card)
@@ -396,6 +404,115 @@ struct TriageSheet: View {
         .padding(.horizontal, 18)
     }
 
+    // MARK: Around the wheel
+
+    /// The ranking's own candidate for a topic (its subtopic and the others
+    /// with evidence), or a bare one for a topic it doesn't hold.
+    private func candidate(_ topicID: String, in ranking: FilingRanking, subcategory: String?? = nil) -> FilingCandidate {
+        if var known = ranking.candidates.first(where: { $0.categoryID == topicID }) {
+            if let subcategory { known.subcategory = subcategory }
+            return known
+        }
+        return FilingCandidate(categoryID: topicID, subcategory: subcategory ?? nil, score: 0, reasons: [],
+                               altSubs: [], creator: nil, creatorPicks: 0, matched: nil)
+    }
+
+    /// One line above the wheel: the guess and why, "Not filed yet", or
+    /// how to file once the person has spun away from the guess.
+    private func statusLine(_ dealt: Dealt) -> some View {
+        let selection = dealt.wheel.selection
+        let content: (symbol: String?, line: String, reason: String?)
+        switch (selection.item, selection.mark) {
+        case (.unfiled, _):
+            content = (nil, QuickFileCopy.Status.notFiled.line, nil)
+        case (.topic(let id), .guess):
+            let guess = QuickFileWheelList.guess(in: dealt.ranking)
+            let status = QuickFileCopy.status(topicID: id, yours: false, guess: guess, input: dealt.input)
+            content = (status.symbol, status.line, status.reason)
+        case (.topic, _):
+            content = ("hand.tap", "Tap the middle to file here", nil)
+        }
+        return HStack(spacing: 6) {
+            if let symbol = content.symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            Text(content.line)
+                .font(Typo.ui(13.5, .semibold))
+            if let reason = content.reason {
+                Text("· \(reason)")
+                    .font(Typo.ui(13.5, .medium))
+                    .foregroundStyle(Tokens.inkSecondary)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .foregroundStyle(accent.deep)
+        .padding(.horizontal, 18)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .animation(.easeOut(duration: 0.2), value: content.line)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Under the wheel: the selection's subtopics as one-tap chips, as the
+    /// old dial's footer had them. A chip files the topic with that subtopic.
+    @ViewBuilder
+    private func subtopicChips(_ card: Bookmark, _ dealt: Dealt) -> some View {
+        if let topicID = dealt.wheel.selection.item.topicID, !dealt.wheel.isFolded {
+            let centre = candidate(topicID, in: dealt.ranking)
+            let subs = Self.chipSubs(for: centre)
+            ViewThatFits(in: .horizontal) {
+                chips(subs, centre: centre, card: card, ranking: dealt.ranking)
+                chips(Array(subs.dropLast()), centre: centre, card: card, ranking: dealt.ranking)
+                chips(Array(subs.prefix(1)), centre: centre, card: card, ranking: dealt.ranking)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    chips(subs, centre: centre, card: card, ranking: dealt.ranking).padding(.horizontal, 2)
+                }
+            }
+            .frame(height: 52)
+            .id(topicID)
+            .transition(.opacity)
+            .animation(.easeOut(duration: 0.12), value: topicID)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        } else {
+            Color.clear.frame(height: 52)
+        }
+    }
+
+    private func chips(_ subs: [String], centre: FilingCandidate, card: Bookmark, ranking: FilingRanking) -> some View {
+        HStack(spacing: 8) {
+            ForEach(subs, id: \.self) { sub in
+                chip(sub, topicID: centre.categoryID, muted: false) {
+                    file(card, as: candidate(centre.categoryID, in: ranking, subcategory: .some(sub)))
+                }
+            }
+            if centre.subcategory != nil {
+                chip(QuickFileCopy.just(centre.categoryID), topicID: centre.categoryID, muted: true) {
+                    file(card, as: candidate(centre.categoryID, in: ranking, subcategory: .some(nil)))
+                }
+            }
+        }
+    }
+
+    private func chip(_ title: String, topicID: String, muted: Bool, action: @escaping () -> Void) -> some View {
+        let palette = QuickFileStyle.palette(for: topicID)
+        return Button(action: action) {
+            Text(title)
+                .font(Typo.ui(14, .semibold))
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(muted ? Tokens.sandInk : palette.deep)
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .background(muted ? Tokens.sand : palette.tint, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(QuickFilePressStyle())
+        .accessibilityLabel(muted ? QuickFileCopy.fileUnder(topicID, nil) : QuickFileCopy.fileUnder(topicID, title))
+    }
+
     // MARK: The end
 
     private var sortedLine: String {
@@ -491,7 +608,7 @@ struct TriageSheet: View {
     private func present() {
         guard let card = current else {
             withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.42, dampingFraction: 0.82)) {
-                model = nil
+                dealt = nil
             }
             if finishedAt == nil { finishedAt = .now }
             guessCount = Self.guesses(library, memory: memory, order: order).filter { !handled.contains($0.id) }.count
@@ -499,21 +616,46 @@ struct TriageSheet: View {
             return
         }
         finishedAt = nil
-        model = makeModel(for: card)
+        dealt = deal(card)
         prefetch()
     }
 
-    private func makeModel(for card: Bookmark) -> QuickFileModel {
+    /// The card's wheel: the guess (or "Not filed yet"), your recent topics,
+    /// then every topic A–Z, the same list the filing screen deals. A tap on
+    /// a slab spins it up and files it; a hub tap files the top.
+    private func deal(_ card: Bookmark) -> Dealt {
         let input = QuickFileBridge.input(for: card, ocr: ThumbnailText.cached(card.id))
-        let model = QuickFileModel(ranking: ranking(for: card, input: input), input: input)
-        model.onConfirm = { candidate in file(card, as: candidate) }
-        model.onMore = {
-            pickedTopic = nil
-            pickedSub = nil
-            showingPicker = true
+        let ranking = ranking(for: card, input: input)
+        let wheel = QuickFileWheel(entries: wheelEntries(ranking), mode: .once)
+        wheel.onConfirm = { [weak wheel] item in
+            guard let topic = item.topicID else {
+                // "Not filed yet" files nothing: open every topic instead.
+                wheel?.unfold()
+                openPicker()
+                return
+            }
+            let ranking = dealt?.ranking ?? ranking
+            file(card, as: candidate(topic, in: ranking))
         }
-        QuickFileAppArt.preload(model.candidates.map(\.categoryID))
-        return model
+        wheel.onMore = { openPicker() }
+        preloadArt(wheel)
+        return Dealt(wheel: wheel, ranking: ranking, input: input)
+    }
+
+    private func wheelEntries(_ ranking: FilingRanking) -> [WheelEntry] {
+        QuickFileWheelList.make(ranking: ranking, memory: memory,
+                                topics: Taxonomy.all + customTopics.map(\.asTopic))
+    }
+
+    /// The art near the window: the seven on the ring and two either side.
+    private func preloadArt(_ wheel: QuickFileWheel) {
+        QuickFileAppArt.preload((-2...8).compactMap { wheel.entry(atSeat: $0).item.topicID })
+    }
+
+    private func openPicker() {
+        pickedTopic = nil
+        pickedSub = nil
+        showingPicker = true
     }
 
     private func ranking(for card: Bookmark, input: FilingInput) -> FilingRanking {
@@ -620,8 +762,8 @@ struct TriageSheet: View {
 
     /// A pick from the full topic list counts as filing.
     private func filePick() {
-        guard let topic = pickedTopic, let model, model.filed == nil else { return }
-        model.file(model.candidate(topicID: topic, subcategory: pickedSub))
+        guard let topic = pickedTopic, let dealt, let card = current, !dealt.wheel.isFolded else { return }
+        file(card, as: candidate(topic, in: dealt.ranking, subcategory: .some(pickedSub)))
     }
 
     // MARK: Late answers
@@ -660,12 +802,16 @@ struct TriageSheet: View {
         }
     }
 
-    /// A late answer for the card in front reaches its dial through `offer`:
-    /// an untouched dial re-deals, a touched one only gains a ✨ or a chip.
+    /// A late answer for the card in front re-deals its wheel only while
+    /// nothing has been touched; after that it changes nothing on screen.
     private func reoffer(_ id: String) {
-        guard let card = current, card.id == id, let model else { return }
+        guard let card = current, card.id == id, let shown = dealt else { return }
         let input = QuickFileBridge.input(for: card, ocr: ThumbnailText.cached(id))
-        model.offer(ranking(for: card, input: input), input: input)
+        let next = ranking(for: card, input: input)
+        guard shown.wheel.redeal(wheelEntries(next)) else { return }
+        dealt?.ranking = next
+        dealt?.input = input
+        preloadArt(shown.wheel)
     }
 
     /// On the way out: the model's answers for cards left unsorted become the
@@ -715,6 +861,22 @@ extension TriageSheet {
         if !unfiled(library).isEmpty { return .unfiled }
         let order = QuickFileBridge.taxonomyOrder(customIDs: customIDs)
         return guesses(library, memory: QuickFileBridge.memory(library), order: order).isEmpty ? nil : .guesses
+    }
+
+    /// The chips under the wheel for a candidate: its other subtopics with
+    /// evidence (up to three), topped up from the topic's own list until
+    /// there are three chips counting "Just Fitness". (Moved here from the
+    /// old dial's footer, which went with the filing-screen rebuild.)
+    static func chipSubs(for candidate: FilingCandidate) -> [String] {
+        var subs = Array(candidate.altSubs.filter { $0 != candidate.subcategory }.prefix(3))
+        let room = candidate.subcategory == nil ? 3 : 2
+        if subs.count < room, let topic = Taxonomy.category(id: candidate.categoryID) {
+            for sub in topic.subs where sub != candidate.subcategory && !subs.contains(sub) {
+                subs.append(sub)
+                if subs.count == room { break }
+            }
+        }
+        return subs
     }
 }
 

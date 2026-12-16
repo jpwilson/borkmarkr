@@ -1,6 +1,6 @@
 # Engineering decisions
 
-Where this implementation deliberately departs from `design_handoff_borkmarkr/README.md`.
+Where this implementation deliberately departs from `archive/design_handoff_borkmarkr/README.md`.
 
 The handoff is authoritative on look, feel and flow. It was produced from a
 prototype with 26 fixed sample items, so it doesn't model what happens at three
@@ -2128,3 +2128,70 @@ the badge reads "5 months free" and the /pro note "$5.83 a month, billed
 yearly". Monthly $9.99 and Lifetime $109 are unchanged. Still a demand test:
 nothing is sold.
 
+
+## One filing screen, and nothing closes by itself (feat/filing-screen, 1.5)
+
+The owner, 13 Dec 2026, after an audit that found 18 flaws in how a save gets
+its topic, subtopic, tags, title and note: "The functionality is 60-80% there…
+that 20% makes people never want to ever use the app", then "I agree that we
+should fix it and rebuild the filing screen." The audit and the annotated
+walk-through are in `release/filing-guide/` (git-ignored); the design the
+builders worked from is `release/filing-rebuild/DESIGN.md`.
+
+- **One screen, in three places.** After a save from +, from "Edit" on any
+  save, and in the share sheet, the same arrangement shows everything at once:
+  the saved row, a status line, the wheel, a readout ("Fitness › Mobility"),
+  Subtopics, Tags, Title, Note, Side quest, and one pinned Done. Nothing is
+  folded away behind a row, a switch or a second step. `FilingScreen` hosts it
+  in the app; the extension rebuilds it from the same `Core/` parts because
+  `FilingScreen` uses app-only types.
+- **What the screen shows is what is saved.** `FilingState` writes each change
+  as it happens through a `FilingWriter` (a `Bookmark` in the app, the inbox
+  draft in the extension). Done only confirms: it marks the filing as the
+  person's. A swipe leaves an untouched guess marked automatic.
+- **No countdown anywhere.** The six-second ring on Done, the share sheet's
+  idle clock, its 60-second cap and "Not now" are gone. The owner: "There's a
+  countdown timer… Get rid of that." A share now costs one tap on Done; saving
+  itself is still instant and never waits for filing.
+- **The wheel spins.** The ring follows the finger and coasts; the top seat is
+  the selection. Seven slabs are a window onto one list: the guess (or "Not
+  filed yet"), then the topics filed to most recently, then every other topic
+  A to Z. "All topics" keeps a fixed seat and opens the searchable list. Slabs
+  name the topic only; the subtopic lives in its own section.
+- **Subtopics and Tags are titled sections** with a count, a magnifying glass
+  that opens a search in place, and an arrow that expands the row to show
+  everything A to Z. Likely ones come first (at most three, marked ✨), then
+  the alphabet. The row's order is frozen while it is on screen, and it nudges
+  15 pt once on appearing so it reads as scrollable.
+- **Honest tags.** A tag is switched on automatically only when it comes from
+  the post itself or from the topic now selected, and it is marked ✨. Change
+  the topic and that topic's untouched automatic tags switch off. `TagLedger`
+  keeps where each tag came from. This is the fix for a prompting post saved
+  under Fitness still carrying `#prompting`.
+- **Adding a tag says what happened**: "Added #name", "#name is one of your
+  tags. Switched on.", or "#name is already on this save." "+ Tag" and the tag
+  search are one field. A half-typed tag is kept when Done is tapped.
+- **Typing happens above the keyboard.** All four fields (subtopic search, tag
+  field, Title, Note) are drawn in the dock over Done while being typed in,
+  never inside the scrolling page, which is what hid the tag field in 1.4.
+- **Done always gives a toast with Undo**, and Undo restores everything the
+  screen changed, title and note included.
+- **Edit later is the same screen.** The detail sheet no longer has its own
+  title, note, tag and topic editors, and a tap on a tag no longer deletes it:
+  every one of those taps, the Edit button, and "Edit…" in the press-and-hold
+  menu open "Edit save".
+- **The wheel gives up size before the page gives up content**: 286 pt on a
+  440-wide phone, 232 pt on smaller ones, so Title stays above Done and the
+  Note box starts to show.
+- **The share sheet cannot add a subtopic.** The extension has no database to
+  create one in, so a typed name would reach the app as a subtopic its topic
+  does not list. Adding one is offered in the app only.
+- **Late answers never move what was touched.** A page read or a model answer
+  that arrives after the screen opens re-deals an untouched wheel; after any
+  change it shows as an "AI suggests …" chip to accept or ignore.
+- Not in this round: the website's wheel, renaming / merging / deleting tags,
+  tags in "Sort your borks", and cleaning up page titles.
+- Rejected: keeping the countdown on the share sheet only (the one place a
+  self-closing sheet lost people's typing most often), and a second "details"
+  step after the wheel (the audit's main finding was that people never found
+  what was behind it).

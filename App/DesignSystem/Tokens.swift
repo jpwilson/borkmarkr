@@ -79,7 +79,7 @@ enum Tokens {
     static let tileRadius: CGFloat = 18
     /// Sheets (`.claySheet()`).
     static let sheetRadius: CGFloat = 28
-    /// The refine panel and other floating slabs.
+    /// Floating slabs (the filing screen's panels, sheets' cards).
     static let slabRadius: CGFloat = 28
     /// Small thumbnails: a row's 56 pt cover, a slim row's 36 pt art.
     static let thumbRadius: CGFloat = 10
@@ -400,7 +400,7 @@ extension View {
 /// The only shadows in the system: for things that truly float. Cards, rows,
 /// chips and the tab bar never get one (SYSTEM.md, "Shadows").
 enum Lift: Sendable {
-    /// Wheel slabs and the refine panel: warm drop `0 10 24 rgba(120,84,50,.12)`
+    /// Wheel slabs and floating panels: warm drop `0 10 24 rgba(120,84,50,.12)`
     /// plus, with `lift(_:in:)`, the inner top highlight.
     case slab
     /// Small raised pills on a slab (B's refine chips): `0 3 8 /.10`.

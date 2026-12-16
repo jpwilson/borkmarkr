@@ -1,0 +1,54 @@
+name: Filing rules tests
+
+on:
+  pull_request:
+    paths:
+      - "Core/Platform.swift"
+      - "Core/TagRecency.swift"
+      - "Core/Taxonomy.swift"
+      - "Core/Categorizer.swift"
+      - "Core/FilingSuggest.swift"
+      - "Core/FilingMemory.swift"
+      - "Core/TopicPickerQuery.swift"
+      - "Core/QuickFile/QuickFileRefine.swift"
+      - "Core/QuickFile/QuickFileCopy.swift"
+      - "Core/QuickFile/FilingOrder.swift"
+      - "Core/QuickFile/TagLedger.swift"
+      - "Core/QuickFile/QuickFileWheel.swift"
+      - "Core/QuickFile/QuickFileWheelList.swift"
+      - "Scripts/test_filing_rules.swift"
+      - ".github/workflows/filing-rules-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Core/Platform.swift"
+      - "Core/TagRecency.swift"
+      - "Core/Taxonomy.swift"
+      - "Core/Categorizer.swift"
+      - "Core/FilingSuggest.swift"
+      - "Core/FilingMemory.swift"
+      - "Core/TopicPickerQuery.swift"
+      - "Core/QuickFile/QuickFileRefine.swift"
+      - "Core/QuickFile/QuickFileCopy.swift"
+      - "Core/QuickFile/FilingOrder.swift"
+      - "Core/QuickFile/TagLedger.swift"
+      - "Core/QuickFile/QuickFileWheel.swift"
+      - "Core/QuickFile/QuickFileWheelList.swift"
+      - "Scripts/test_filing_rules.swift"
+      - ".github/workflows/filing-rules-tests.yml"
+
+jobs:
+  swiftc:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run the filing screen's pure rules
+        run: |
+          swiftc -parse-as-library -o /tmp/filing-rules-tests \
+            Core/Platform.swift Core/TagRecency.swift Core/Taxonomy.swift Core/Categorizer.swift \
+            Core/FilingSuggest.swift Core/FilingMemory.swift Core/TopicPickerQuery.swift \
+            Core/QuickFile/QuickFileRefine.swift Core/QuickFile/QuickFileCopy.swift \
+            Core/QuickFile/FilingOrder.swift Core/QuickFile/TagLedger.swift \
+            Core/QuickFile/QuickFileWheel.swift Core/QuickFile/QuickFileWheelList.swift \
+            Scripts/test_filing_rules.swift
+          /tmp/filing-rules-tests

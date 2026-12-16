@@ -17,7 +17,7 @@ struct BorkmarkrApp: App {
         WindowGroup {
             #if DEBUG
             // `-quickFileShare <url>`: the Share Extension's Quick File screen, in the app.
-            if let url = QuickFileHarness.launchURL { QuickFileHarness(url: url) } else { RootView() }
+            if let url = QuickFileHarness.launchURL { QuickFileHarness(url: url) } else if ScreenshotDefaults.wheelLab { QuickFileWheelLab() } else if ScreenshotDefaults.openFilingSections { FilingSectionsHarness() } else { RootView() }
             #else
             RootView()
             #endif

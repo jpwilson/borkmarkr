@@ -135,6 +135,16 @@ struct FilingMemory: Codable, Sendable, Equatable {
         )
     }
 
+    /// Only what this memory knows about the post itself: your creators,
+    /// with no websites and no habits. Ranking with it (`FilingOrder
+    /// .postSubtopics`) gives the subtopics that are about this post (the AI,
+    /// keywords, on-screen text, this creator's history) and never the one
+    /// you happen to use most, so spinning to a recent topic doesn't quietly
+    /// pick last time's subtopic. Additive: not in the parity fixture.
+    var aboutThePost: FilingMemory {
+        FilingMemory(creators: creators, domains: [:], habits: [])
+    }
+
     /// The recency score of a set of filing times: 3, 2 or 1 each by age,
     /// nothing past a year. Uncapped; callers cap it.
     static func recency(of times: [Int], now: Int) -> Int {
@@ -354,10 +364,19 @@ struct FilingSnapshot: Codable, Sendable {
     /// Custom subtopic names by topic id.
     var customSubs: [String: [String]]
     /// Your most-used subtopics by topic id (`QuickFileRefine.subUse`), for
-    /// the refine panel. Optional, so a file from an older app still reads.
+    /// the share sheet's Subtopics row. Optional, so a file from an older app still reads.
     var subUse: [String: [String]]? = nil
     /// Recent tags by filing (`QuickFileRefine.recentTagTable`).
     var recentTags: [String: [String]]? = nil
+    /// Every tag in your library, A–Z: the most-used `Limit.allTags`
+    /// (`FilingOrder.tagLibrary`), so the share sheet's Tags rail can offer
+    /// all of them. Optional, so a file from an older app still reads.
+    var allTags: [String]? = nil
+
+    enum Limit {
+        /// About 30 KB of tags at most.
+        static let allTags = 1_500
+    }
 
     /// `<AppGroup>/quickfile/snapshot-v1.json`. The group id is spelled out
     /// rather than read from `Store.appGroupID` because Store imports

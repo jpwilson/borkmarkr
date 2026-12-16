@@ -3,28 +3,28 @@ import SwiftData
 import StoreKit
 import UIKit
 
-/// Two taps: paste, then file (Quick File).
+/// Two taps: paste, then file.
 ///
 /// **Tap 1 saves.** A paste (the paste card, or a paste-sized jump in the
 /// field), Return, or a link handed in (`initialURL`) writes the bork at once,
 /// with the best offline guess stored as `"automatic"`, before the page has
-/// been read. There is no "Reading the link…" step any more: nothing waits on
-/// the network. A link that is being *typed* is different — when it pauses,
-/// its page is read and a "Bork it" button is offered, and nothing is saved
-/// until that is tapped, so a half-typed link never becomes a bork.
+/// been read. Nothing waits on the network. A link that is being *typed* is
+/// different — when it pauses, its page is read and a "Bork it" button is
+/// offered, and nothing is saved until that is tapped, so a half-typed link
+/// never becomes a bork.
 ///
-/// **Tap 2 chooses.** The sheet becomes the saved card, the Quick File dial and
-/// its reason line. A tap on the dial is written as `"user"` at once and the
-/// sheet stays: the refine panel takes the reason line's place (subtopic
-/// chips, tag chips, "+ Tag") and Done is pinned at the bottom. Another
-/// topic on the dial re-chooses. Done, its six-second drain (stopped for
-/// good by any touch after the choice) or a swipe closes the sheet with a
-/// "Saved to Fitness › Running · Undo" toast, whose Undo takes the whole
-/// save back. Before a choice, the toolbar's "Done" keeps the guess.
-/// The preview, on-screen text and the model's answer arrive while the dial
-/// is up and re-rank it (an untouched dial re-deals, a touched one only gains
-/// a ✨), and update the saved bork through `Store.save`'s merge rules —
-/// while its filing is still the app's, never over yours.
+/// **Then the filing screen** (`FilingScreen` on a `FilingState` from
+/// `FilingHost.adding`): the wheel, Subtopics, Tags, Title, Note and Side
+/// quest, all on one page, every change written as it happens. Done (the one
+/// Done, pinned) or a swipe closes it with "Saved to Fitness › Running" and
+/// Undo, always; Undo takes back everything the screen did, and a save made
+/// here leaves the library. Nothing closes by itself.
+///
+/// The page, the on-screen text and the model's answer arrive while the
+/// screen is up and go to the state (`applyLate`, `setFetchedTitle`), which
+/// re-deals an untouched wheel or offers a chip once anything was changed.
+/// After the screen has gone, the model's answer can still become the stored
+/// guess (`keepGuess`, by `EnrichmentPolicy`), as before.
 struct AddSheet: View {
     var initialURL: URL?
     /// What to say once the sheet has gone, and how to take it back (the
@@ -53,11 +53,11 @@ struct AddSheet: View {
     )
     private var journeys: [Mission]
 
-    /// Your own topics, for the order the dial breaks ties in.
+    /// Your own topics, for the wheel's list and the order ties break in.
     @Query(filter: #Predicate<CustomTopic> { $0.deletedAt == nil })
     private var customTopics: [CustomTopic]
 
-    /// Your own subtopics, for the refine panel's chips.
+    /// Your own subtopics, for the Subtopics rail.
     @Query(filter: #Predicate<CustomSubtopic> { $0.deletedAt == nil })
     private var customSubtopics: [CustomSubtopic]
 
@@ -65,12 +65,12 @@ struct AddSheet: View {
 
     @State private var step = Step.paste
     @State private var urlText = ""
+    /// The page's title (or the one made from the link), for ranking and the
+    /// paste step's preview. Once saved, the screen's Title is `filing.title`.
     @State private var title = ""
     @State private var author: String?
-    @State private var noteOpen = false
-    @State private var note = ""
-    @State private var noteDate = Date.now
-    /// The full topic list, from the dial's More…. A pick there files.
+    /// "All topics" on the wheel. It opens with nothing picked, so closing it
+    /// (Cancel, or swiping it away) changes nothing; a pick spins to it.
     @State private var showingPicker = false
     @State private var pickedTopic: String?
     @State private var pickedSub: String?
@@ -78,8 +78,7 @@ struct AddSheet: View {
     @State private var imageURL: URL?
     @State private var duration: Int?
     @State private var postedAt: Date?
-    /// Whether the title came from the page or was generated. Drives whether we
-    /// present it as a fact or as something to fill in.
+    /// Whether the title came from the page or was generated.
     @State private var titleWasFetched = false
     /// The preview ran out of time. The bork saves without one, and
     /// enrichment fills it in afterwards.
@@ -94,9 +93,10 @@ struct AddSheet: View {
     /// `og:description` — the full caption on Instagram and TikTok. Read for
     /// filing, shown nowhere, saved nowhere.
     @State private var pageDescription: String?
-    @State private var editingTitle = false
-    @State private var selectedJourneyIDs: Set<String> = []
     @State private var showingNewJourney = false
+    /// The side quests there were when "+ New side quest" opened, so the one
+    /// it makes can be switched on.
+    @State private var questsBefore: Set<String> = []
     /// Whether the pasteboard holds text or a URL. Drives whether the paste
     /// card is on screen at all; see `refreshClipboard`.
     @State private var clipboardHasContent = false
@@ -109,55 +109,24 @@ struct AddSheet: View {
     @State private var openingDuplicate: Bookmark?
     @FocusState private var urlFocused: Bool
 
-    // MARK: Quick File
+    // MARK: Filing
 
     /// The bork tap 1 wrote. Everything after it edits a save that exists.
     @State private var saved: Bookmark?
-    /// Tap 1 made it, so "Remove this save" may delete it. False when it
-    /// re-saved a bork that was already in the library.
+    /// Tap 1 made it, so "Remove this save" may delete it and Undo removes
+    /// it. False when it re-saved a bork that was already in the library.
     @State private var createdHere = false
-    /// The dial: ranked at tap 1 from the link alone, re-ranked as the
-    /// preview, the on-screen text and the model's answer land.
-    @State private var dial: QuickFileModel?
+    /// The filing screen's state, from tap 1 on.
+    @State private var filing: FilingState?
     @State private var memory = FilingMemory.empty
     @State private var order: [String] = []
-    /// A re-saved bork's own filing, which leads its ring.
+    /// A re-saved bork's own filing, which leads its wheel.
     @State private var pin: FilingPin?
     @State private var aiAnswer: Categorizer.Suggestion?
     @State private var onScreenText: String?
     /// A typed link has paused: its page is being read and "Bork it" is on
     /// offer. Nothing is saved until it is tapped.
     @State private var typedReady = false
-    @State private var extrasOpen = false
-    /// Filed, done, removed or swiped away: the sheet has had its say.
-    @State private var finished = false
-    /// The bork's tags from tap 1 on: the Categorizer's, the page's and the
-    /// model's as they land, and the refine panel's toggles. Written as they
-    /// change (`writeTags`).
-    @State private var tagState: QuickFileTags?
-    /// Where the refine panel's subtopic and tag lists come from.
-    @State private var refineSource = QuickFileRefineSource.none
-    /// The bork as it was before the first choice on this sheet, for Undo.
-    @State private var beforeChoice: BeforeChoice?
-    /// Done's drain after the first choice.
-    @State private var drain = QuickFileDrain()
-    /// A tag is being typed: the refine panel docks above the keyboard.
-    @State private var typingTag = false
-    /// The details step's size with no keyboard; sizes the dial.
-    @State private var restingSize = CGSize.zero
-    /// Room under the dial for the refine panel (about 235 pt) and the
-    /// pinned Done bar (78 pt), plus a little air. Grows with the text.
-    @ScaledMetric(relativeTo: .subheadline) private var belowDial: CGFloat = 323
-
-    struct BeforeChoice {
-        var categoryID: String?
-        var subcategory: String?
-        var source: String?
-        var tags: [String]
-        var tagsEdited: Bool?
-    }
-
-    private var style: QuickFileStyle { .app(accent) }
 
     /// Borks that count against the signed-out limit. `allBookmarks` also
     /// feeds tag suggestions, where a waiting bork's tags are perfectly good
@@ -176,16 +145,18 @@ struct AddSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                sheetHeader
-                    .padding(.horizontal, Tokens.gutter)
-                Group {
-                    switch step {
-                    case .paste: pasteStep
-                    case .details: detailsStep
+            Group {
+                switch step {
+                case .paste:
+                    VStack(spacing: 0) {
+                        sheetHeader
+                            .padding(.horizontal, Tokens.gutter)
+                        pasteStep
+                            .frame(maxHeight: .infinity, alignment: .top)
                     }
+                case .details:
+                    detailsStep
                 }
-                .frame(maxHeight: .infinity, alignment: .top)
             }
             .background(Tokens.paper)
             .toolbar(.hidden, for: .navigationBar)
@@ -197,13 +168,14 @@ struct AddSheet: View {
         }
         .presentationDetents([.large])
         .claySheet()
-        // More… on the dial. It opens with nothing picked, so closing it
-        // (Cancel, or swiping it away) files nothing; a pick files.
+        // "All topics" on the wheel. Opened with nothing picked, so closing
+        // it changes nothing; a pick spins the wheel to it.
         .sheet(isPresented: $showingPicker, onDismiss: filePick) {
-            TopicPickerSheet(categoryID: $pickedTopic, subcategory: $pickedSub)
+            TopicPickerSheet(categoryID: $pickedTopic, subcategory: $pickedSub,
+                             current: (filing?.topicID, filing?.subtopic))
                 .environment(\.accent, accent)
         }
-        .sheet(isPresented: $showingNewJourney) {
+        .sheet(isPresented: $showingNewJourney, onDismiss: attachNewQuest) {
             NewMissionSheet().environment(\.accent, accent)
         }
         // Where they change the topic, add a note, or delete it — the sheet
@@ -223,22 +195,21 @@ struct AddSheet: View {
             if ScreenshotDefaults.pickerQuery != nil {
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(800))
-                    showingPicker = true
+                    openPicker()
                 }
             }
             #endif
         }
-        // Swiped away after tap 1: the same as "Done".
-        .onDisappear(perform: finishIfNeeded)
+        // Swiped away after tap 1: what is shown stays, with Undo.
+        .onDisappear(perform: closeIfSwiped)
     }
 
     // MARK: Header
 
     /// A's sheet header: the grabber band, then the title at 17/600 on the
     /// left. Before tap 1 the one way out is Cancel; once saved there is
-    /// nothing to cancel, so "Done" keeps it (and the guess) and the one way
-    /// back is a deliberate "Remove this save" in the ⋯ menu. Once something
-    /// is chosen, Done is pinned under the panel instead.
+    /// nothing to cancel: the pinned Done closes, and the one way back is a
+    /// deliberate "Remove this save" in the ••• menu.
     private var sheetHeader: some View {
         ClaySheetHeader(title: saved != nil ? "Saved to bookmarker" : "Add a link")
             .overlay(alignment: .bottomTrailing) {
@@ -260,10 +231,6 @@ struct AddSheet: View {
                                     .contentShape(Rectangle())
                             }
                             .accessibilityLabel("More")
-                        }
-                        if dial?.isChosen != true {
-                            Button("Done", action: done)
-                                .buttonStyle(.clayQuiet)
                         }
                     } else {
                         Button("Cancel") { dismiss() }
@@ -462,123 +429,38 @@ struct AddSheet: View {
         saveNow()
     }
 
-    // MARK: Step 2 — saved, where does it go?
+    // MARK: Step 2 — saved: the filing screen
 
-    /// The saved card, the dial and its reason line, then the refine panel,
-    /// and the extras folded away. The dial is sized from the sheet's resting
-    /// height (`dialDiameter`) so that, at the default text size, everything
-    /// down to the tag row sits above the pinned Done without scrolling, and
-    /// a drag on the dial is a turn and never a scroll; at large text the
-    /// dial bottoms out and the sheet scrolls.
-    ///
-    /// While a tag is being typed the field must not live in the ScrollView
-    /// (keyboard avoidance there is not stable once text changes), so the
-    /// scroll content drops to the saved row and a second refine panel docks
-    /// in the bottom inset above Done, riding on the keyboard. When the field
-    /// loses focus the dock goes and the resting layout returns.
+    /// The filing screen on the save tap 1 wrote; before that (a link that
+    /// is already in the library) the "Already in your library" card.
+    @ViewBuilder
     private var detailsStep: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                if let duplicate {
-                    duplicateCard(duplicate)
-                } else if let dial, let url = parsedURL {
-                    linkRow(url, saved: true)
-                    if !typingTag {
-                        QuickFileHeader(model: dial, style: style)
-                            .padding(.top, 6)
-                        QuickFileDial(model: dial, style: style, diameter: dialDiameter,
-                                      onDone: dial.isChosen ? { finishChosen() } : nil)
-                            .padding(.top, -6)
-                        if dial.isChosen, let tagState {
-                            QuickFileRefinePanel(model: dial, tags: tagState, source: refineSource, style: style,
-                                                 onAddTag: { setTypingTag(true) })
-                                .padding(.top, -12)
-                                .padding(.horizontal, -4)
-                                .transition(.opacity)
-                        } else {
-                            QuickFileDialFooter(model: dial, style: style)
-                        }
-                        extras
-                            .padding(.top, 8)
+        if let filing, let bork = saved {
+            FilingScreen(
+                state: filing, bookmark: bork,
+                rowNote: previewFetched && !titleWasFetched ? "couldn't read the page" : nil,
+                quests: journeys,
+                onAllTopics: openPicker,
+                onNewQuest: openNewQuest,
+                onDone: finish
+            ) {
+                sheetHeader
+            }
+        } else {
+            VStack(spacing: 0) {
+                sheetHeader
+                    .padding(.horizontal, Tokens.gutter)
+                ScrollView {
+                    VStack(spacing: 14) {
+                        if let duplicate { duplicateCard(duplicate) }
                     }
+                    .padding(.horizontal, Tokens.gutter)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
                 }
-            }
-            .padding(.horizontal, Tokens.gutter)
-            .padding(.top, 8)
-            .padding(.bottom, 28)
-            .animation(.easeOut(duration: 0.18), value: dial?.isChosen)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
-        // Pinned, so it is always in reach and rides above the keyboard;
-        // while typing a tag, the panel docks on top of it.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if duplicate == nil, let dial, dial.isChosen {
-                VStack(spacing: 0) {
-                    if typingTag, let tagState {
-                        QuickFileRefinePanel(model: dial, tags: tagState, source: refineSource, style: style,
-                                             onEditingTag: { if !$0 { setTypingTag(false) } },
-                                             startsTyping: true)
-                            .padding(.horizontal, Tokens.gutter - 4)
-                            .padding(.top, 12)
-                            .transition(.opacity)
-                    }
-                    QuickFileDoneButton(draining: drain.isDraining, style: style) { finishChosen() }
-                        .padding(.horizontal, Tokens.gutter)
-                        .padding(.top, 12)
-                        .padding(.bottom, 8)
-                }
-                .background {
-                    Tokens.paper
-                        .overlay(alignment: .top) { Tokens.hairline.frame(height: 1) }
-                        .ignoresSafeArea(edges: .bottom)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
-        // The resting size: the keyboard and the Done bar don't change it.
-        .background {
-            GeometryReader { geometry in
-                Color.clear
-                    .onAppear { restingSize = geometry.size }
-                    .onChange(of: geometry.size) { _, size in restingSize = size }
-            }
-            .ignoresSafeArea(.keyboard)
-        }
-        .background(QuickFileTouchWatcher { drain.touched() })
-        // Typing doesn't reach the window's watcher.
-        .onChange(of: tagState?.draft) { _, _ in drain.touched() }
-        // The dock only exists while a topic is chosen; never leave the
-        // sheet on the bare saved row if the choice goes away mid-typing.
-        .onChange(of: dial?.isChosen) { _, chosen in
-            if chosen != true { typingTag = false }
-        }
-        .task(id: drain.startedAt) {
-            guard drain.isDraining else { return }
-            try? await Task.sleep(for: .seconds(QuickFileDrain.seconds))
-            guard !Task.isCancelled, drain.isDue(at: .now) else { return }
-            finishChosen()
-        }
-    }
-
-    private func setTypingTag(_ on: Bool) {
-        guard typingTag != on else { return }
-        withAnimation(.easeOut(duration: 0.2)) { typingTag = on }
-    }
-
-    private var dialDiameter: CGFloat {
-        Self.dialDiameter(restingSize, below: belowDial)
-    }
-
-    /// B's 360 pt wheel, 15 pt clear each side, smaller only when the sheet
-    /// is short: `size` is the details step's resting size (no keyboard, Done
-    /// bar included), and `below` is the room kept under the dial for the
-    /// refine panel and the pinned Done. 118 pt above the dial is the link
-    /// row and the reason line. Never under 232 pt; past that the sheet
-    /// scrolls. The same before and after choosing and with the keyboard up.
-    static func dialDiameter(_ size: CGSize, below: CGFloat = 323) -> CGFloat {
-        guard size.height > 0 else { return max(260, min(size.width - 30, 360)) }
-        return max(232, min(360, size.width - 30, size.height - 118 - below))
     }
 
     // MARK: Already saved
@@ -688,7 +570,7 @@ struct AddSheet: View {
 
     /// The thing itself, compact: A's saved row — cover, title, who made it.
     /// Under the "Saved to bookmarker" header this is the confirmation: you
-    /// see the post, not a form about it. Compact so the dial fits under it.
+    /// see the post, not a form about it.
     private func linkRow(_ url: URL, saved isSaved: Bool) -> some View {
         let platform = Platform.detect(from: url)
         let creator = (Bookmark.isPlaceholderAuthor(author, url: url, platform: platform)
@@ -698,124 +580,6 @@ struct AddSheet: View {
                         meta: creator == platform.name ? creator : "\(creator) · \(platform.name)",
                         note: isSaved && previewFetched && !titleWasFetched ? "couldn't read the page" : nil)
             .animation(.easeOut(duration: 0.2), value: title)
-    }
-
-    /// "Note, side quest, title", folded away under the dial. The whole point
-    /// is that you don't type, so these are one tap away rather than in the
-    /// way; whatever is set here is written to the bork as the sheet closes.
-    /// Tags live in the refine panel.
-    private var extras: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Button {
-                withAnimation(.easeOut(duration: 0.2)) { extrasOpen.toggle() }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 12, weight: .bold))
-                    Text("Note, side quest, title")
-                        .textRole(.chip)
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .bold))
-                        .rotationEffect(.degrees(extrasOpen ? 180 : 0))
-                }
-                .foregroundStyle(Tokens.inkSecondary)
-                .padding(.horizontal, 16)
-                .frame(minHeight: Tokens.slimRowHeight)
-                .cardSurface(radius: Tokens.cardRadius)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(extrasOpen ? "Open" : "Closed")
-
-            if extrasOpen {
-                journeyAttach
-                titleField
-                noteSection
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var journeyAttach: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Also on a side quest")
-                .textRole(.label)
-            Text("Optional. Topics file what this is. A side quest is why you kept it.")
-                .textRole(.meta)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Tokens.chipGap) {
-                    ForEach(journeys) { journey in
-                        let on = selectedJourneyIDs.contains(journey.id)
-                        FilterChip(journey.title, isOn: on) {
-                            if on { selectedJourneyIDs.remove(journey.id) }
-                            else { selectedJourneyIDs.insert(journey.id) }
-                        }
-                    }
-                    TagChip(Copy.newSideQuest, isOn: false, isAdd: true, size: .filter) {
-                        showingNewJourney = true
-                    }
-                }
-            }
-        }
-    }
-
-    /// Collapsed by default. The whole point is that you don't type — this is
-    /// here for the times the fetched title is wrong, not as a step in the flow.
-    @ViewBuilder
-    private var titleField: some View {
-        if editingTitle {
-            titleEditor
-        } else {
-            Button {
-                withAnimation(.easeOut(duration: 0.18)) { editingTitle = true }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "pencil").font(.system(size: 11, weight: .semibold))
-                    Text(titleWasFetched ? "Edit title" : "Write a title")
-                        .textRole(.chip)
-                    Spacer()
-                }
-                .foregroundStyle(Tokens.inkSecondary)
-                .padding(.vertical, 4)
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private var titleEditor: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("Title")
-                .textRole(.label)
-            TextField("What is this?", text: $title, axis: .vertical)
-                .textRole(.body)
-                .padding(14)
-                .cardSurface(radius: Tokens.fieldRadius)
-        }
-    }
-
-    private var noteSection: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Toggle(isOn: $noteOpen.animation(.easeOut(duration: 0.18))) {
-                Text("Add a note")
-                    .textRole(.chip, color: Tokens.inkSecondary)
-            }
-            if noteOpen {
-                TextField("Why does this matter?", text: $note, axis: .vertical)
-                    .textRole(.body)
-                    .lineLimit(3...6)
-                    .padding(14)
-                    .background(Tokens.noteTop, in: RoundedRectangle(cornerRadius: Tokens.fieldRadius, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Tokens.fieldRadius, style: .continuous)
-                            .stroke(Tokens.noteBorder, lineWidth: 1)
-                    )
-                DatePicker("Note date", selection: $noteDate, displayedComponents: .date)
-                    .textRole(.meta)
-                    .tint(accent.base)
-            }
-        }
     }
 
     // MARK: Tap 1 — save
@@ -852,8 +616,9 @@ struct AddSheet: View {
     }
 
     /// Writes the bork with what is known so far and the best guess as
-    /// `"automatic"`, then shows the dial at once and reads the page behind
-    /// it. Re-saving over a bork that is already there keeps its filing.
+    /// `"automatic"`, then opens the filing screen on it at once and reads
+    /// the page behind it. Re-saving over a bork that is already there keeps
+    /// its filing, which leads the wheel.
     private func commit(_ url: URL, over existing: Bookmark? = nil) {
         // The + button raises the wall before the sheet ever opens; this is
         // the last line of defence, for a limit reached while the sheet was
@@ -872,8 +637,9 @@ struct AddSheet: View {
         pin = existing.flatMap { QuickFileBridge.pin(for: $0) }
         let ranking = rank(url)
 
-        // What stays if nothing is confirmed: the dial's own guess (your
-        // history can outrank the keywords), else the Categorizer's.
+        // What is stored before the screen writes its own opening values:
+        // the wheel's guess (your history can outrank the keywords), else
+        // the Categorizer's; a re-save keeps its filing.
         var categoryID = offline.categoryID
         var subcategory = offline.subcategory
         if ranking.preselect != nil, let best = ranking.candidates.first {
@@ -902,22 +668,12 @@ struct AddSheet: View {
             let bork = try Store.save(draft, in: context)
             saved = bork
             createdHere = existing == nil
-            let tagState = QuickFileTags(chosen: bork.tags, suggested: offline.tags, edited: bork.tagsEdited == true)
-            tagState.onChange = { writeTags(to: bork) }
-            self.tagState = tagState
-            refineSource = makeRefineSource()
-            dial = makeDial(ranking, url: url)
-            #if DEBUG
-            // `-quickFileChosen`: as if the top candidate had been tapped and
-            // then the screen touched, so the sheet holds still for a capture.
-            if ScreenshotDefaults.quickFileChosen, let dial, !dial.isChosen, let top = dial.candidates.first {
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(700))
-                    dial.file(top)
-                    drain.touched()
-                }
-            }
-            #endif
+            let state = FilingHost.adding(
+                bork, createdHere: existing == nil, input: input(for: url), ranking: ranking,
+                memory: memory, ai: aiAnswer, bookmarks: allBookmarks,
+                customTopics: customTopics, customSubtopics: customSubtopics, context: context)
+            state.wheel.onMore = { openPicker() }
+            filing = state
             Haptics.tap()
             withAnimation(.easeOut(duration: 0.22)) { step = .details }
             Task { await enrich(url, bork: bork) }
@@ -928,33 +684,20 @@ struct AddSheet: View {
         }
     }
 
-    /// A save you had already filed opens chosen on that filing: the panel
-    /// at once, nothing written, nothing draining.
-    private func makeDial(_ ranking: FilingRanking, url: URL) -> QuickFileModel {
-        var yours: FilingCandidate?
-        if let pin, pin.reason == .yours, var lead = ranking.candidates.first(where: { $0.categoryID == pin.categoryID }) {
-            lead.subcategory = pin.subcategory
-            yours = lead
-        }
-        let model = QuickFileModel(ranking: ranking, input: input(for: url), mode: .refine, chosen: yours)
-        drain = QuickFileDrain(alreadyChosen: yours != nil)
-        model.onConfirm = { candidate in choose(candidate) }
-        model.onMore = {
-            pickedTopic = nil
-            pickedSub = nil
-            showingPicker = true
-        }
-        QuickFileAppArt.preload(model.candidates.map(\.categoryID))
-        return model
-    }
-
     private func input(for url: URL) -> FilingInput {
         FilingInput(url: url, title: title, text: nil, description: pageDescription,
                     author: author, ocrText: onScreenText)
     }
 
     private func rank(_ url: URL) -> FilingRanking {
-        FilingSuggest.rank(input(for: url), memory: memory, ai: aiAnswer, pinned: pin, taxonomyOrder: order)
+        var ranking = FilingSuggest.rank(input(for: url), memory: memory, ai: aiAnswer, pinned: pin,
+                                         taxonomyOrder: order)
+        #if DEBUG
+        // `-filingNoGuess`: the screen opens with no guess, and nothing that
+        // arrives later makes one.
+        if ScreenshotDefaults.filingNoGuess { ranking.preselect = nil }
+        #endif
+        return ranking
     }
 
     // MARK: Reading the page
@@ -994,7 +737,7 @@ struct AddSheet: View {
             if let posted = preview.publishedAt { postedAt = posted }
             if let description = preview.description { pageDescription = description }
             if let name = preview.author { author = name }
-            if let fetchedTitle = preview.title, !editingTitle {
+            if let fetchedTitle = preview.title {
                 title = fetchedTitle
                 titleWasFetched = true
             }
@@ -1003,19 +746,25 @@ struct AddSheet: View {
         if author == nil { author = Categorizer.fallbackAuthor(for: url) }
     }
 
-    /// After tap 1, behind a sheet that is already useful: the page (oEmbed
+    /// After tap 1, behind a screen that is already useful: the page (oEmbed
     /// for YouTube, TikTok and X, Open Graph for the web, never more than
-    /// three seconds), then on-screen text and the model side by side. Each
-    /// re-ranks the dial. Store writes go through the bork itself, so they
-    /// still land if the sheet has closed in the meantime.
+    /// three seconds), then on-screen text and the model side by side. While
+    /// the screen is up each goes to the state; the page's findings are
+    /// written through the bork itself, so they land even if it has closed.
     private func enrich(_ url: URL, bork: Bookmark) async {
         if !previewFetched {
             let fetched = await LinkPreview.fetch(for: url, within: .seconds(3))
             Self.writePreview(fetched, url: url, to: bork)
             apply(fetched, for: url)
-            let offline = Categorizer.suggest(url: url, title: title, description: pageDescription, author: author)
-            if tagState?.suggest(offline.tags) == true { writeTags(to: bork) }
-            rerank(url)
+            if let filing, !filing.isClosed {
+                if titleWasFetched { filing.setFetchedTitle(title) }
+                filing.applyLate(
+                    ranking: rank(url),
+                    tags: Categorizer.postHashtags(title: title, description: pageDescription),
+                    byTopic: Categorizer.tagsByTopic(url: url, title: title, description: pageDescription,
+                                                     author: author),
+                    input: input(for: url))
+            }
         }
         readOnScreenText(bork)
         await askModel(url, bork: bork)
@@ -1045,48 +794,43 @@ struct AddSheet: View {
         Task { @MainActor in
             guard let text = await ThumbnailText.read(id, imageURL: image, accurate: false) else { return }
             onScreenText = text
-            if let url = parsedURL { rerank(url) }
+            guard let url = parsedURL, let filing, !filing.isClosed else { return }
+            filing.applyLate(ranking: rank(url), input: input(for: url))
         }
     }
 
     /// The model, once for every save, however sure the ranking already is,
-    /// and never waited on, also after a choice (its subtopic and tags feed
-    /// the refine panel; it never moves the choice). Silent on every failure: signed out, offline, quota spent. Its
-    /// answer is one more piece of evidence: it re-ranks the dial (sure
-    /// keywords or your history with a creator can still win), and becomes
-    /// the stored guess if the bork's filing is still the app's and nothing
-    /// has touched it since asking — even if the sheet has closed, where it
-    /// used to be lost.
+    /// and never waited on. Silent on every failure: signed out, offline,
+    /// quota spent. While the screen is up its answer goes to the state (an
+    /// untouched wheel re-deals to it; after any change it is the "AI
+    /// suggests" chip). Once the screen has gone it becomes the stored guess
+    /// if the bork's filing is still the app's and nothing has touched it
+    /// since asking.
     private func askModel(_ url: URL, bork: Bookmark) async {
-        guard dial != nil, bork.deletedAt == nil,
-              let account, let session = await account.currentSession() else { return }
+        guard filing != nil, bork.deletedAt == nil else { return }
         let request = SmartCategorizer.Context(url: url, title: title, author: author, description: pageDescription)
-        let asked = input(for: url)
-        let known = memory
-        let topics = order
-        let lead = pin
         let stamp = bork.updatedAt
-        guard let answer = await SmartCategorizer.suggest(request, session: session) else { return }
+        guard let answer = await modelAnswer(request) else { return }
         aiAnswer = answer
-        rerank(url)
-        let ranking = FilingSuggest.rank(asked, memory: known, ai: answer, pinned: lead, taxonomyOrder: topics)
-        Self.keepGuess(ranking, on: bork, unchangedSince: stamp)
-        // After the guess, whose stamp check a tag write would spoil.
-        if tagState?.suggest(answer.tags) == true { writeTags(to: bork) }
+        let ranking = rank(url)
+        if let filing, !filing.isClosed {
+            filing.applyLate(ranking: ranking, ai: answer, tags: answer.tags, input: input(for: url))
+        } else {
+            Self.keepGuess(ranking, on: bork, unchangedSince: stamp)
+        }
     }
 
-    /// A late answer reaches the dial through `offer` (an untouched dial
-    /// re-deals, a touched one only gains a ✨ or an "Also likely" chip) and,
-    /// while the dial is untouched, the stored guess follows what it shows.
-    private func rerank(_ url: URL) {
-        guard let dial else { return }
-        let latest = input(for: url)
-        let ranking = FilingSuggest.rank(latest, memory: memory, ai: aiAnswer, pinned: pin, taxonomyOrder: order)
-        QuickFileAppArt.preload(ranking.candidates.map(\.categoryID))
-        dial.offer(ranking, input: latest)
-        if !dial.touched, !finished, let bork = saved {
-            Self.keepGuess(ranking, on: bork)
+    private func modelAnswer(_ request: SmartCategorizer.Context) async -> Categorizer.Suggestion? {
+        #if DEBUG
+        // `-filingLateAI health:Sleep:3`: a made-up answer, that late.
+        if let late = ScreenshotDefaults.filingLateAI {
+            try? await Task.sleep(for: .seconds(late.seconds))
+            return Categorizer.Suggestion(categoryID: late.topicID, subcategory: late.subtopic, tags: [],
+                                          score: Categorizer.Suggestion.confidentScore + 6)
         }
+        #endif
+        guard let account, let session = await account.currentSession() else { return nil }
+        return await SmartCategorizer.suggest(request, session: session)
     }
 
     /// The ranking's guess becomes the bork's stored filing — only while that
@@ -1103,138 +847,40 @@ struct AddSheet: View {
         try? bork.modelContext?.save()
     }
 
-    /// The tags as `tagState` has them, by `Store.save`'s rules: once you
-    /// have touched them they replace the bork's, before that they only join.
-    private func writeTags(to bork: Bookmark) {
-        guard let tagState, bork.deletedAt == nil else { return }
-        var changed = false
-        if tagState.edited {
-            if bork.tags != tagState.chosen || bork.tagsEdited != true {
-                bork.tags = tagState.chosen
-                bork.tagsEdited = true
-                changed = true
-            }
-        } else if bork.tagsEdited != true {
-            let added = tagState.chosen.filter { !bork.tags.contains($0) }
-            if !added.isEmpty {
-                bork.tags = Array(Set(bork.tags + added)).sorted()
-                changed = true
-            }
-        }
-        guard changed else { return }
-        bork.touch()
-        try? bork.modelContext?.save()
+    // MARK: Closing
+
+    /// Done: what is shown is the person's filing. The toast always offers
+    /// Undo.
+    private func finish() {
+        guard let filing, !filing.isClosed else { return dismiss() }
+        let line = filing.done()
+        dismiss()
+        onSaved(line, undo(filing))
+        ReviewPrompter.reached(.borkSaved, requestReview)
     }
 
-    /// The refine panel's lists, from the library as it is at tap 1: every
-    /// subtopic (built-in and yours), your most-used ones, and the tags you
-    /// used lately on a filing (`TagRecency`, as the old tag field had them).
-    private func makeRefineSource() -> QuickFileRefineSource {
-        let merged = MergedTaxonomy(topics: customTopics, subtopics: customSubtopics)
-        let uses: [QuickFileRefine.Use] = allBookmarks.compactMap { bork in
-            guard bork.filingSource == "user", let id = bork.categoryID else { return nil }
-            return QuickFileRefine.Use(categoryID: id, subcategory: bork.subcategory, at: bork.updatedAt)
-        }
-        let used = QuickFileRefine.subUse(uses)
-        let items = allBookmarks.map {
-            TagRecency.Item(categoryID: $0.categoryID, subcategory: $0.subcategory, tags: $0.tags, at: $0.updatedAt)
-        }
-        return QuickFileRefineSource(
-            subs: { id in merged.topic(id: id).map { merged.subs(for: $0) } ?? [] },
-            used: { used[$0] ?? [] },
-            recentTags: { TagRecency.suggestions(in: items, categoryID: $0, subcategory: $1, limit: 12) }
-        )
+    /// Swiped away after tap 1: what is shown stays (an untouched guess
+    /// stays the app's), with Undo.
+    private func closeIfSwiped() {
+        guard let filing, !filing.isClosed else { return }
+        onSaved(filing.dismissed(), undo(filing))
     }
 
-    // MARK: Tap 2 — choose, refine, done
-
-    /// Tap 2, and every change after it: a key on the dial, its centre, a
-    /// subtopic chip, the "Also likely" chip or a pick from More…. Written as
-    /// yours at once, and the sheet stays for the refine panel. The bork as
-    /// it was before the first choice is kept for Undo; the first choice
-    /// starts Done's drain.
-    private func choose(_ candidate: FilingCandidate) {
-        guard let bork = saved, !finished else { return }
-        if beforeChoice == nil {
-            beforeChoice = BeforeChoice(categoryID: bork.categoryID, subcategory: bork.subcategory,
-                                        source: bork.filingSource, tags: bork.tags, tagsEdited: bork.tagsEdited)
-        }
-        bork.categoryID = candidate.categoryID
-        bork.subcategory = candidate.subcategory
-        bork.filingSource = "user"
-        bork.touch()
-        try? context.save()
-        QuickFileBridge.scheduleSnapshot(context: context)
-        drain.chose(at: .now, assistive: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
-    }
-
-    /// Done, its drain, or a swipe after a choice: the extras are written and
-    /// a toast offers Undo. Undo takes back everything the sheet did: a bork
-    /// it made leaves the library ("Save removed"), one that was already
-    /// there gets its filing and tags back.
-    private func finishChosen(dismissing: Bool = true) {
-        guard let bork = saved, !finished, let before = beforeChoice else {
-            if dismissing, !finished { done() }
-            return
-        }
-        tagState?.commitDraft()
-        finished = true
-        if writeExtras(to: bork) { bork.touch() }
-        try? context.save()
-
-        let store = context
+    /// The toast's Undo: everything the screen changed goes back; a save made
+    /// here leaves the library ("Save removed").
+    private func undo(_ filing: FilingState) -> () -> Void {
         let created = createdHere
         let report = onSaved
-        let undo = {
-            guard bork.deletedAt == nil else { return }
-            bork.categoryID = before.categoryID
-            bork.subcategory = before.subcategory
-            bork.filingSource = before.source
-            bork.tags = before.tags
-            bork.tagsEdited = before.tagsEdited
-            // A tombstone, like any delete, under the guess it was saved
-            // with, so pasting the link again starts over.
-            if created { bork.deletedAt = .now }
-            bork.touch()
-            try? store.save()
-            QuickFileBridge.scheduleSnapshot(context: store)
+        return {
+            filing.undo()
             if created { report("Save removed", nil) }
         }
-        if dismissing { dismiss() }
-        let line = created ? nil : dial?.filed.map(QuickFileCopy.filed)
-        onSaved(line ?? Self.savedLine(for: bork), undo)
-        ReviewPrompter.reached(.borkSaved, requestReview)
-    }
-
-    /// "Done": the bork stays as saved, filed under our guess, plus whatever
-    /// the extras say.
-    private func done() {
-        guard let bork = saved, !finished else { return dismiss() }
-        if beforeChoice != nil { return finishChosen() }
-        tagState?.commitDraft()
-        finished = true
-        if writeExtras(to: bork) { bork.touch() }
-        try? context.save()
-        dismiss()
-        onSaved(Self.savedLine(for: bork), nil)
-        ReviewPrompter.reached(.borkSaved, requestReview)
-    }
-
-    /// Swiped away after tap 1: the same as "Done".
-    private func finishIfNeeded() {
-        guard let bork = saved, !finished else { return }
-        if beforeChoice != nil { return finishChosen(dismissing: false) }
-        tagState?.commitDraft()
-        finished = true
-        if writeExtras(to: bork) { bork.touch() }
-        try? context.save()
-        onSaved(Self.savedLine(for: bork), nil)
     }
 
     /// The one way back from tap 1, and it can itself be undone.
     private func removeSave() {
-        guard let bork = saved, createdHere, !finished else { return }
-        finished = true
+        guard let bork = saved, createdHere, let filing, !filing.isClosed else { return }
+        filing.stop()
         bork.deletedAt = .now
         bork.touch()
         try? context.save()
@@ -1247,38 +893,30 @@ struct AddSheet: View {
         })
     }
 
-    /// A pick from More… chooses, or re-chooses.
+    private func openPicker() {
+        pickedTopic = nil
+        pickedSub = nil
+        showingPicker = true
+    }
+
+    /// A pick from "All topics" spins the wheel to it, as if spun to.
     private func filePick() {
-        guard let topic = pickedTopic, let dial else { return }
-        dial.file(dial.candidate(topicID: topic, subcategory: pickedSub))
+        guard let topic = pickedTopic, let filing else { return }
+        filing.pick(topicID: topic, subtopic: pickedSub)
     }
 
-    /// The extras, written through to the bork as the sheet closes. Says
-    /// whether anything changed, so an untouched bork isn't restamped. Tags
-    /// are written as they change (`writeTags`).
-    @discardableResult
-    private func writeExtras(to bork: Bookmark) -> Bool {
-        var changed = false
-        let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        if editingTitle, !typed.isEmpty, typed != bork.title {
-            bork.title = typed
-            bork.titleEdited = true
-            changed = true
-        }
-        if noteOpen, !note.isEmpty, bork.noteText != note || bork.noteDate != noteDate {
-            bork.noteText = note
-            bork.noteDate = noteDate
-            changed = true
-        }
-        for journey in journeys where selectedJourneyIDs.contains(journey.id) && !journey.contains(bork.id) {
-            journey.attach(bork.id)
-        }
-        return changed
+    private func openNewQuest() {
+        questsBefore = Set(FilingHost.missions(in: context).map(\.id))
+        showingNewJourney = true
     }
 
-    /// "Saved to Fitness › Running" — where it is, guess or not.
-    private static func savedLine(for bork: Bookmark) -> String {
-        guard let topic = Taxonomy.category(id: bork.categoryID) else { return "Saved to your library" }
-        return "Saved to " + (bork.subcategory.map { "\(topic.name) › \($0)" } ?? topic.name)
+    /// A side quest made from "+ New side quest" holds this save.
+    private func attachNewQuest() {
+        guard let filing, !filing.isClosed else { return }
+        let made = FilingHost.missions(in: context).filter { !questsBefore.contains($0.id) && !$0.isArchived }
+        for quest in made where !filing.questIDs.contains(quest.id) {
+            filing.toggleQuest(quest.id)
+        }
+        questsBefore = []
     }
 }

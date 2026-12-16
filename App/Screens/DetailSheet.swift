@@ -3,6 +3,13 @@ import SwiftData
 
 /// Near-fullscreen item sheet. Text posts render as the post; media and
 /// articles get a cover.
+///
+/// It **shows** the save: title, topic › subtopic, side quests, tags and
+/// note. It does not edit them itself. The Edit button in the header, and a
+/// tap on the title, the topic, a side quest, a tag or the note, open "Edit
+/// save" (`EditSaveSheet`, the filing screen) for this save, so a save is
+/// changed in one place, a tap never deletes a tag, and Done offers Undo.
+/// What the edit wrote shows here as soon as it is written.
 struct DetailSheet: View {
     @Bindable var bookmark: Bookmark
 
@@ -11,15 +18,14 @@ struct DetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
-    @State private var editingNote = false
-    @State private var draftNote = ""
-    @State private var draftDate = Date.now
     @State private var confirmingDelete = false
-    @State private var editingTitle = false
-    @State private var draftTitle = ""
-    @State private var showingPicker = false
-    @State private var showingJourneys = false
-    @State private var tagDraft = ""
+    /// "Edit save" for this bork.
+    @State private var editing = false
+    /// The edit's toast ("Filed to …", Undo), shown here: a toast at the
+    /// root would be under this sheet.
+    @State private var toast: String?
+    @State private var toastAction: ToastAction?
+    @State private var toastToken = UUID()
     @StateObject private var previews = PreviewFetcher()
     @State private var refreshingPreview = false
     @State private var showingSingleShare = false
@@ -43,7 +49,7 @@ struct DetailSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ClaySheetHeader(title: "Saved from \(bookmark.platform.name)") { dismiss() }
+            header
                 .padding(.horizontal, Tokens.gutter)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -53,7 +59,7 @@ struct DetailSheet: View {
                         breadcrumb
                     }
                     journeyRow
-                    tagEditor
+                    tagsBlock
                     noteBlock
                     moreFromCreator
                     VStack(alignment: .leading, spacing: 4) {
@@ -78,8 +84,21 @@ struct DetailSheet: View {
                 .padding(.top, 10)
                 .padding(.bottom, 20)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) { footerBar }
+            // The edit's toast gets its own band above the footer, so the
+            // page (the note card included) ends above it instead of lying
+            // under it while it shows.
+            if let toast {
+                ToastView(text: toast, action: toastAction) {
+                    withAnimation(.easeOut(duration: 0.2)) { self.toast = nil }
+                }
+                .padding(.horizontal, Tokens.gutter)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background(Tokens.paper)
+                .overlay(alignment: .top) { Tokens.hairline.frame(height: 1) }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            footerBar
         }
         .background(Tokens.paper)
         .presentationDetents([.large])
@@ -96,27 +115,29 @@ struct DetailSheet: View {
         } message: {
             Text("It's removed from bookmarker. The original post isn't touched.")
         }
-        .sheet(isPresented: $showingPicker) {
-            TopicPickerSheet(
-                categoryID: Binding(
-                    get: { bookmark.categoryID },
-                    set: { bookmark.categoryID = $0; bookmark.filingSource = "user"; bookmark.touch() }
-                ),
-                subcategory: Binding(
-                    get: { bookmark.subcategory },
-                    set: { bookmark.subcategory = $0; bookmark.filingSource = "user"; bookmark.touch() }
-                )
-            )
-            .environment(\.accent, accent)
-            .onDisappear {
-                bookmark.touch()
-                try? context.save()
+        .sheet(isPresented: $editing) {
+            EditSaveSheet(bookmark: bookmark) { message, undo in
+                showToast(message, action: undo.map { ToastAction(title: "Undo", perform: $0) })
             }
+            .environment(\.accent, accent)
         }
-        .sheet(isPresented: $showingJourneys) {
-            JourneyPickerSheet(bookmarkID: bookmark.id)
-                .environment(\.accent, accent)
-        }
+    }
+
+    /// "Saved from <Platform>", then Edit beside the close button.
+    private var header: some View {
+        ClaySheetHeader(title: "Saved from \(bookmark.platform.name)") { dismiss() }
+            .overlay(alignment: .bottomTrailing) {
+                Button("Edit", action: edit)
+                    .buttonStyle(.clayQuiet)
+                    .accessibilityHint("Change the topic, tags, title or note")
+                    .frame(height: 36)
+                    // Clear of the close button's 44 pt target.
+                    .padding(.trailing, Tokens.minTapTarget - 2)
+            }
+    }
+
+    private func edit() {
+        editing = true
     }
 
     @ViewBuilder
@@ -160,49 +181,29 @@ struct DetailSheet: View {
     @ViewBuilder
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: 5) {
-            if editingTitle {
-                TextField("Title", text: $draftTitle, axis: .vertical)
-                    .textRole(.sectionTitle, color: Tokens.ink)
-                    .textFieldStyle(.plain)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(Tokens.surface, in: RoundedRectangle(cornerRadius: Tokens.fieldRadius, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Tokens.fieldRadius, style: .continuous)
-                        .strokeBorder(Tokens.hairline, lineWidth: 1))
-                HStack {
-                    Button("Cancel") { editingTitle = false }
-                        .font(.custom("Instrument Sans", size: 15, relativeTo: .subheadline).weight(.semibold))
-                        .foregroundStyle(Tokens.inkSecondary)
-                        .frame(minHeight: Tokens.minTapTarget)
-                    Spacer()
-                    Button("Save", action: commitTitle)
-                        .buttonStyle(.clayQuiet)
+            // Tap the title to fix it, in "Edit save". A fetched title is
+            // usually right but not always, and a bork you can't correct is a
+            // bork you distrust.
+            Button(action: edit) {
+                HStack(alignment: .top, spacing: 7) {
+                    // The same title the card shows. The raw one is often
+                    // `Name on Instagram: "caption"` or a title made from
+                    // the URL; editing still writes the stored title.
+                    Text(bookmark.displayTitle)
+                        .textRole(.sectionTitle, color: Tokens.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "pencil")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Tokens.inkFaint)
+                        .padding(.top, 5)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
                 }
-            } else {
-                // Tap the title to fix it. A fetched title is usually right but
-                // not always, and a brk you can't correct is a brk you distrust.
-                Button {
-                    draftTitle = bookmark.displayTitle
-                    withAnimation(.easeOut(duration: 0.15)) { editingTitle = true }
-                } label: {
-                    HStack(alignment: .top, spacing: 7) {
-                        // The same title the card shows. The raw one is often
-                        // `Name on Instagram: "caption"` or a title made from
-                        // the URL; editing still writes the stored title.
-                        Text(bookmark.displayTitle)
-                            .textRole(.sectionTitle, color: Tokens.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .multilineTextAlignment(.leading)
-                        Image(systemName: "pencil")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Tokens.inkFaint)
-                            .padding(.top, 5)
-                            .accessibilityLabel("Edit title")
-                        Spacer(minLength: 0)
-                    }
-                }
-                .buttonStyle(.plain)
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("Detail title")
+            .accessibilityHint("Opens Edit save")
 
             HStack(spacing: 6) {
                 Text([bookmark.displayAuthor, bookmark.platform.name].compactMap { $0 }.joined(separator: " · "))
@@ -216,18 +217,6 @@ struct DetailSheet: View {
         }
     }
 
-    private func commitTitle() {
-        let cleaned = draftTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Saving what was already shown is not an edit — and marking it one
-        // would stop the real title ever arriving.
-        guard !cleaned.isEmpty, cleaned != bookmark.displayTitle else { editingTitle = false; return }
-        bookmark.title = cleaned
-        bookmark.titleEdited = true
-        bookmark.touch()
-        try? context.save()
-        editingTitle = false
-    }
-
     @ViewBuilder
     private var breadcrumb: some View {
         // The topic chip in its own clay colours; tap to refile.
@@ -236,12 +225,14 @@ struct DetailSheet: View {
                 TopicChip(
                     [category.name, bookmark.subcategory].compactMap { $0 }.joined(separator: " › "),
                     palette: palette, isOn: false
-                ) { showingPicker = true }
-                .accessibilityHint("Change the topic")
+                ) { edit() }
+                .accessibilityIdentifier("Detail topic")
+                .accessibilityHint("Opens Edit save")
             } else {
                 FilterChip("File under a topic", isOn: false, symbol: "folder.badge.plus", size: .topic) {
-                    showingPicker = true
+                    edit()
                 }
+                .accessibilityIdentifier("Detail topic")
             }
             Spacer(minLength: 0)
         }
@@ -253,7 +244,7 @@ struct DetailSheet: View {
 
     private var journeyRow: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button { showingJourneys = true } label: {
+            Button(action: edit) {
                 HStack(spacing: 12) {
                     ClayArtImage(source: .quest(.compass))
                         .frame(width: 36, height: 36)
@@ -279,7 +270,7 @@ struct DetailSheet: View {
                     HStack(spacing: Tokens.chipGap) {
                         ForEach(onJourneys) { journey in
                             TopicChip(journey.title, palette: journey.topic?.palette ?? NeutralPalette.value,
-                                      isOn: false, size: .filter) { showingJourneys = true }
+                                      isOn: false, size: .filter) { edit() }
                         }
                     }
                 }
@@ -288,118 +279,34 @@ struct DetailSheet: View {
         }
     }
 
-    private var tagEditor: some View {
-        // The refine panel's tag language: a tag on the bork is an ink pill
-        // (tap to take it off), a suggestion is a sand pill (tap to add).
+    /// The tags on this save, shown. A tap on one opens "Edit save"; it
+    /// never takes the tag off (one tap used to delete it, with no Undo).
+    private var tagsBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Tags")
                 .textRole(.label, color: Tokens.inkSecondary)
                 .padding(.leading, 4)
 
-            if !bookmark.tags.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Tokens.chipGap) {
-                        ForEach(bookmark.tags, id: \.self) { tag in
-                            TagChip(tag, isOn: true, size: .filter) {
-                                bookmark.tags = bookmark.tags.filter { $0 != tag }
-                                bookmark.tagsEdited = true
-                                bookmark.touch()
-                                try? context.save()
-                            }
-                            .accessibilityHint("Removes the tag")
-                        }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Tokens.chipGap) {
+                    ForEach(bookmark.tags, id: \.self) { tag in
+                        TagChip(tag, isOn: true, size: .filter) { edit() }
+                            .accessibilityHint("Opens Edit save")
                     }
+                    FilterChip(bookmark.tags.isEmpty ? "Add tags" : "Change tags", isOn: false,
+                               symbol: bookmark.tags.isEmpty ? "plus" : "pencil", size: .filter) { edit() }
+                        .accessibilityHint("Opens Edit save")
                 }
-                .scrollClipDisabled()
             }
-
-            HStack(spacing: 8) {
-                Text("#").textRole(.body, color: Tokens.inkFaint)
-                TextField("Add a tag", text: $tagDraft)
-                    .textRole(.body, color: Tokens.ink)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onSubmit(commitTag)
-                Button("Add", action: commitTag)
-                    .buttonStyle(.clayQuiet)
-                    .disabled(tagDraft.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            .padding(.leading, 16)
-            .padding(.trailing, 8)
-            .frame(minHeight: 48)
-            .background(Tokens.surface, in: RoundedRectangle(cornerRadius: Tokens.fieldRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Tokens.fieldRadius, style: .continuous)
-                .strokeBorder(Tokens.hairline, lineWidth: 1))
-
-            if !tagSuggestions.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Tokens.chipGap) {
-                        ForEach(tagSuggestions, id: \.self) { suggestion in
-                            TagChip(suggestion, isOn: false, size: .filter) {
-                                tagDraft = suggestion
-                                commitTag()
-                            }
-                            .accessibilityHint("Adds the tag")
-                        }
-                    }
-                }
-                .scrollClipDisabled()
-            }
+            .scrollClipDisabled()
         }
     }
 
-    private var tagSuggestions: [String] {
-        TagRecency.suggestions(
-            in: allBookmarks.map {
-                .init(categoryID: $0.categoryID, subcategory: $0.subcategory, tags: $0.tags, at: $0.updatedAt)
-            },
-            categoryID: bookmark.categoryID,
-            subcategory: bookmark.subcategory,
-            excluding: Set(bookmark.tags),
-            prefix: tagDraft
-        )
-    }
-
-    private func commitTag() {
-        let cleaned = tagDraft
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "#", with: "")
-            .lowercased()
-        guard !cleaned.isEmpty, !bookmark.tags.contains(cleaned) else { tagDraft = ""; return }
-        bookmark.tags = bookmark.tags + [cleaned]
-        bookmark.tagsEdited = true
-        bookmark.touch()
-        try? context.save()
-        tagDraft = ""
-    }
-
+    /// The note, shown; a tap opens "Edit save", where it is typed.
     @ViewBuilder
     private var noteBlock: some View {
-        if editingNote {
-            VStack(alignment: .leading, spacing: 10) {
-                TextField("Why does this matter?", text: $draftNote, axis: .vertical)
-                    .textRole(.body, color: Tokens.noteInk)
-                    .lineLimit(3...8)
-                DatePicker("Date", selection: $draftDate, displayedComponents: .date)
-                    .textRole(.meta)
-                HStack {
-                    Button("Cancel") { editingNote = false }
-                        .font(.custom("Instrument Sans", size: 15, relativeTo: .subheadline).weight(.semibold))
-                        .foregroundStyle(Tokens.inkSecondary)
-                        .frame(minHeight: Tokens.minTapTarget)
-                    Spacer()
-                    Button("Save note", action: commitNote)
-                        .buttonStyle(.clayQuiet)
-                }
-            }
-            .padding(16)
-            .background(Tokens.noteTop, in: RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous)
-                    .strokeBorder(Tokens.noteBorder, lineWidth: 1)
-            )
-        } else if bookmark.hasNote {
-            Button { beginEditing() } label: {
+        if bookmark.hasNote {
+            Button(action: edit) {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "note.text")
                         .font(.system(size: 12, weight: .bold))
@@ -426,8 +333,10 @@ struct DetailSheet: View {
                 )
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("Detail note")
+            .accessibilityHint("Opens Edit save")
         } else {
-            Button { beginEditing() } label: {
+            Button(action: edit) {
                 HStack(spacing: 8) {
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .semibold))
@@ -445,6 +354,8 @@ struct DetailSheet: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("Detail note")
+            .accessibilityHint("Opens Edit save")
         }
     }
 
@@ -519,7 +430,8 @@ struct DetailSheet: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background(Tokens.paper)
-        .overlay(alignment: .top) { Tokens.hairline.frame(height: 1) }
+        // With the toast up, its band carries the line above it instead.
+        .overlay(alignment: .top) { if toast == nil { Tokens.hairline.frame(height: 1) } }
     }
 
     /// A 54 pt white circle with a hairline, beside the primary pill.
@@ -533,19 +445,19 @@ struct DetailSheet: View {
             .contentShape(Circle())
     }
 
-    private func beginEditing() {
-        draftNote = bookmark.noteText ?? ""
-        draftDate = bookmark.noteDate ?? .now
-        editingNote = true
-    }
-
-    private func commitNote() {
-        let cleaned = draftNote.trimmingCharacters(in: .whitespacesAndNewlines)
-        bookmark.noteText = cleaned.isEmpty ? nil : cleaned
-        bookmark.noteDate = cleaned.isEmpty ? nil : draftDate
-        bookmark.touch()
-        try? context.save()
-        editingNote = false
+    /// The edit's toast, with its own timer (as `RootView.showToast`).
+    private func showToast(_ message: String, action: ToastAction?) {
+        let token = UUID()
+        toastToken = token
+        withAnimation(.spring(response: 0.26, dampingFraction: 0.85)) {
+            toast = message
+            toastAction = action
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(action == nil ? 2.1 : 4.5))
+            guard toastToken == token else { return }
+            withAnimation(.easeOut(duration: 0.2)) { toast = nil }
+        }
     }
 
     /// Soft delete — sets a tombstone rather than removing the row, so the sync
