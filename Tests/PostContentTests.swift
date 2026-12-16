@@ -19,6 +19,10 @@ final class PostContentTests: XCTestCase {
                        "A caption long enough to count")
         // A title that is only a title is not words.
         XCTAssertNil(PostContent.words(text: nil, title: "A long title that someone typed in"))
+        // The caption in a title keeps its line breaks, and its full length.
+        let long = String(repeating: "longer than a card title ", count: 10)
+        XCTAssertEqual(PostContent.words(text: nil, title: "Sample on X:\n\"First paragraph here.\n\n\(long)\""),
+                       "First paragraph here.\n\n" + long.trimmingCharacters(in: .whitespaces))
         XCTAssertNil(PostContent.words(text: "pic.twitter.com/abc", title: "Sample on X"))
     }
 

@@ -36,9 +36,7 @@ enum PostContent {
     /// fewer than `minimumWords` characters of them.
     static func words(text: String?, title: String) -> String? {
         if let text, case let body = cleaned(text), body.count >= minimumWords { return body }
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let caption = SavedContent.title(trimmed, body: nil, platform: "")
-        guard caption != trimmed else { return nil }
+        guard let caption = SavedContent.caption(in: title), SavedContent.excerpt(caption) != nil else { return nil }
         let words = cleaned(caption)
         return words.count >= minimumWords ? words : nil
     }

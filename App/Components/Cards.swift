@@ -423,6 +423,7 @@ struct PostAvatar: View {
             }
             .frame(width: size, height: size)
             .clipShape(Circle())
+            .overlay(Circle().stroke(Tokens.hairline, lineWidth: 1))
             .accessibilityHidden(true)
     }
 }

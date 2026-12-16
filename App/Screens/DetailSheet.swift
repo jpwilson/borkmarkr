@@ -56,6 +56,7 @@ struct DetailSheet: View {
                     hero
                     VStack(alignment: .leading, spacing: 12) {
                         titleBlock
+                        postBlock
                         breadcrumb
                     }
                     journeyRow
@@ -140,27 +141,20 @@ struct DetailSheet: View {
         editing = true
     }
 
+    /// The post's picture, larger, when it has one; the topic's clay art
+    /// when it has neither a picture nor words. A post with only words has no
+    /// cover: its words are the post, shown under the title (`postBlock`).
     @ViewBuilder
     private var hero: some View {
-        if bookmark.isTextPost {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    PlatformBadge(platform: bookmark.platform, size: 26, pageURL: bookmark.url)
-                    Text(bookmark.displayAuthor ?? bookmark.platform.name)
-                        .textRole(.meta)
-                }
-                Text(bookmark.text ?? bookmark.title)
-                    .textRole(.body, color: Tokens.bodyOnWhite)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .cardSurface()
-        } else {
+        let face = bookmark.face
+        if face != .words {
             // The card's cover, larger: picture over the topic's clay art,
             // the platform mark top-left, the duration bottom-right.
             CoverImage(url: bookmark.imageURL, topicID: bookmark.categoryID)
                 .frame(height: 220)
+                .overlay {
+                    if face == .video { PlayDisc(size: 44) }
+                }
                 .overlay(alignment: .topLeading) {
                     PlatformBadge(platform: bookmark.platform, size: 26)
                         .padding(12)
@@ -189,7 +183,7 @@ struct DetailSheet: View {
                     // The same title the card shows. The raw one is often
                     // `Name on Instagram: "caption"` or a title made from
                     // the URL; editing still writes the stored title.
-                    Text(bookmark.displayTitle)
+                    Text(shownTitle)
                         .textRole(.sectionTitle, color: Tokens.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
@@ -214,6 +208,52 @@ struct DetailSheet: View {
                 }
             }
             .padding(.top, 2)
+        }
+    }
+
+    /// The card's title, except that when the post's words are shown below
+    /// it, a title that is only those words again gives way to "Name on X".
+    private var shownTitle: String {
+        bookmark.postWords == nil ? bookmark.displayTitle : bookmark.wordsCardTitle
+    }
+
+    /// What the post says, under its title: who wrote it, when, and the
+    /// words with their line breaks. X's embed gives only the start of a
+    /// long post, ending in "…"; then the way to the rest is offered.
+    @ViewBuilder
+    private var postBlock: some View {
+        if let words = bookmark.postWords {
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    PostAuthorRow(bookmark: bookmark, palette: palette, badge: 22, avatar: 30, nameSize: 15)
+                    if let posted = bookmark.postedDate {
+                        Text("Posted \(posted.formatted(.dateTime.day().month(.abbreviated).year()))")
+                            .textRole(.meta)
+                    }
+                }
+                Text(words)
+                    .textRole(.body, color: Tokens.bodyOnWhite)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("Detail words")
+                if PostContent.isTruncated(words) {
+                    Button {
+                        BorkOpener.open(bookmark, in: context, using: openURL)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text("Read the rest on \(bookmark.platform.name)")
+                            Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+                        }
+                        .font(Typo.ui(14, .semibold))
+                        .foregroundStyle(accent.deep)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface()
         }
     }
 
