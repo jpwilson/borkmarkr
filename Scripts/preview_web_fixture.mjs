@@ -1,6 +1,10 @@
 // LOCAL SYNTHETIC QA ONLY. No Supabase credentials, emails or writes leave this server.
 // Visit the printed URL, choose email sign-in, fixture@example.test / 123456.
 // PORT=4877 node Scripts/preview_web_fixture.mjs runs a second copy beside the first.
+// Stand-ins for the outside world, so nothing leaves this machine:
+//   POST /fixture-api/functions/v1/preview  canned Open Graph answers for the made-up X posts (HONEST, below)
+//   GET  /fixture-oembed?url=…               X's oEmbed (publish.x.com/oembed); the page gets window.BM_OEMBED_BASE
+//   GET  /fixture-media/…                    generated pictures: posters, monogram avatars, a reel frame
 import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -75,12 +79,101 @@ const ROWS=[
   ["The best free tools for learning Spanish in 2026","web","article","https://www.languagelab.io/free-spanish-tools",null,"learning","Languages",["spanish"],"/img/topics/learning.jpg",null,U],
   ["Needle: a saved breathing practice","x","thread","https://x.com/breathcoach/status/1850000000000000059","@breathcoach","wellness","Breathwork",["practice","breath"],null,null,U,"Four in, hold four, six out. Five rounds before anything hard."],
 ];
+/* The honest rows: saves shaped like the owner's own library, where most of
+   what is saved lately is X posts about AI. Every person, handle, ID and word
+   here is made up. Pictures come from /fixture-media/, generated on the fly
+   (a neutral poster, a monogram avatar, a reel frame), never topic art; their
+   paths keep the "//pbs.twimg.com/<kind>/" shape the app tests for. Saved
+   between the first library row and the second, so they lead the feed.
+   [title, platform, kind, url, author, topic, subtopic, tags, cover, seconds, filing, body, extra fields] */
+const XS="/fixture-media//pbs.twimg.com";
+const HONEST=[
+  // (a) a long text post: X's oEmbed gives only its first ~280 characters.
+  ['Mira Okafor on X',"x","thread","https://x.com/miraships/status/2126693642138554385","@miraships","ai","Agents",["agents"],null,null,U,
+    "I gave three AI agents one repo and a written plan: a planner, two builders and a reviewer. Nobody on the team wrote code by hand for a week. What surprised me was not the speed. It was how much the plan mattered: the agents were exactly as good as the handover notes they could read when…"],
+  // (b) a post with a video: the poster is the post's own picture.
+  ['Devon Reyes on X',"x","thread","https://x.com/devonbuilds/status/2127329955804094481","@devonbuilds","ai","Coding with AI",["demo"],`${XS}/amplify_video_thumb/2127329955804094481/img/dR7vPoster01.jpg`,113,U,
+    "Watch an agent team ship a feature end to end: planner, two builders, one reviewer. 1:53, no cuts."],
+  // (c) a text-only post: the only picture X gives is the author's avatar.
+  ['Nina Castell on X',"x","thread","https://x.com/ninacastell/status/2128198776517570577","@ninacastell","ai","Prompting",[],`${XS}/profile_images/1790000000000000003/ninacastell_400x400.jpg`,null,A,
+    "The best prompt I wrote this year was a checklist. Five lines, no adjectives, and a sentence saying what a good answer looks like."],
+  // (d) the title is the post, line breaks and all; nothing in body_text.
+  ['Theo Lindqvist on X: "Prompt caching cut our bill by 70%.\n\nHere is the one change that did it."',"x","thread","https://x.com/theolindqvist/status/2129176569443270673","@theolindqvist","ai","Tools",[],null,null,U,null],
+  // (e) a short post, and a title the person typed themselves.
+  ["Eval checklist to reuse","x","thread","https://x.com/gracendiaye/status/2130392699499466769","@gracendiaye","ai","Research",["evals"],null,null,U,
+    "Before you ship a prompt change: 20 real inputs, 5 nasty ones, and one number you track. Write them down first.",{title_edited:true}],
+  // (f) what an iPhone save of an X post looks like today: no words, no picture, already stamped 2.
+  ["Sam Whitfield on X","x","thread","https://x.com/samwhit_ai/status/2131293233345486865","@samwhit_ai","ai","Automation",[],null,null,U,null],
+  // A web page that has a description and no image.
+  ["Small models, big context: a field guide","web","article","https://notesonmodels.example/small-models-big-context",null,"ai","Local models",[],null,null,U,
+    "Which small open models hold up past 100k tokens of context, measured on three ordinary tasks, and what it costs to run them at home."],
+  // An Instagram reel with a caption and a picture.
+  ["3 prompts I use every morning","instagram","reel","https://www.instagram.com/promptsbypia/reel/C9fxPrompts01/","@promptsbypia","ai","Prompting",["morning"],"/fixture-media/instagram/promptsbypia-reel.jpg",null,U,
+    "3 prompts I use every morning: plan my day from my calendar, turn yesterday's notes into a to-do list, and draft the one email I keep putting off. #ai #productivity"],
+];
+/* Who the made-up X accounts are: the oEmbed stand-in's author, the avatar's monogram. */
+const PEOPLE={miraships:"Mira Okafor",devonbuilds:"Devon Reyes",ninacastell:"Nina Castell",theolindqvist:"Theo Lindqvist",gracendiaye:"Grace Ndiaye",samwhit_ai:"Sam Whitfield",lenamarsh:"Lena Marsh"};
+/* What X's oEmbed says about each post: its words as X shows them (the first
+   ~280 characters, cut with "…" on a long post) and the day it was posted.
+   @lenamarsh is the link the capture script pastes (any status ID answers). */
+const POSTS={
+  "2126693642138554385":{handle:"miraships",date:"November 28, 2026",text:"I gave three AI agents one repo and a written plan: a planner, two builders and a reviewer. Nobody on the team wrote code by hand for a week.<br><br>What surprised me was not the speed. It was how much the plan mattered: the agents were exactly as good as the handover notes they could read when… <a href=\"https://t.co/fxA1b2C3d4\">https://t.co/fxA1b2C3d4</a>"},
+  "2127329955804094481":{handle:"devonbuilds",date:"November 30, 2026",text:"Watch an agent team ship a feature end to end: planner, two builders, one reviewer. 1:53, no cuts. <a href=\"https://t.co/fxE5f6G7h8\">pic.twitter.com/fxE5f6G7h8</a>"},
+  "2128198776517570577":{handle:"ninacastell",date:"December 2, 2026",text:"The best prompt I wrote this year was a checklist.<br><br>Five lines, no adjectives, and a sentence saying what a good answer looks like."},
+  "2129176569443270673":{handle:"theolindqvist",date:"December 5, 2026",text:"Prompt caching cut our bill by 70%.<br><br>Here is the one change that did it."},
+  "2130392699499466769":{handle:"gracendiaye",date:"December 8, 2026",text:"Before you ship a prompt change: 20 real inputs, 5 nasty ones, and one number you track. Write them down first."},
+  "2131293233345486865":{handle:"samwhit_ai",date:"December 11, 2026",text:"Stop asking which automation tool is best. Ask which step of your week you would pay someone to never do again, and start there."},
+  paste:{handle:"lenamarsh",date:"December 14, 2026",text:"Agents don't need a smarter model as much as they need a smaller job.<br><br>Split the work until each piece fits on one page, and write that page down."},
+};
+const postOf=(link)=>{
+  const m=/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]+)\/status\/(\d+)/.exec(link||"");
+  if(!m) return null;
+  return m[1].toLowerCase()==="lenamarsh" ? {...POSTS.paste,id:m[2]} : POSTS[m[2]] ? {...POSTS[m[2]],id:m[2]} : null;
+};
+const plainText=(html)=>html.replace(/<br>/g,"\n").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&");
+const avatarOf=(handle)=>`${XS}/profile_images/17900000000000000${String(Object.keys(PEOPLE).indexOf(handle)+1).padStart(2,"0")}/${handle}_400x400.jpg`;
+/* The preview function's answer (Open Graph, as X serves it to the function):
+   the post's own picture when it has one, else the author's avatar; about
+   300 characters of the words; "Name (@handle) on X". */
+function previewFor(link){
+  const p=postOf(link);
+  if(!p) return null;
+  const row=HONEST.find(r=>r[3]===link);
+  const image=row&&row[8]&&/amplify_video_thumb/.test(row[8])?row[8]:avatarOf(p.handle);
+  return {title:`${PEOPLE[p.handle]} (@${p.handle}) on X`,author:"X",description:plainText(p.text).replace(/\s+/g," ").trim(),image_url:image,duration_seconds:row?row[9]:null};
+}
+/* X's oEmbed (publish.x.com/oembed), shaped like the real answer. */
+function oembedFor(link){
+  const p=postOf(link);
+  if(!p) return null;
+  const name=PEOPLE[p.handle];
+  return {url:`https://twitter.com/${p.handle}/status/${p.id}`,author_name:name,author_url:`https://twitter.com/${p.handle}`,
+    html:`<blockquote class="twitter-tweet"><p lang="en" dir="ltr">${p.text}</p>&mdash; ${name} (@${p.handle}) <a href="https://twitter.com/${p.handle}/status/${p.id}?ref_src=twsrc%5Etfw">${p.date}</a></blockquote>\n`,
+    width:550,height:null,type:"rich",cache_age:"3153600000",provider_name:"X",provider_url:"https://twitter.com",version:"1.0"};
+}
+/* Generated pictures: SVG, whatever the path's extension says. */
+function media(pathname){
+  const svg=(w,h,body)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+  const avatar=/\/profile_images\/\d+\/([A-Za-z0-9_]+)_400x400/.exec(pathname);
+  if(avatar){
+    const name=PEOPLE[avatar[1]]||avatar[1], initials=name.split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+    const hue=[...avatar[1]].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+    return svg(400,400,`<rect width="400" height="400" fill="hsl(${hue} 38% 46%)"/><text x="200" y="200" dy=".35em" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="150" fill="#fff">${initials}</text>`);
+  }
+  if(/amplify_video_thumb/.test(pathname))
+    return svg(1280,720,`<rect width="1280" height="720" fill="#2B3440"/><rect x="90" y="80" width="1100" height="560" rx="18" fill="#3A4656"/><rect x="90" y="80" width="1100" height="44" rx="18" fill="#4A5868"/>${[0,1,2,3,4,5,6].map(i=>`<rect x="140" y="${170+i*58}" width="${[620,480,700,380,560,640,300][i]}" height="22" rx="11" fill="#5D6E80"/>`).join("")}<rect x="860" y="170" width="280" height="420" rx="14" fill="#556577"/>`);
+  if(/\/instagram\//.test(pathname))
+    return svg(1080,1350,`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2C9A0"/><stop offset="1" stop-color="#C97B5A"/></linearGradient></defs><rect width="1080" height="1350" fill="url(#g)"/><circle cx="540" cy="520" r="230" fill="#FBE7D3" opacity=".8"/><rect x="250" y="900" width="580" height="60" rx="30" fill="#fff" opacity=".85"/><rect x="330" y="1000" width="420" height="44" rx="22" fill="#fff" opacity=".6"/>`);
+  return null;
+}
 const tables={
   profiles:[{id:owner,display_name:"QA fixture",handle:"local_fixture"}],
-  bookmarks:ROWS.map(([title,platform,kind,url,author,category,sub,tags,image,seconds,filing,body],i)=>({id:`fixture-${i}`,owner_id:owner,url,title,author,body_text:body??null,platform,kind,category_id:category,subcategory:sub,tags,image_url:image,duration_seconds:seconds,filing_source:filing,note_text:i===0?"My private fixture note":null,saved_at:new Date(Date.now()-i*6*3600000).toISOString(),updated_at:now,deleted_at:null,enrichment_version:2})),
+  bookmarks:[...ROWS.map(([title,platform,kind,url,author,category,sub,tags,image,seconds,filing,body],i)=>({id:`fixture-${i}`,owner_id:owner,url,title,author,body_text:body??null,platform,kind,category_id:category,subcategory:sub,tags,image_url:image,duration_seconds:seconds,filing_source:filing,note_text:i===0?"My private fixture note":null,saved_at:new Date(Date.now()-i*6*3600000).toISOString(),updated_at:now,deleted_at:null,enrichment_version:2})),
+    ...HONEST.map(([title,platform,kind,url,author,category,sub,tags,image,seconds,filing,body,extra],i)=>({id:`fixture-${ROWS.length+i}`,owner_id:owner,url,title,author,body_text:body??null,platform,kind,category_id:category,subcategory:sub,tags,image_url:image,duration_seconds:seconds,filing_source:filing,note_text:null,saved_at:new Date(Date.now()-(i+1)*30*60000).toISOString(),updated_at:now,deleted_at:null,enrichment_version:2,...extra}))],
   missions:[{id:"fixture-quest",owner_id:owner,title:"Improve mobility",detail:"A synthetic goal",category_id:"fitness",bookmark_ids:["fixture-0"],todos:[],completed_days:[],is_archived:false,created_at:now,updated_at:now,deleted_at:null}],
   custom_topics:[],custom_subtopics:[],bookmark_opens:[],topic_art:[],collections:[]
 };
+let checkpoint=null;
 const mime={".html":"text/html",".js":"text/javascript",".css":"text/css",".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".json":"application/json"};
 async function cleanPath(pathname){
   const exists=async(p)=>{try{return (await fs.stat(p)).isFile();}catch{return false;}};
@@ -98,10 +191,27 @@ http.createServer(async(req,res)=>{
     if(url.pathname.startsWith("/fixture-api/")) {
       let raw="";for await(const chunk of req) raw+=chunk;const body=raw?JSON.parse(raw):{};
       const route=url.pathname.replace("/fixture-api","");
+      // The capture script brackets a shot that saves something, so what it
+      // saved does not show up in the shots after it.
+      if(route==="/__checkpoint"){checkpoint=structuredClone(tables);return send({});}
+      if(route==="/__rollback"){if(checkpoint)Object.assign(tables,structuredClone(checkpoint));return send({});}
       if(route==="/auth/v1/otp") return send({});
       if(route==="/auth/v1/verify" || route==="/auth/v1/token") return send({access_token:"local-fixture-only",refresh_token:"local-fixture-only",expires_in:3600,user:{id:owner,email:"fixture@example.test"}});
       if(route==="/auth/v1/logout") return send({});
       if(route==="/functions/v1/quest-brief") return send({summary:null,steps:[],reason:"unavailable"});
+      // The made-up X posts get the preview function's answer; the pasted
+      // @lenamarsh link answers 1.5 s late, so a "reading" state can be shot.
+      if(route==="/functions/v1/preview" && previewFor(body.url)) {
+        if(postOf(body.url).handle==="lenamarsh") await new Promise(r=>setTimeout(r,1500));
+        return send(previewFor(body.url));
+      }
+      // The RPC the enrichment queue writes through: only if nothing changed since it read the row.
+      if(route==="/rest/v1/rpc/apply_bookmark_preview") {
+        const at=tables.bookmarks.findIndex(r=>r.id===body.p_id);
+        if(at<0 || tables.bookmarks[at].updated_at!==body.p_expected) return send([]);
+        tables.bookmarks[at]={...tables.bookmarks[at],...body.p_preview,updated_at:new Date().toISOString()};
+        return send([tables.bookmarks[at]]);
+      }
       if(route.startsWith("/functions/")) return send({reason:"fixture_no_external_calls"});
       const name=route.replace("/rest/v1/","");
       if(!Object.hasOwn(tables,name)) return send({error:"Not supported by this synthetic fixture"},400);
@@ -113,12 +223,25 @@ http.createServer(async(req,res)=>{
       if(req.method==="PATCH"){Object.assign(tables[name][0],body);return send([tables[name][0]]);}
       const offset=Number(url.searchParams.get("offset")||0);return send(tables[name].slice(offset,offset+1000));
     }
+    // A local stand-in for https://publish.x.com/oembed (the page reads
+    // window.BM_OEMBED_BASE, set below): GET ?url=…, any origin, 404 for a
+    // post it does not know, as X does.
+    if(url.pathname==="/fixture-oembed") {
+      const answer=oembedFor(url.searchParams.get("url"));
+      res.writeHead(answer?200:404,{"Content-Type":"application/json","Access-Control-Allow-Origin":"*","Cache-Control":"no-store"});
+      return res.end(JSON.stringify(answer||{error:"Not found"}));
+    }
+    if(url.pathname.startsWith("/fixture-media/")) {
+      const image=media(url.pathname);
+      if(!image){res.writeHead(404);return res.end();}
+      res.writeHead(200,{"Content-Type":"image/svg+xml","Cache-Control":"no-store"});return res.end(image);
+    }
     // Clean URLs, as the live host serves them: /x/ → x/index.html, /x → x.html
     // (or x/index.html when that is what exists).
     const file=await cleanPath(url.pathname);
     if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
     let bytes=await fs.readFile(file);
-    if(file.endsWith("index.html")) bytes=Buffer.from(bytes.toString().replace(/const SUPABASE_URL = "[^"]*";/,`const SUPABASE_URL = "${origin}/fixture-api";`).replace(/const ANON_KEY = "[^"]*";/,'const ANON_KEY = "local-fixture-only";').replace("<title>","<title>SYNTHETIC QA · "));
+    if(file.endsWith("index.html")) bytes=Buffer.from(bytes.toString().replace(/const SUPABASE_URL = "[^"]*";/,`const SUPABASE_URL = "${origin}/fixture-api";`).replace(/const ANON_KEY = "[^"]*";/,'const ANON_KEY = "local-fixture-only";').replace("<title>","<title>SYNTHETIC QA · ").replace("<head>",`<head>\n<script>window.BM_OEMBED_BASE = "${origin}/fixture-oembed";</script>`));
     res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream","Cache-Control":"no-store"});res.end(bytes);
   } catch {res.writeHead(404);res.end("Fixture resource not found");}
 }).listen(port,"127.0.0.1",()=>console.log(`SYNTHETIC QA ONLY: ${origin} — sign in as fixture@example.test with code 123456. Nothing is sent to Supabase.`));
