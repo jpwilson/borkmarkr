@@ -86,6 +86,7 @@
     font-weight: 700; padding: 8px 16px; }
   #demo-banner .demo-x { background: none; color: var(--faint); font-weight: 400; padding: 4px 6px; font-size: 15px; }
 
+  /* ── region:nav ── */
   /* ── Ribbon (same recipe as the landing page nav); sits under the demo banner when there is one ── */
   .nav { position: sticky; top: var(--banner-h); z-index: 30; background: color-mix(in srgb, var(--paper) 84%, transparent);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--hairline); }
@@ -141,12 +142,17 @@
   .app-foot { border-top: 1px solid var(--hairline); margin-top: 44px; padding: 16px 0 0;
     color: var(--meta); font-size: 13px; font-weight: 500; display: flex; flex-wrap: wrap; gap: 6px 16px; }
   .app-foot a { color: var(--ink-2); font-weight: 600; }
+  /* ── /region:nav ── */
+
+  /* ── region:library-head ── */
+  /* ── /region:library-head ── */
 
   /* ── Section heads (SectionHeader: Bricolage 19/24, a quiet action at the right) ── */
   .h-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 10px; min-height: 32px; }
   .h-title { margin: 0; font: 700 19px/24px var(--font-head); letter-spacing: -.01em; color: var(--ink); }
   .h-more { border: 0; background: none; color: var(--coral-deep); font-weight: 600; font-size: 15px; padding: 0 2px; min-height: 44px; }
 
+  /* ── region:cards ── */
   /* ── A small card for strips (Revisit): the save card at 156 px ── */
   .recents { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 6px; }
   .recents::-webkit-scrollbar { display: none; }
@@ -159,6 +165,7 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .rc-meta { padding: 2px 11px 10px; color: var(--meta); font-size: 13px; line-height: 18px; font-weight: 500; }
   .recent-card .rc-title:last-child { margin-bottom: 10px; }
+  /* ── /region:cards ── */
 
   /* ── Topic chips: the topic's tint, its deep colour for the words ── */
   .topic-pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
@@ -172,6 +179,7 @@
   .topic-pill .n { opacity: .72; margin-left: 2px; font-weight: 500; }
   @media (min-width: 761px) { .topic-pills { flex-wrap: wrap; overflow: visible; } }
 
+  /* ── region:library-rail ── */
   /* ── Side quests: clay art on top, the topic's tint underneath, the card's rules ── */
   .quests { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
   .quests::-webkit-scrollbar { display: none; }
@@ -204,6 +212,8 @@
   .qs-s { color: var(--meta); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .qs-go { align-self: flex-start; margin-top: 7px; }
   @media (max-width: 480px) { .quest-seed { flex-basis: min(300px, 84vw); } }
+  /* ── /region:library-rail ── */
+  /* ── region:quest-dialog ── */
   .todo-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--hairline); }
   .todo-row input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--coral); }
   .todo-row span { flex: 1; font-size: 15px; }
@@ -213,6 +223,7 @@
   .qb-row b { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .qb-add { border: 1px solid var(--hairline); background: var(--surface); color: var(--ink); font-weight: 600;
     border-radius: 999px; padding: 0 14px; height: 34px; font-size: 14px; }
+  /* ── /region:quest-dialog ── */
 
   /* ── Filter chips (FilterChip): white with a hairline; on = ink. 34 px, 44 px to the touch ── */
   .chips { display: flex; gap: 8px; padding: 5px 0 14px; overflow-x: auto; scrollbar-width: none; }
@@ -237,6 +248,7 @@
   .chip.tchip.on { background: var(--pd, var(--sand-ink)); color: #fff; }
   .chip.tchip.on::after { content: "✓"; order: -1; font-size: 12px; }
 
+  /* ── region:cards ── */
   /* ── The save card (BookmarkCard): white, hairline, radius 18, no shadow.
      A 4:3 cover flush to the top — the save's own picture, or its topic's
      clay art when it has none (never an empty box, never a gradient) — the
@@ -324,6 +336,7 @@
   .skel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 4 / 3; background: var(--paper); }
   .skel::after { content: ""; position: absolute; inset: 0;
     background: linear-gradient(90deg, transparent 20%, rgba(25,21,16,.035) 50%, transparent 80%); transform: translateX(-100%); }
+  /* ── /region:cards ── */
 
   /* ── Screen titles (ScreenHeader): Bricolage 30/34 on paper, a meta line under it ── */
   .screen-title { margin: 0; font: 700 30px/34px var(--font-head); letter-spacing: -.02em; color: var(--ink); }
@@ -381,6 +394,7 @@
   .source-row span:last-child { color: var(--meta); font-size: 13px; font-weight: 500; }
   .backlink { border: 0; background: none; color: var(--coral-deep); font-weight: 600; font-size: 15px; padding: 0; min-height: 44px; margin: -6px 0 6px; }
 
+  /* ── region:browse-drill ── */
   /* ── Topic page: a short art banner, then the title on paper with the count.
      No colour band; the name never sits over the art. ── */
   .hero { position: relative; margin: 0 0 6px; }
@@ -412,6 +426,7 @@
   .share-menu button[disabled] { color: var(--meta); cursor: default; }
   .share-menu svg { width: 17px; height: 17px; flex: 0 0 auto; fill: none; stroke: currentColor;
     stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .72; }
+  /* ── /region:browse-drill ── */
 
   /* ── Search ── */
   #browse-search .h-row { margin-top: 0; }
@@ -581,13 +596,17 @@
   dialog::backdrop { background: rgba(25,21,16,.42); backdrop-filter: blur(2px); }
   dialog h2, .tp-head h2 { display: flex; align-items: center; min-height: 36px; margin: 0 0 8px;
     font: 600 17px/22px var(--font-body); letter-spacing: 0; color: var(--ink); }
+  /* ── region:edit ── */
   /* A long caption is a title, not a paragraph: three lines, then an ellipsis. */
   #edit-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-top: 7px; }
+  /* ── /region:edit ── */
   dialog textarea { border: 1px solid var(--hairline); border-radius: var(--r-search); background: var(--surface);
     width: 100%; padding: 12px 14px; min-height: 68px; resize: vertical; outline: none; font-weight: 500; }
   dialog select { height: 48px; width: 100%; border: 1px solid var(--hairline); border-radius: var(--r-search);
     background: var(--surface); padding: 0 12px; font-weight: 500; }
+  /* ── region:edit ── */
   #edit-open { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+  /* ── /region:edit ── */
   .dialog-row { display: flex; gap: 10px; margin-top: 18px; }
   .dialog-row .btn { margin: 0; }
 
@@ -651,6 +670,7 @@
   #topic-dialog .dialog-row { flex: 0 0 auto; position: static; margin: 0; border-top: 1px solid var(--hairline);
     padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: var(--paper); }
   #topic-dialog[open] { padding-top: 14px; }
+  /* ── region:add ── */
   /* ── Add / Edit sheets: the parts of AddSheet.swift + DetailSheet.swift ──
      The saved row is A's Quick File: one white hairline row, a 44 px cover at
      radius 10, the title on one line and "@who · App" under it. The Add
@@ -727,6 +747,7 @@
   .note-when { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
   .note-when input { height: 36px; padding: 0 10px; border: 1px solid var(--note-border); border-radius: 10px;
     background: rgba(255,255,255,.65); outline: none; font: inherit; font-size: 13px; color: var(--ink); }
+  /* ── /region:add ── */
 
   /* ── Import ── */
   .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -935,6 +956,9 @@
 </style>
 <link rel="stylesheet" href="/library-layout.css">
 <link rel="stylesheet" href="/quick-file.css">
+<link rel="stylesheet" href="/save-card.css">
+<link rel="stylesheet" href="/filing-panel.css">
+<link rel="stylesheet" href="/save-sheet.css">
 <!-- JSON-LD structured data for AI discovery -->
 <script type="application/ld+json">
 {
@@ -1313,6 +1337,7 @@
     <button data-act="demo-signup">Make mine</button>
     <button class="demo-x" data-act="demo-exit" title="Back" aria-label="Leave the demo">✕</button>
   </div>
+  <!-- region:nav -->
   <header class="nav">
     <div class="nav-in">
       <a class="brand" href="/" data-tab-link="library"><img src="/img/mark-192.png" alt=""><span>bookmarker</span></a>
@@ -1330,6 +1355,7 @@
       <button class="avatar" id="avatar-btn" data-tab-link="you" title="You" aria-label="You">?</button>
     </div>
   </header>
+  <!-- /region:nav -->
 
   <main>
     <!-- The library: #home-sections is the intro, the sort card, side quests
@@ -1338,6 +1364,9 @@
     <section id="view-library">
       <div id="home-sections"></div>
       <div class="lib-feed">
+      <!-- region:library-head -->
+      <div id="library-head" hidden></div>
+      <!-- /region:library-head -->
       <nav class="chips" id="platform-chips" aria-label="Filter by source"></nav>
       <div class="library-tools" id="library-tools"></div>
       <div class="grid" id="grid-library"></div>
@@ -1515,7 +1544,9 @@
   <nav class="tabbar" aria-label="Tabs">
     <button class="tab" data-tab-link="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.6L6 20V5a1 1 0 0 1 1-1z"/></svg>Library</button>
     <button class="tab" data-tab-link="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>Browse</button>
+    <!-- region:nav -->
     <span class="fab-slot"><button class="fab-mobile" id="add-mobile" aria-label="Bork a link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
+    <!-- /region:nav -->
     <!-- Help is a form you use once; Revisit is a habit. Help moved to a link
          on the You page, and keeps its place in the desktop header. -->
     <button class="tab" data-tab-link="revisit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.2h3.2"/><path d="M12 8.5V12l2.5 1.8"/></svg>Revisit</button>
@@ -1523,6 +1554,7 @@
   </nav>
 </div>
 
+<!-- region:add -->
 <!-- Add -->
 <dialog id="add-dialog" aria-labelledby="add-h">
   <h2 id="add-h">Bork a link</h2>
@@ -1641,6 +1673,7 @@
     <span>Let go and it's saved. One more tap files it.</span>
   </div>
 </div>
+<!-- /region:add -->
 
 <!-- Share as a link: the borks you picked become a page at bookmarker.lol/c/…
      Same bones as the Add sheet — a strip of what it is about, the fields,
@@ -1693,6 +1726,7 @@
   </div>
 </dialog>
 
+<!-- region:edit -->
 <!-- Detail / edit -->
 <dialog id="edit-dialog" aria-labelledby="edit-title">
   <h2 id="edit-title" style="overflow-wrap:anywhere"></h2>
@@ -1729,6 +1763,7 @@
     <button class="btn" data-act="save-edit">Save</button>
   </div>
 </dialog>
+<!-- /region:edit -->
 
 <!-- Topic picker: the app's "Pick a topic" sheet, opened over Add or Edit -->
 <dialog id="topic-dialog" aria-labelledby="tp-h">
@@ -1753,6 +1788,7 @@
   <div class="dialog-row"><button class="btn ghost" data-act="close-single-share">Cancel</button><button class="btn" data-act="send-single-share">Share link &amp; details</button></div>
 </dialog>
 
+<!-- region:quest-dialog -->
 <!-- Side quest -->
 <dialog id="quest-dialog" aria-labelledby="quest-h">
   <h2 id="quest-h">Start a side quest</h2>
@@ -1789,6 +1825,7 @@
     <button class="btn" id="quest-save" data-act="save-quest">Save quest</button>
   </div>
 </dialog>
+<!-- /region:quest-dialog -->
 
 <!-- Import: pick a file → review what we found → import. Never silently. -->
 <dialog id="import-dialog" aria-labelledby="import-h">
@@ -1848,6 +1885,9 @@
   </div>
 </dialog>
 
+<!-- The save sheet (docs/save-sheet.js) mounts here. -->
+<div id="save-sheet-root"></div>
+
 <div id="toast" role="status" aria-live="polite"><span id="toast-msg"></span><button id="toast-act" hidden></button></div>
 
 <script src="/taxonomy.js"></script>
@@ -1888,6 +1928,18 @@
 <script src="/filing-suggest.js"></script>
 <script src="/quick-file.js"></script>
 <script src="/triage.js"></script>
+<!-- The web upscale's modules. Each defines one namespace and runs nothing
+     at load; the app script below calls them. Words, PostContent, TagLedger
+     and FilingOrder are pure; PostReader reads posts over the network;
+     SaveCard, FilingPanel and SaveSheet draw. -->
+<script src="/words.js"></script>
+<script src="/post-content.js"></script>
+<script src="/tag-ledger.js"></script>
+<script src="/filing-order.js"></script>
+<script src="/post-reader.js"></script>
+<script src="/save-card.js"></script>
+<script src="/filing-panel.js"></script>
+<script src="/save-sheet.js"></script>
 <script>
 "use strict";
 /* bookmarker web — same backend, same identity rules, same look as the iPhone
@@ -2455,7 +2507,9 @@ async function pull() {
     try { await openSignals.sync(); } catch (e) { syncIssue = "Revisit could not sync."; toast(syncIssue + " " + humanError(e)); }
     try { await pullTopicArt(); } catch { /* art is a decoration */ }
     if (!syncIssue) syncCompletedAt = new Date();
+    /* ── region:enrichment ── */
     if (!demoMode) enrichmentQueue.run();
+    /* ── /region:enrichment ── */
   } catch (e) {
     syncIssue = humanError(e); throw e;
   } finally {
@@ -2730,6 +2784,7 @@ async function saveProfile() {
   } finally { done(); }
 }
 
+/* ── region:cards ── */
 /* ── Rendering ── */
 const fmtDate = (iso) => {
   const d = new Date(iso); const days = (Date.now() - d) / 86_400_000;
@@ -3088,6 +3143,7 @@ function recentCardHTML(r, meta) {
     <div class="rc-title">${esc(displayFields(r).title)}</div>
     ${meta ? `<div class="rc-meta">${esc(meta)}</div>` : ""}</div>`;
 }
+/* ── /region:cards ── */
 
 /* ── The library home: intro, sort card, quests, top topics ── */
 const SEARCH_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>`;
@@ -3353,6 +3409,7 @@ function renderLibrary(all, s) {
       seeds.map(s => s.id + ":" + s.title + ":" + s.bookmark_ids.length).join(",")].join("|");
     const sort = sortSummary(all);
     const topTopics = topicCounts(all);
+    /* ── region:library-rail ── */
     // The side quests, drawn once and shown in one of two places: as a strip
     // after the feed's second row on a phone or tablet, or as slim rows in the
     // rail from 1100px (library-layout.css shows the one that fits).
@@ -3363,6 +3420,7 @@ function renderLibrary(all, s) {
     const questBody = `<div class="h-row"><h2 class="h-title">Your side quests</h2><button class="h-more" data-act="library-quests">See all</button></div>
       ${quests.length || seeds.length ? `<div class="quests">${questCards}${suggested}<button class="quest-new" data-quest="">+ Start a side quest</button></div>` : questStarterHTML()}`;
     questStrip = `<section class="feed-quests" aria-label="Your side quests">${questBody}</section>`;
+    /* ── /region:library-rail ── */
     if (memo.get("home-sections") !== key + `|${sort.unfiled}|${sort.guesses}`) {
       memo.set("home-sections", key + `|${sort.unfiled}|${sort.guesses}`);
       refineSeedTitles(seeds);
@@ -3443,6 +3501,7 @@ function renderBrowse(all) {
   if (memo.get("browse-panel") !== panel) { memo.set("browse-panel", panel); replay($(`browse-${panel === "drill" ? "topic" : panel}`), "view-enter"); }
   if (panel !== "drill" && shareMenuOpen) shareMenuOpen = false;
   if (panel === "search") { renderSearch(all); return; }
+  /* ── region:browse-drill ── */
   if (panel === "drill") {
     const t = topicFor(topicFilter);
     const rows = all.filter(r => r.category_id === topicFilter);
@@ -3462,6 +3521,7 @@ function renderBrowse(all) {
     $("empty-topic").hidden = filtered.length > 0;
     return;
   }
+  /* ── /region:browse-drill ── */
   renderSortChips();
   // Topics · Sources · Side quests, and only the one on screen is built.
   for (const axis of BROWSE_AXES) {
@@ -3588,6 +3648,7 @@ function renderBrowseQuests() {
     ? `<div class="quest-board"><button class="quest-new" data-quest="">+ Start a side quest</button>${quests.map(m => questCardHTML(m)).join("")}</div>${questGuideHTML(false)}`
     : questGuideHTML(true);
 }
+/* ── region:quest-guide ── */
 function questGuideHTML(empty) {
   const steps = `<ol><li><b>Choose something you want to do.</b><p>Get better at running, decide on a van, learn pottery.</p></li>
     <li><b>Add the borks that help.</b><p>Bring posts from different apps together around that goal.</p></li>
@@ -3595,7 +3656,9 @@ function questGuideHTML(empty) {
   return empty ? `<section class="quest-guide"><img src="/img/quests/rabbit.jpg" alt=""><div><h1>What are you working on?</h1><p>A topic files what something is. A side quest is what you want to do with it.</p>${steps}<button class="btn-sm btn-coral" data-quest="">Start a side quest</button></div></section>`
     : `<details class="quest-guide-more"><summary>How side quests work</summary>${steps}</details>`;
 }
+/* ── /region:quest-guide ── */
 
+/* ── region:browse-drill ── */
 /* ── The topic page hero, and sharing what's on it ─────────────────────────
    TopicPage.hero and TopicPage.shareControl, ported. The band is the tile you
    tapped at full width, so arriving reads as a continuation rather than a
@@ -3876,6 +3939,7 @@ async function shareTopicImage() {
   toast(opened ? "Long-press or right-click the image to save it."
                : "Couldn't open the image — allow pop-ups and try again.");
 }
+/* ── /region:browse-drill ── */
 
 /* "12 borks for “running”", or, scoped, what field it looked in. */
 function searchMeta(n, q, scopes) {
@@ -4538,6 +4602,7 @@ function useTag(which, tag) {
   renderTags(which);
   $(`${which}-tag`).focus();
 }
+/* ── region:edit ── */
 /* Tags you've used on this topic + subtopic, newest first (Core/TagRecency).
    Not the library's global greatest hits: a Marketing › Ads save should offer
    the tags you put on Marketing › Ads. */
@@ -4552,6 +4617,7 @@ function renderTags(which) {
     `<button type="button" class="tag-chip" data-use-tag="${esc(t)}" data-for="${which}" aria-label="Add tag ${esc(t)}">#${esc(t)}</button>`).join("");
   if (which === "add") renderPlacement();
 }
+/* ── /region:edit ── */
 function toggleNote(which, on) {
   $(`${which}-note-box`).hidden = !on;
   if (!on) return;
@@ -4565,6 +4631,7 @@ function openTitleEditor(which) {
   $(`${which}-title-input`).focus();
 }
 
+/* ── region:add ── */
 /* ── Add flow ── */
 let addPreview = null;      // what /preview came back with
 let addTitle = "";          // the title this would be saved under
@@ -5474,7 +5541,9 @@ function triagePick(row, c, done) {
   }, { once: true });
   openPicker("edit");
 }
+/* ── /region:add ── */
 
+/* ── region:edit ── */
 /* ── Edit flow ── */
 let singleShareID = null;
 function renderSingleShare() {
@@ -5552,6 +5621,7 @@ async function deleteBork() {
   commit(gone, r);
   toast("Bork deleted.", "Undo", () => { justAdded.add(r.id); commit({ ...r, deleted_at: null }, gone); toast("Back where it was."); });
 }
+/* ── /region:edit ── */
 
 /* ── Import ─────────────────────────────────────────────────────────────────
    Pick a file → **review what we found** → import. Never silently: dropping
@@ -5743,6 +5813,7 @@ async function runImport() {
   render();
 }
 
+/* ── region:quest-dialog ── */
 /* ── Quest dialog ── */
 let questBriefBusy = false;
 function questBriefInput() {
@@ -5847,6 +5918,7 @@ async function deleteQuest() {
   track("quest_deleted");
   toast("Side quest deleted.", "Undo", () => commitMission({ ...m, deleted_at: null }));
 }
+/* ── /region:quest-dialog ── */
 
 /* ── Wiring ── */
 // Broken images fall back the way their data-fb says — no inline handlers anywhere.
@@ -5923,6 +5995,7 @@ document.addEventListener("click", (e) => {
   if (act === "single-share") { openSingleShare(editing); return; }
   if (act === "send-single-share") { sendSingleShare(); return; }
   if (act === "close-single-share") { closeDlg($("single-share-dialog")); return; }
+  /* ── region:edit ── */
   if (act === "refresh-preview") {
     $("edit-preview-status").textContent = "Refreshing… Some sources do not provide text or images.";
     enrichmentQueue.run({id:editing,force:true}).then(status => { $("edit-preview-status").textContent = status.busy ? "Another preview batch is running. Try again shortly."
@@ -5931,6 +6004,7 @@ document.addEventListener("click", (e) => {
       : "This save changed during the check. Your latest edits were kept; retry to refresh."; });
     return;
   }
+  /* ── /region:edit ── */
   const density = e.target.closest("[data-density]")?.dataset.density;
   if (density) { feedDensity = density; lsSet("bm.feed-density", density); render(); return; }
   const refinement = e.target.closest("[data-refine]");
@@ -6356,6 +6430,7 @@ setInterval(() => {
 }, 30000);
 
 /* ── Boot ── */
+/* ── region:enrichment ── */
 const enrichmentQueue = new EnrichmentQueue({
   session: () => demoMode ? null : store.session, rows: () => [...borks.values()],
   preview: row => api("/functions/v1/preview",{method:"POST",body:{url:row.url}}),
@@ -6363,6 +6438,7 @@ const enrichmentQueue = new EnrichmentQueue({
     p_id:row.id,p_expected:stamp,p_preview:Enrichment.preview(row,preview,Filer.fallbackTitle(row.url))}}),
   changed: rows => { absorb(rows); persist(); render(); }
 });
+/* ── /region:enrichment ── */
 (async function boot() {
   // The <head> script moved OAuth tokens out of the address bar before
   // analytics started; take them from there (once), else from the hash.
