@@ -5,14 +5,15 @@ const LibraryPresentation = {
      is Grid, which is what "cards" has always meant. */
   density(value) { return value === "list" || value === "compact" ? value : "cards"; },
   /* Columns from the grid's own width, so the rail and the gutters are
-     already paid for: Grid cards are 196px or wider (2 to 6), Compact tiles
-     about 140px (3 to 8), List is one column. The +12/+10 is one gap, since
-     n columns need only n-1 of them. */
+     already paid for: Grid cards are 240px or wider (2 to 6: 4 beside the
+     Library rail at 1440, 5 on a topic page), Compact tiles about 140px
+     (3 to 8), List is one column. The +12/+10 is one gap, since n columns
+     need only n-1 of them. */
   gridColumns(width, density) {
     const w = Math.max(0, Number(width) || 0);
     if (density === "list") return 1;
     if (density === "compact") return Math.min(8, Math.max(3, Math.floor((w + 10) / 150)));
-    return Math.min(6, Math.max(2, Math.floor((w + 12) / 208)));
+    return Math.min(6, Math.max(2, Math.floor((w + 12) / 252)));
   },
   /* One post saved from two apps, shown once. Rows (newest first) join when
      they share a picture, or, on different platforms, the same creator and
@@ -61,11 +62,20 @@ const LibraryPresentation = {
     return [...new Set(rows.map(r => r.subcategory).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
   },
-  tags(rows, sub) {
+  /* [[subtopic, count]], A to Z, only subtopics something is filed under. */
+  subtopicCounts(rows) {
+    const counts = new Map();
+    for (const r of rows) if (r.subcategory) counts.set(r.subcategory, (counts.get(r.subcategory) || 0) + 1);
+    return this.subtopics(rows).map(sub => [sub, counts.get(sub)]);
+  },
+  /* [[tag, count]], most used first, then A to Z. By default the Library's
+     short list: tags used at least twice, at most six. A topic page asks for
+     every tag ({ minUses: 1, limit: Infinity }). */
+  tags(rows, sub, { minUses = 2, limit = 6 } = {}) {
     const counts = new Map();
     for (const r of rows.filter(r => !sub || r.subcategory === sub))
       for (const tag of new Set(r.tags || [])) counts.set(tag, (counts.get(tag) || 0) + 1);
-    return [...counts].filter(([, n]) => n >= 2)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+    return [...counts].filter(([, n]) => n >= minUses)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
   }
 };
