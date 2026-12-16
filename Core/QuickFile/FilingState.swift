@@ -124,8 +124,9 @@ final class FilingState {
     /// The ranking's guess, for the status line's reason.
     private(set) var guess: FilingCandidate? = nil
     private(set) var input: FilingInput
-    /// Every topic that may appear (built-ins and yours).
-    let topics: [Topic]
+    /// Every topic that may appear (built-ins and yours). `refresh` renews
+    /// it after the topic list made new ones.
+    private(set) var topics: [Topic]
     /// Every tag in your library, A–Z: the Tags rail's tail and the tag
     /// field's "one of your tags".
     let library: [String]
@@ -138,7 +139,7 @@ final class FilingState {
     @ObservationIgnored var onNewSubtopic: (_ topicID: String, _ name: String) -> Void = { _, _ in }
 
     private let writer: FilingWriter
-    private let catalog: QuickFileRefineSource
+    private var catalog: QuickFileRefineSource
     private let memory: FilingMemory
     private let order: [String]
     private let rankedAt: Date
@@ -355,9 +356,11 @@ final class FilingState {
         return "\(name) › \(subtopic)"
     }
 
-    /// The status line over the wheel.
+    /// The status line over the wheel: "Your pick" while the person's
+    /// change waits for Done, "Filed by you" for their earlier filing.
     var status: QuickFileCopy.Status {
-        QuickFileCopy.status(topicID: topicID, yours: isYours, guess: guess, input: input)
+        QuickFileCopy.status(topicID: topicID, yours: isYours, picked: changedByPerson && !confirmed,
+                             guess: guess, input: input)
     }
 
     /// The filing counts as the person's: they changed it, pressed Done, or
@@ -439,6 +442,15 @@ final class FilingState {
         return (mode == .editing ? "Filed to " : "Saved to ") + path
     }
 
+    /// The topics and subtopics changed elsewhere while the screen was up
+    /// (the topic list can make new ones): the Subtopics rails are rebuilt
+    /// from `catalog`, and `topics` replaced when given. Writes nothing.
+    func refresh(catalog: QuickFileRefineSource, topics: [Topic]? = nil) {
+        self.catalog = catalog
+        if let topics { self.topics = topics }
+        subOrder = RailOrder()
+    }
+
     // MARK: The person's actions
 
     /// The wheel came to rest on `item` (wired to `wheel.onSettle`; views
@@ -451,6 +463,7 @@ final class FilingState {
         let topic = item.topicID
         topicID = topic
         ledger.selectionChanged(to: topic)
+        subtopic = nil   // the last topic's subtopic is not this one's
         subtopic = topic.flatMap { openingSubtopic(for: $0) }
         flush()
     }
@@ -628,6 +641,7 @@ final class FilingState {
             ledger.selectionChanged(to: top, byPerson: false)
             ledger.offer(tags, origin: .post)
             ledger.offer(byTopic: byTopic)
+            subtopic = nil
             subtopic = top.flatMap { openingSubtopic(for: $0) }
         } else {
             ledger.offer(tags, origin: .post)
@@ -722,16 +736,20 @@ final class FilingState {
     }
 
     /// The catalog's subtopics of `topic` (built-in and yours), plus any
-    /// added on this screen, plus the save's own subtopic when the catalog
-    /// doesn't list it (a custom one from another device, or an old filing),
-    /// so the save's subtopic always has a chip to show selected.
+    /// added on this screen, plus the save's own subtopic and the selected
+    /// one when the catalog doesn't list them (a custom one from another
+    /// device, an old filing, or one made in the topic list), so the
+    /// selected subtopic always has a chip to show selected, in every mode.
     private func allSubs(_ topic: String) -> [String] {
         let base = catalog.subs(topic)
         var extra = addedSubs[topic] ?? []
-        if let pin, pin.topicID == topic, let own = pin.subtopic,
-           !own.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if let pin, pin.topicID == topic, let own = pin.subtopic {
             extra.append(own)
         }
+        if topicID == topic, let subtopic {
+            extra.append(subtopic)
+        }
+        extra.removeAll { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         var added: [String] = []
         for name in extra where !(base + added).contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
             added.append(name)

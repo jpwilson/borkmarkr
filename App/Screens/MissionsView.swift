@@ -633,7 +633,7 @@ struct NewMissionSheet: View {
             }
         }
         .sheet(isPresented: $showingPicker) {
-            TopicPickerSheet(categoryID: $categoryID, subcategory: .constant(nil))
+            TopicPickerSheet(categoryID: $categoryID, subcategory: .constant(nil), topicOnly: true)
                 .environment(\.accent, accent)
         }
         .presentationDetents([.large])

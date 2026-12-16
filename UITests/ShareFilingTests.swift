@@ -144,7 +144,7 @@ final class ShareFilingTests: XCTestCase {
         at(90).press(forDuration: 0.15, thenDragTo: at(0), withVelocity: 250, thenHoldForDuration: 0.3)
         Thread.sleep(forTimeInterval: 1.0)
         XCTAssertEqual(wheelIndex(app), start + 2, "A quarter turn didn't move two")
-        waitFor(any(app, "Status line"), labelContaining: "Filed by you")
+        waitFor(any(app, "Status line"), labelContaining: "Your pick")
         keep("03-spun")
 
         // Back to Fitness (the guess) through "All topics", for its subtopics.
@@ -158,6 +158,13 @@ final class ShareFilingTests: XCTestCase {
         let mobility = chip(app, startingWith: "Mobility")
         XCTAssertTrue(mobility.waitForExistence(timeout: 5), "No Mobility under Fitness")
         mobility.tap()
+        // A touch selects; the list stays until "Use …".
+        let use = app.buttons["picker-use"]
+        waitFor(use, labelContaining: "Use Fitness › Mobility")
+        XCTAssertTrue(app.buttons["Back to the wheel"].exists, "The list closed on a touch")
+        XCTAssertTrue(chip(app, startingWith: "Mobility").isSelected, "Mobility not selected in the list")
+        keep("04b-all-topics-chosen")
+        use.tap()
         waitFor(any(app, "Readout"), labelContaining: "Fitness › Mobility", timeout: 6)
         Thread.sleep(forTimeInterval: 0.8)
         keep("05-picked-fitness-mobility")

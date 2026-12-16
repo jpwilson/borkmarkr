@@ -20,6 +20,12 @@ import SwiftData
 /// wherever you have scrolled to — the sheet opens scrolled to the topic
 /// already picked, which is exactly where the top row is not; and a search
 /// that matches nothing is not "no results", it is "Add topic “Van life”".
+///
+/// **A touch chooses; only the button finishes.** Touching a subtopic, "Just
+/// Fitness", or making a topic or subtopic here selects it and the list
+/// stays open. The pinned "Use Sports › Cycling" writes the choice to the
+/// bindings and closes; Cancel and a swipe close and write nothing. What was
+/// made here stays in the library either way.
 struct TopicPickerSheet: View {
     @Binding var categoryID: String?
     @Binding var subcategory: String?
@@ -27,6 +33,15 @@ struct TopicPickerSheet: View {
     /// picked (the filing screen's "All topics", so Cancel changes nothing):
     /// that topic opens, and its subtopic is marked.
     var current: (topicID: String?, subtopic: String?) = (nil, nil)
+    /// Only a topic is wanted (a side quest's): a subtopic touch chooses
+    /// its topic.
+    var topicOnly = false
+
+    /// What has been chosen here, not yet confirmed.
+    private struct Choice: Equatable {
+        var topicID: String
+        var subtopic: String?
+    }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accent) private var accent
@@ -49,9 +64,7 @@ struct TopicPickerSheet: View {
     @State private var renameDraft = ""
     @State private var confirmingDeleteTopic: CustomTopic?
     @State private var confirmingDeleteSub: CustomSubtopic?
-    @State private var snapshotCategory: String?
-    @State private var snapshotSub: String?
-    @State private var didSnapshot = false
+    @State private var choice: Choice?
     @FocusState private var searchFocused: Bool
 
     private var merged: MergedTaxonomy {
@@ -70,9 +83,27 @@ struct TopicPickerSheet: View {
         )
     }
 
-    /// The filing to mark: what has been picked here, else `current`.
-    private var marked: (topicID: String?, subtopic: String?) {
+    /// What the caller had when the list opened: its bindings, else `current`.
+    private var opening: (topicID: String?, subtopic: String?) {
         categoryID != nil ? (categoryID, subcategory) : current
+    }
+
+    /// The filing to mark: the choice made here, else what it opened on.
+    private var marked: (topicID: String?, subtopic: String?) {
+        choice.map { ($0.topicID, $0.subtopic) } ?? opening
+    }
+
+    private func path(_ topicID: String, _ subtopic: String?) -> String {
+        let name = merged.topic(id: topicID)?.name ?? QuickFileCopy.topicName(topicID)
+        return subtopic.map { "\(name) › \($0)" } ?? name
+    }
+
+    /// "Use Sports › Cycling"; "Keep Fitness › Mobility" with nothing chosen
+    /// (closes, changes nothing); "Pick a topic", disabled, with neither.
+    private var confirmTitle: String {
+        if let choice { return "Use " + path(choice.topicID, choice.subtopic) }
+        if let id = opening.topicID { return "Keep " + path(id, opening.subtopic) }
+        return "Pick a topic"
     }
 
     private var canAddTopicFromFilter: Bool {
@@ -87,7 +118,7 @@ struct TopicPickerSheet: View {
     /// Where a subtopic typed into an empty search would go: the topic that
     /// is open, else the one already picked. The web offers the same.
     private var subtopicHost: Topic? {
-        merged.topic(id: expanded ?? categoryID)
+        merged.topic(id: expanded ?? marked.topicID)
     }
 
     private func canAdd(_ name: String, to topic: Topic) -> Bool {
@@ -99,16 +130,12 @@ struct TopicPickerSheet: View {
             VStack(spacing: 0) {
                 ClaySheetHeader(title: "Pick a topic")
                     .overlay(alignment: .bottomTrailing) {
-                        HStack(spacing: 4) {
-                            Button("Cancel", action: cancel)
-                                .font(.custom("Instrument Sans", size: 15, relativeTo: .subheadline).weight(.semibold))
-                                .foregroundStyle(Tokens.inkSecondary)
-                                .frame(minWidth: Tokens.minTapTarget, minHeight: Tokens.minTapTarget)
-                            Button("Done") { dismiss() }
-                                .buttonStyle(.clayQuiet)
-                        }
-                        .frame(height: 36)
-                        .padding(.trailing, -6)
+                        Button("Cancel") { dismiss() }
+                            .font(.custom("Instrument Sans", size: 15, relativeTo: .subheadline).weight(.semibold))
+                            .foregroundStyle(Tokens.inkSecondary)
+                            .frame(minWidth: Tokens.minTapTarget, minHeight: Tokens.minTapTarget)
+                            .frame(height: 36)
+                            .padding(.trailing, -6)
                     }
                     .padding(.horizontal, Tokens.gutter)
                 searchField
@@ -145,9 +172,18 @@ struct TopicPickerSheet: View {
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         // Pinned, so it is there wherever the list has been
                         // scrolled to — and above the keyboard while typing.
-                        // The empty state carries the same add, so it steps
-                        // aside there.
-                        if !searchFoundNothing { newTopicFooter }
+                        // The empty state carries the same add, so "New
+                        // topic" steps aside there; the confirm button never
+                        // does.
+                        VStack(spacing: 0) {
+                            if !searchFoundNothing { newTopicFooter }
+                            confirmBar
+                        }
+                        .frame(maxWidth: .infinity)
+                        .background(Tokens.paper)
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(Tokens.hairline).frame(height: 1)
+                        }
                     }
                     .onAppear {
                         #if DEBUG
@@ -172,7 +208,7 @@ struct TopicPickerSheet: View {
                 TextField("Name", text: $newSubtopicName)
                 Button("Add") {
                     if let topic = newSubtopicTopic {
-                        addSubtopic(newSubtopicName, to: topic, dismissAfter: false)
+                        addSubtopic(newSubtopicName, to: topic)
                     }
                     newSubtopicTopic = nil
                     newSubtopicName = ""
@@ -182,7 +218,7 @@ struct TopicPickerSheet: View {
                     newSubtopicName = ""
                 }
             } message: {
-                Text(newSubtopicTopic.map { "Added under \($0.name). You can add another, or tap Done." } ?? "")
+                Text(newSubtopicTopic.map { "A subtopic of \($0.name). You can add more than one." } ?? "")
             }
             .alert("New topic", isPresented: $showingNewTopic) {
                 TextField("Name", text: $newTopicName)
@@ -206,7 +242,14 @@ struct TopicPickerSheet: View {
                                         set: { if !$0 { renamingSub = nil } })) {
                 TextField("Name", text: $renameDraft)
                 Button("Save") {
-                    if let entry = renamingSub { Store.renameSubtopic(entry, to: renameDraft, in: context) }
+                    if let entry = renamingSub {
+                        let old = entry.name
+                        Store.renameSubtopic(entry, to: renameDraft, in: context)
+                        if let chosen = choice, chosen.topicID == entry.categoryID,
+                           chosen.subtopic?.caseInsensitiveCompare(old) == .orderedSame {
+                            choice?.subtopic = entry.name
+                        }
+                    }
                     renamingSub = nil
                 }
                 Button("Cancel", role: .cancel) { renamingSub = nil }
@@ -224,6 +267,7 @@ struct TopicPickerSheet: View {
                             categoryID = nil
                             subcategory = nil
                         }
+                        if choice?.topicID == topic.id { choice = nil }
                         if expanded == topic.id { expanded = nil }
                     }
                     confirmingDeleteTopic = nil
@@ -242,6 +286,10 @@ struct TopicPickerSheet: View {
                     if let entry = confirmingDeleteSub {
                         Store.deleteSubtopic(entry, in: context)
                         if subcategory == entry.name { subcategory = nil }
+                        if let chosen = choice, chosen.topicID == entry.categoryID,
+                           chosen.subtopic?.caseInsensitiveCompare(entry.name) == .orderedSame {
+                            choice?.subtopic = nil
+                        }
                     }
                     confirmingDeleteSub = nil
                 }
@@ -251,11 +299,6 @@ struct TopicPickerSheet: View {
         .presentationDetents([.large])
         .claySheet()
         .onAppear {
-            if !didSnapshot {
-                snapshotCategory = categoryID
-                snapshotSub = subcategory
-                didSnapshot = true
-            }
             if expanded == nil {
                 expanded = categoryID ?? current.topicID
             }
@@ -325,7 +368,7 @@ struct TopicPickerSheet: View {
             if let host = subtopicHost, canAdd(trimmedFilter, to: host) {
                 addChip(label: "Use \u{201C}\(trimmedFilter)\u{201D} as a subtopic of \(host.name)",
                         palette: host.palette) {
-                    addSubtopic(trimmedFilter, to: host, dismissAfter: true)
+                    addSubtopic(trimmedFilter, to: host)
                 }
                 .padding(.leading, 2)
             }
@@ -399,12 +442,17 @@ struct TopicPickerSheet: View {
         .buttonStyle(PressableStyle())
         .padding(.horizontal, Tokens.gutter)
         .padding(.top, 10)
-        .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
-        .background(Tokens.paper)
-        .overlay(alignment: .top) {
-            Rectangle().fill(Tokens.hairline).frame(height: 1)
-        }
+    }
+
+    /// The one way to finish: the filing screen's coral Done pill, saying
+    /// what it will do. It writes the choice to the bindings, then closes.
+    private var confirmBar: some View {
+        FilingDoneBar(style: .app(accent), gutter: Tokens.gutter, title: confirmTitle,
+                      isEnabled: choice != nil || opening.topicID != nil,
+                      identifier: "picker-use",
+                      hint: choice == nil ? "Closes. Nothing changes." : "Files it there and closes.",
+                      action: confirm)
     }
 
     private func topicRow(_ topic: Topic) -> some View {
@@ -472,11 +520,7 @@ struct TopicPickerSheet: View {
                     custom: Set(subs.filter { merged.isCustom($0, in: topic) }),
                     highlighted: highlighted,
                     selected: marked.topicID == topic.id ? marked.subtopic : nil,
-                    onPick: { sub in
-                        categoryID = topic.id
-                        subcategory = sub
-                        dismiss()
-                    },
+                    onPick: { sub in choose(sub, in: topic.id) },
                     onRename: { name in
                         guard let entry = customSub(named: name, in: topic.id) else { return }
                         renameDraft = entry.name
@@ -499,22 +543,31 @@ struct TopicPickerSheet: View {
                     if canAdd(trimmedFilter, to: topic), !trimmedFilter.isEmpty {
                         addChip(label: "Use \u{201C}\(trimmedFilter)\u{201D} as a subtopic",
                                 palette: topic.palette) {
-                            addSubtopic(trimmedFilter, to: topic, dismissAfter: true)
+                            addSubtopic(trimmedFilter, to: topic)
                         }
                     }
                 }
                 .padding(.top, 2)
 
+                let justOn = marked.topicID == topic.id && marked.subtopic == nil
                 Button {
-                    categoryID = topic.id
-                    subcategory = nil
-                    dismiss()
+                    choice = Choice(topicID: topic.id, subtopic: nil)
+                    Haptics.tap()
                 } label: {
-                    Text("Just \(topic.name) — no subtopic")
-                        .textRole(.chip, color: Tokens.inkSecondary)
-                        .frame(minHeight: Tokens.minTapTarget)
+                    HStack(spacing: 5) {
+                        if justOn {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        Text("Just \(topic.name) — no subtopic")
+                            .textRole(.chip, color: justOn ? Tokens.ink : Tokens.inkSecondary)
+                    }
+                    .foregroundStyle(Tokens.ink)
+                    .frame(minHeight: Tokens.minTapTarget)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(justOn ? .isSelected : [])
             }
         }
         .padding(.horizontal, 14)
@@ -600,13 +653,32 @@ struct TopicPickerSheet: View {
         }
     }
 
-    private func cancel() {
-        categoryID = snapshotCategory
-        subcategory = snapshotSub
+    /// A subtopic chip: selects it (clearing any other choice); touching
+    /// the selected one leaves its topic chosen with no subtopic. With
+    /// `topicOnly`, it chooses its topic. The list stays open.
+    private func choose(_ sub: String, in topicID: String) {
+        if topicOnly {
+            choice = Choice(topicID: topicID, subtopic: nil)
+        } else if marked.topicID == topicID,
+                  marked.subtopic?.caseInsensitiveCompare(sub) == .orderedSame {
+            choice = Choice(topicID: topicID, subtopic: nil)
+        } else {
+            choice = Choice(topicID: topicID, subtopic: sub)
+        }
+        Haptics.tap()
+    }
+
+    /// The pinned button: the choice goes to the bindings, then the list
+    /// closes. With no choice it closes and changes nothing ("Keep …").
+    private func confirm() {
+        if let choice {
+            categoryID = choice.topicID
+            subcategory = topicOnly ? nil : choice.subtopic
+        }
         dismiss()
     }
 
-    private func addSubtopic(_ raw: String, to topic: Topic, dismissAfter: Bool) {
+    private func addSubtopic(_ raw: String, to topic: Topic) {
         let formatted = TaxonomyName.formatted(raw)
         guard !formatted.isEmpty else { return }
         if canAdd(formatted, to: topic) {
@@ -619,10 +691,8 @@ struct TopicPickerSheet: View {
         let existingName = merged.subs(for: topic).first {
             $0.caseInsensitiveCompare(formatted) == .orderedSame
         }
-        categoryID = topic.id
-        subcategory = existingName ?? formatted
+        choice = Choice(topicID: topic.id, subtopic: topicOnly ? nil : (existingName ?? formatted))
         expanded = topic.id
-        if dismissAfter { dismiss() }
     }
 
     private func addTopic(_ raw: String) {
@@ -631,8 +701,7 @@ struct TopicPickerSheet: View {
         filter = ""
 
         if let existing = customTopics.first(where: { $0.name.caseInsensitiveCompare(formatted) == .orderedSame }) {
-            categoryID = existing.id
-            subcategory = nil
+            choice = Choice(topicID: existing.id, subtopic: nil)
             expanded = existing.id
             newTopicName = ""
             Haptics.tap()
@@ -640,8 +709,7 @@ struct TopicPickerSheet: View {
         }
 
         if let builtin = Taxonomy.all.first(where: { $0.name.caseInsensitiveCompare(formatted) == .orderedSame }) {
-            categoryID = builtin.id
-            subcategory = nil
+            choice = Choice(topicID: builtin.id, subtopic: nil)
             expanded = builtin.id
             newTopicName = ""
             Haptics.tap()
@@ -656,8 +724,7 @@ struct TopicPickerSheet: View {
             existing.name = formatted
             existing.updatedAt = .now
             try? context.save()
-            categoryID = existing.id
-            subcategory = nil
+            choice = Choice(topicID: existing.id, subtopic: nil)
             expanded = existing.id
             newTopicName = ""
             Haptics.success()
@@ -667,8 +734,7 @@ struct TopicPickerSheet: View {
         let topic = CustomTopic(name: formatted, hue: CustomTopic.nextHue(existing: customTopics))
         context.insert(topic)
         try? context.save()
-        categoryID = topic.id
-        subcategory = nil
+        choice = Choice(topicID: topic.id, subtopic: nil)
         expanded = topic.id
         newTopicName = ""
         Haptics.success()

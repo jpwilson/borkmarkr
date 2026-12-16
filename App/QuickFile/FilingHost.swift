@@ -204,6 +204,22 @@ enum FilingHost {
         return state
     }
 
+    /// After the topic list ("All topics") closes, confirmed or not, and
+    /// before its pick is applied: the screen learns the topics and
+    /// subtopics made there. Read live from `context`, not from a view's
+    /// `@Query` arrays, which may not have caught up yet.
+    static func refresh(_ state: FilingState, context: ModelContext) {
+        let topicsNow = (try? context.fetch(FetchDescriptor<CustomTopic>(
+            predicate: #Predicate { $0.deletedAt == nil }))) ?? []
+        let subsNow = (try? context.fetch(FetchDescriptor<CustomSubtopic>(
+            predicate: #Predicate { $0.deletedAt == nil }))) ?? []
+        let bookmarks = (try? context.fetch(FetchDescriptor<Bookmark>(
+            predicate: #Predicate { $0.deletedAt == nil }))) ?? []
+        state.refresh(
+            catalog: catalog(bookmarks: bookmarks, customTopics: topicsNow, customSubtopics: subsNow),
+            topics: topics(custom: topicsNow))
+    }
+
     /// "+ Add “…” as a subtopic" keeps a `CustomSubtopic`, as the topic
     /// picker does.
     private static func keepSubtopics(_ state: FilingState, context: ModelContext) {

@@ -2195,3 +2195,37 @@ builders worked from is `release/filing-rebuild/DESIGN.md`.
   self-closing sheet lost people's typing most often), and a second "details"
   step after the wheel (the audit's main finding was that people never found
   what was behind it).
+
+## A touch chooses; only a button that says so finishes (fix/filing-save-on-done, 1.5 build 26)
+
+The owner, 16 Dec 2026, on 1.5 (25) on their phone: "If I create a new topic or
+subtopic, as soon as I touch the subtopic, it saves. That's a major problem…
+You should be able to add topics and subtopics and tags and titles and all of
+that and then only click Done. It shouldn't automatically do that."
+
+Walking the same steps showed three things. In "Pick a topic", touching a
+subtopic closed the list at once. The screen underneath then said "Filed by
+you", though Done had not been pressed. And the subtopics just made in the list
+were missing from the Subtopics row ("0, None yet"), because the screen's
+catalog was a snapshot taken when it opened.
+
+- **"Pick a topic" never closes on a touch.** A touch on a subtopic or on
+  "Just Fitness" marks it and the list stays; a second touch on the marked
+  subtopic clears it. New topics and subtopics are created, marked, and the
+  list stays. One pinned coral button finishes: "Use Sports › Cycling". With
+  nothing chosen it reads "Keep Fitness › Mobility" (closes, changes nothing)
+  or is disabled. Cancel and a swipe down change nothing: the sheet holds the
+  choice itself and writes the caller's bindings only on that button. The
+  small top-right Done is gone, so there is no second "Done" under the filing
+  screen's.
+- **The share sheet's list follows the same rule**, with the same button.
+- **The filing screen learns what the list made.** When the list closes,
+  `FilingHost.refresh` reads the live topics and subtopics from the store and
+  hands `FilingState` a new catalog, and the selected subtopic is always in the
+  Subtopics row, in every mode.
+- **The status line says "Your pick" until Done.** "Filed by you" is kept for
+  a save the person filed earlier and has not changed on this screen.
+- Unchanged, on purpose: each change is still written as it is made, so a
+  crash or a swipe loses nothing, and a swipe still gives a toast with Undo.
+  The owner was told and can ask for a swipe to discard instead.
+- "Sort your borks" keeps its one tap per card; it is a different job.

@@ -112,9 +112,13 @@ struct EditSaveSheet: View {
         showingPicker = true
     }
 
-    /// A pick from "All topics" spins the wheel to it, as if spun to.
+    /// "All topics" closed (confirmed, cancelled or swiped): the screen
+    /// learns the topics and subtopics made there, then a confirmed pick
+    /// spins the wheel to it, as if spun to.
     private func filePick() {
-        guard let topic = pickedTopic, let filing else { return }
+        guard let filing else { return }
+        FilingHost.refresh(filing, context: context)
+        guard let topic = pickedTopic else { return }
         filing.pick(topicID: topic, subtopic: pickedSub)
     }
 

@@ -35,6 +35,7 @@ final class QuickFileShareTests: XCTestCase {
         XCTAssertEqual(probe.writes.count, before + 1)
         XCTAssertEqual(probe.writes.last?.categoryID, "recipes")
         XCTAssertEqual(probe.writes.last?.filingSource, "user")
+        XCTAssertEqual(sure.state.status, .picked, "“Your pick” until Done, never “Filed by you”")
         sure.state.tapSubtopic("Meal prep")
         XCTAssertEqual(probe.writes.last?.subcategory, "Meal prep")
     }

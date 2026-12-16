@@ -875,9 +875,17 @@ struct FilingNoteField: View {
 /// The one Done: a plain coral pill, full width, pinned at the bottom. No
 /// band, no timer; nothing closes by itself. `FilingDock` draws the paper
 /// and hairline behind it.
+///
+/// The topic lists' "Use Sports › Cycling" is the same pill with its own
+/// `title` (one line, truncated in the middle), `identifier` and `hint`;
+/// `isEnabled` false draws it faded and inert ("Pick a topic").
 struct FilingDoneBar: View {
     var style: QuickFileStyle = .system
     var gutter: CGFloat = 20
+    var title: String = QuickFileCopy.done
+    var isEnabled = true
+    var identifier: String? = nil
+    var hint: String = QuickFileCopy.doneHint
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var font: CGFloat = 17
@@ -887,18 +895,24 @@ struct FilingDoneBar: View {
 
     var body: some View {
         Button(action: action) {
-            Text(QuickFileCopy.done)
+            Text(title)
                 .font(style.ui(min(font, 30), .semibold))
                 .foregroundStyle(Color.white)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .padding(.horizontal, 20)
                 .frame(maxWidth: .infinity)
                 .frame(height: max(54, min(font, 30) + 26))
                 .background(Capsule().fill(style.accent))
                 .overlay(QuickFileTopEdge(base: Capsule(), depth: 1.5).fill(Color.white.opacity(0.4)))
-                .shadow(color: Self.glow, radius: 10, y: 8)
+                .shadow(color: isEnabled ? Self.glow : .clear, radius: 10, y: 8)
+                .opacity(isEnabled ? 1 : 0.45)
                 .contentShape(Capsule())
         }
         .buttonStyle(QuickFilePressStyle())
-        .accessibilityHint(QuickFileCopy.doneHint)
+        .disabled(!isEnabled)
+        .accessibilityHint(hint)
+        .accessibilityIdentifier(identifier ?? "")
         .padding(.horizontal, gutter)
         .padding(.top, 12)
         .padding(.bottom, 8)

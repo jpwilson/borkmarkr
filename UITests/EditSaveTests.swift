@@ -384,6 +384,12 @@ final class EditSaveTests: XCTestCase {
         let keyboard = app.keyboards.firstMatch
         if keyboard.exists { XCTAssertLessThan(frame.maxY, keyboard.frame.minY, "Cycling is under the keyboard") }
         cycling.tap()
+        // A touch selects; the list stays until "Use …".
+        let use = app.buttons["picker-use"]
+        waitFor(use, label: "Use Sports › Cycling")
+        XCTAssertTrue(app.staticTexts["Pick a topic"].exists, "The list closed on a touch")
+        XCTAssertTrue(cycling.isSelected, "Cycling not selected in the list")
+        use.tap()
         waitGone(app.staticTexts["Pick a topic"], "Pick a topic")
         waitFor(any(app, "Readout"), label: "Sports › Cycling", timeout: 6)
         Thread.sleep(forTimeInterval: 0.8)
