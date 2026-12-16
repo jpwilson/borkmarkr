@@ -288,8 +288,51 @@
   .qs-s { color: var(--meta); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .qs-go { align-self: flex-start; margin-top: 7px; }
   @media (max-width: 480px) { .quest-seed { flex-basis: min(300px, 84vw); } }
+  /* Side quests, explained (DESIGN.md §6): the one line and its ⓘ under the heading */
+  .quest-line { margin: -2px 0 12px; color: var(--meta); font-size: 13px; line-height: 18px; font-weight: 500; }
+  .qhelp { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0;
+    margin: -2px 0 0 2px; vertical-align: middle; border: 1.5px solid var(--dashed); border-radius: 50%;
+    background: var(--surface); color: var(--ink-2); font: 700 12px/1 var(--font-head); cursor: pointer; }
+  .qhelp::before { content: ""; position: absolute; inset: -11px; }
+  .qhelp:hover, .qhelp[aria-expanded=true] { border-color: var(--ink); color: var(--ink); }
+  /* Suggestions: a label of their own, dashed and untinted, so a suggestion
+     never looks like a quest that exists. Only "Start" acts. */
+  .quest-sublabel { margin: 16px 0 8px; color: var(--meta); font-size: 11px; line-height: 14px; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase; }
+  .quest-suggs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .quest-sugg, .quest-example { display: flex; align-items: center; gap: 12px; min-height: 56px; min-width: 0;
+    padding: 8px 8px 8px 10px; border: 1.5px dashed var(--dashed); border-radius: var(--r-card); background: none; }
+  .quest-sugg .quest-art, .quest-example .quest-art { width: 36px; height: 36px; aspect-ratio: auto;
+    border-radius: var(--r-thumb); flex: 0 0 auto; }
+  .quest-sugg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .quest-sugg .quest-t, .quest-example .quest-t { -webkit-line-clamp: 1; }
+  .quest-sugg .quest-m, .quest-example .quest-m { color: var(--meta); margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quest-sugg-go { position: relative; flex: 0 0 auto; height: 36px; padding: 0 16px; border: 1px solid var(--hairline);
+    border-radius: 999px; background: var(--surface); color: var(--coral-deep); font-weight: 600; font-size: 14px; }
+  .quest-sugg-go::before { content: ""; position: absolute; inset: -4px 0; }
+  .quest-sugg-go:hover { border-color: var(--coral-deep); }
+  .quest-example-tag { flex: 0 0 auto; margin-right: 4px; padding: 3px 8px; border-radius: 999px; background: var(--control);
+    color: var(--ink-2); font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .quest-new.quest-start { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 12px; }
+  .quests + .quest-start { margin-top: 10px; }
+  /* The ⓘ popover (openSideQuestHelp): placed by script beside its button */
+  .quest-help { position: fixed; inset: auto; margin: 0; z-index: 1000; box-sizing: border-box; max-height: calc(100vh - 32px);
+    overflow: auto; padding: 18px 18px 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--hairline);
+    border-radius: var(--r-card); box-shadow: 0 14px 36px rgba(25,21,16,.16); text-align: left; }
+  .quest-help[hidden], .quest-help:not([popover]):not(.is-open) { display: none; }
+  .quest-help:focus { outline: none; }
+  .quest-help h2 { margin: 0 0 6px; font: 700 17px/22px var(--font-head); letter-spacing: -.01em; }
+  .quest-help p { margin: 0 0 8px; font-size: 15px; line-height: 21px; }
+  .quest-help .quest-help-why { color: var(--ink-2); font-size: 14px; line-height: 20px; }
+  .quest-help ol { margin: 6px 0 14px; padding-left: 20px; font-size: 14px; line-height: 19px; }
+  .quest-help li { margin: 0 0 8px; padding-left: 2px; }
+  .quest-help li b { font-weight: 600; }
+  .quest-help li p { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; line-height: 18px; }
+  .quest-help-ok { background: var(--ink); color: #fff; }
   /* ── /region:library-rail ── */
   /* ── region:quest-dialog ── */
+  /* What a side quest is, above the name field: body text, not a hint */
+  .quest-intro { margin: 0 0 14px; color: var(--ink); font-size: 15px; line-height: 21px; font-weight: 500; }
   .todo-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--hairline); }
   .todo-row input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--coral); }
   .todo-row span { flex: 1; font-size: 15px; }
@@ -1922,9 +1965,10 @@
 <dialog id="quest-dialog" aria-labelledby="quest-h">
   <h2 id="quest-h">Start a side quest</h2>
   <img id="quest-editor-art" class="account-art" src="/img/quests/compass.jpg" alt="">
-  <p class="hint" style="margin:0 0 4px">A side quest is why you kept something — get better at running, pick a van, learn pottery.</p>
+  <!-- The line that says what a side quest is (Words.sideQuestLine, set by openQuest), and its ⓘ. -->
+  <p class="quest-intro"><span id="quest-intro-line"></span> <button type="button" class="qhelp" data-quest-help aria-label="What is a side quest?" aria-describedby="quest-intro-line" aria-haspopup="dialog" aria-expanded="false" aria-controls="quest-help"><span aria-hidden="true">i</span></button></p>
   <label class="field-label" for="quest-title">What are you working on?</label>
-  <input class="field" id="quest-title" placeholder="Run a faster 10k" autocomplete="off" maxlength="80">
+  <input class="field" id="quest-title" placeholder="e.g. Run a faster 10k" autocomplete="off" maxlength="80" aria-describedby="quest-intro-line">
   <label class="field-label" for="quest-detail">Why this matters <span class="opt">(optional)</span></label>
   <textarea class="field" id="quest-detail" placeholder="What would progress look like?" maxlength="2000"></textarea>
   <section class="quest-brief" aria-label="Quest summary">
@@ -3541,14 +3585,11 @@ function renderLibrary(all, s) {
     /* ── region:library-rail ── */
     // The side quests, drawn once and shown in one of two places: as a strip
     // after the feed's second row on a phone or tablet, or as slim rows in the
-    // rail from 1100px (library-layout.css shows the one that fits).
-    const questCards = quests.map(m => questCardHTML(m)).join("");
-    const suggested = seeds.map(seed => `<button class="quest-card" data-seed="${esc(seed.id)}" style="${questLook(seed.category_id)}">
-      <img class="quest-art" src="${questArt(seed.category_id, seed.title, seed.subcategory)}" alt="" data-fb="art">
-      <span><span class="quest-t">${esc(seed.title)}</span><span class="quest-m">Suggested · ${plural(seed.bookmark_ids.length, "bookmark")}</span></span></button>`).join("");
-    const questBody = `<div class="h-row"><h2 class="h-title">Your side quests</h2><button class="h-more" data-act="library-quests">See all</button></div>
-      ${quests.length || seeds.length ? `<div class="quests">${questCards}${suggested}<button class="quest-new" data-quest="">+ Start a side quest</button></div>` : questStarterHTML()}`;
-    questStrip = `<section class="feed-quests" aria-label="Your side quests">${questBody}</section>`;
+    // rail from 1100px (library-layout.css shows the one that fits). It says
+    // what a side quest is (DESIGN.md §6); suggestions sit under a label of
+    // their own and only their "Start" button does anything.
+    const questBody = questRailHTML(quests, seeds);
+    questStrip = `<section class="feed-quests" aria-label="${Words.sideQuests}">${questBody}</section>`;
     /* ── /region:library-rail ── */
     if (memo.get("home-sections") !== key + `|${sort.unfiled}|${sort.guesses}`) {
       memo.set("home-sections", key + `|${sort.unfiled}|${sort.guesses}`);
@@ -3559,7 +3600,7 @@ function renderLibrary(all, s) {
       home.innerHTML = `<div class="lib-intro"><div class="lib-hello"><h1>Your library</h1><p>${stats}</p></div>
         <button class="library-search" data-act="library-search">${SEARCH_ICON}<span>Search all your bookmarks</span></button></div>
         ${sortCardHTML(sort)}
-        <section class="lib-quests" aria-label="Your side quests">${questBody}</section>
+        <section class="lib-quests" aria-label="${Words.sideQuests}">${questBody}</section>
         ${topTopics.length ? `<section class="lib-topics" aria-label="Top topics"><div class="h-row"><h2 class="h-title">Top topics</h2><button class="h-more" data-tab-link="browse">Browse</button></div>
         <div class="topic-pills">${topicPillsHTML(all, 8)}</div></section>` : ""}`;
     }
@@ -3773,13 +3814,130 @@ function renderBrowseQuests() {
     : questGuideHTML(true);
 }
 /* ── region:quest-guide ── */
+/* ── Side quests, explained (DESIGN.md §6) ──
+   One line wherever a quest is offered, an ⓘ that opens the longer answer,
+   and the three steps, all from Words. */
+const questStepsHTML = () => `<ol>${Words.sideQuestSteps.map(([b, p]) => `<li><b>${esc(b)}</b><p>${esc(p)}</p></li>`).join("")}</ol>`;
 function questGuideHTML(empty) {
-  const steps = `<ol><li><b>Choose something you want to do.</b><p>Get better at running, decide on a van, learn pottery.</p></li>
-    <li><b>Add the bookmarks that help.</b><p>Bring posts from different apps together around that goal.</p></li>
-    <li><b>Turn a save into a next step.</b><p>Write a small action, try it, then come back and tick it off.</p></li></ol>`;
-  return empty ? `<section class="quest-guide"><img src="/img/quests/rabbit.jpg" alt=""><div><h1>What are you working on?</h1><p>A topic files what something is. A side quest is what you want to do with it.</p>${steps}<button class="btn-sm btn-coral" data-quest="">Start a side quest</button></div></section>`
-    : `<details class="quest-guide-more"><summary>How side quests work</summary>${steps}</details>`;
+  // Open until the person has a quest; folded under the board after.
+  return empty ? `<section class="quest-guide"><img src="/img/quests/rabbit.jpg" alt=""><div><h1>What are you working on?</h1><p>${esc(Words.sideQuestLine)} ${esc(Words.sideQuestWhy)}</p>${questStepsHTML()}<button class="btn-sm btn-coral" data-quest="">${Words.sideQuestStart}</button></div></section>`
+    : `<details class="quest-guide-more"><summary>${Words.sideQuestGuideMore}</summary><p>${esc(Words.sideQuestLine)} ${esc(Words.sideQuestWhy)}</p>${questStepsHTML()}</details>`;
 }
+/** The ⓘ button. Any surface that offers a side quest may use it; a click
+    opens the popover below (wired once, by the listener at the end). */
+const questHelpButtonHTML = () => `<button type="button" class="qhelp" data-quest-help aria-label="${Words.sideQuestHelpLabel}" aria-describedby="quest-help-line" aria-haspopup="dialog" aria-expanded="false" aria-controls="quest-help"><span aria-hidden="true">i</span></button>`;
+
+/* The Library rail's side quests: heading, the line, the person's own quests,
+   then (apart, under their own label) suggestions with a Start button, then
+   "+ Start a side quest". A suggestion is dashed and carries no tint, so it
+   never looks like a quest that exists; only its Start button acts, and that
+   opens the quest dialog filled in (nothing is made until "Save quest"). */
+function questRailHTML(quests, allSeeds) {
+  // A suggestion named like a quest you have would read as that quest: leave it out.
+  const names = new Set(quests.map(m => fold(m.title || "")));
+  const seeds = allSeeds.filter(s => !names.has(fold(s.title || "")));
+  const head = `<div class="h-row"><h2 class="h-title">${Words.sideQuests}</h2><button class="h-more" data-act="library-quests">See all</button></div>
+    <p class="quest-line">${esc(Words.sideQuestLine)} ${questHelpButtonHTML()}</p>`;
+  const own = quests.length ? `<div class="quests">${quests.map(questRailCardHTML).join("")}</div>` : "";
+  const suggested = seeds.length ? `<p class="quest-sublabel">${Words.sideQuestSuggestedLabel}</p>
+    <ul class="quest-suggs" aria-label="${Words.sideQuestSuggestedLabel}">${seeds.map(questSuggestionHTML).join("")}</ul>` : "";
+  const example = quests.length || seeds.length ? "" : `<div class="quest-example">
+      <img class="quest-art" src="/img/quests/run.jpg" alt="" data-fb="remove">
+      <span class="quest-sugg-text"><span class="quest-t">${Words.sideQuestExampleTitle}</span><span class="quest-m">${Words.sideQuestExampleMeta}</span></span>
+      <span class="quest-example-tag">${Words.sideQuestExampleTag}</span></div>`;
+  return `${head}${own}${suggested}${example}<button class="quest-new quest-start" data-quest="">+ ${Words.sideQuestStart}</button>`;
+}
+function questRailCardHTML(m) {
+  const left = (m.todos || []).filter(t => !t.done).length;
+  const n = (m.bookmark_ids || []).length;
+  const meta = [n ? Words.noun(n) : null, left ? Words.sideQuestStepsLeft(left) : null].filter(Boolean).join(" · ") || Words.sideQuestJustStarted;
+  return `<button class="quest-card" data-quest="${esc(m.id)}" style="${questLook(m.category_id)}">
+    <img class="quest-art" src="${questArt(m.category_id, m.title)}" alt="" data-fb="art">
+    <span><span class="quest-t">${esc(m.title)}</span><span class="quest-m">${meta}</span></span></button>`;
+}
+function questSuggestionHTML(seed) {
+  const from = Words.sideQuestSuggestedFrom(seed.bookmark_ids.length, topicFor(seed.category_id)?.name);
+  return `<li class="quest-sugg">
+    <img class="quest-art" src="${questArt(seed.category_id, seed.title, seed.subcategory)}" alt="" data-fb="art">
+    <span class="quest-sugg-text"><span class="quest-t">${esc(seed.title)}</span><span class="quest-m">${esc(from)}</span></span>
+    <button type="button" class="quest-sugg-go" data-seed="${esc(seed.id)}" aria-label="${esc(Words.sideQuestSuggestedStartLabel(seed.title))}">${Words.sideQuestSuggestedStart}</button></li>`;
+}
+
+/* ── The ⓘ popover: what a side quest is ──
+   openSideQuestHelp(anchor) opens it beside `anchor` (the button that asked;
+   focus returns there on close), or closes it when it is already open for
+   that anchor. It lives in the top layer (popover="manual"), and moves into
+   the anchor's open modal dialog when there is one, so it works over the save
+   sheet too. Esc, "Got it", a press outside or tabbing away closes it; so does
+   closeSideQuestHelp(). */
+let questHelpAnchor = null;
+function questHelpEl() {
+  let el = document.getElementById("quest-help");
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = "quest-help"; el.className = "quest-help"; el.hidden = true; el.tabIndex = -1;
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-labelledby", "quest-help-h");
+  el.setAttribute("aria-describedby", "quest-help-line");
+  if (typeof el.showPopover === "function") el.setAttribute("popover", "manual");
+  el.innerHTML = `<h2 id="quest-help-h">${Words.sideQuestHelpLabel}</h2>
+    <p id="quest-help-line">${esc(Words.sideQuestLine)}</p><p class="quest-help-why">${esc(Words.sideQuestWhy)}</p>
+    ${questStepsHTML()}<button type="button" class="btn-sm quest-help-ok">${Words.sideQuestHelpClose}</button>`;
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeSideQuestHelp(); }
+  });
+  el.addEventListener("focusout", (e) => { if (e.relatedTarget && !el.contains(e.relatedTarget)) closeSideQuestHelp(false); });
+  el.querySelector(".quest-help-ok").addEventListener("click", () => closeSideQuestHelp());
+  // A press outside closes it (a press on an ⓘ is the click listener's to decide).
+  document.addEventListener("pointerdown", (e) => {
+    if (!el.hidden && !el.contains(e.target) && !e.target.closest("[data-quest-help]")) closeSideQuestHelp(false);
+  }, true);
+  document.body.appendChild(el);
+  return el;
+}
+function openSideQuestHelp(anchor) {
+  const el = questHelpEl();
+  if (!el.hidden && questHelpAnchor === anchor) { closeSideQuestHelp(); return; }
+  closeSideQuestHelp(false);
+  questHelpAnchor = anchor || null;
+  // Inside an open modal dialog, live in it: the rest of the page is inert.
+  const host = (anchor && anchor.closest("dialog[open]")) || document.body;
+  if (el.parentNode !== host) host.appendChild(el);
+  el.hidden = false;
+  if (el.showPopover) el.showPopover(); else el.classList.add("is-open");
+  if (anchor) anchor.setAttribute("aria-expanded", "true");
+  placeSideQuestHelp();
+  el.focus({ preventScroll: true });
+}
+function placeSideQuestHelp() {
+  const el = document.getElementById("quest-help"), anchor = questHelpAnchor;
+  if (!el || el.hidden) return;
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight, w = Math.min(340, vw - 32);
+  el.style.width = w + "px";
+  const r = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { left: vw / 2, width: 0, top: vh / 4, bottom: vh / 4 };
+  const h = el.offsetHeight;
+  const left = Math.max(16, Math.min(vw - w - 16, r.left + r.width / 2 - w / 2));
+  const below = r.bottom + 8, above = r.top - h - 8;
+  const top = below + h <= vh - 16 || above < 16 ? Math.max(16, Math.min(below, vh - h - 16)) : above;
+  el.style.left = left + "px"; el.style.top = top + "px";
+}
+function closeSideQuestHelp(returnFocus = true) {
+  const el = document.getElementById("quest-help");
+  if (!el || el.hidden) return;
+  const back = returnFocus && (el.contains(document.activeElement) || document.activeElement === document.body);
+  if (el.hidePopover && el.matches(":popover-open")) el.hidePopover();
+  el.hidden = true; el.classList.remove("is-open");
+  const a = questHelpAnchor;
+  if (a) { a.setAttribute("aria-expanded", "false"); if (back && a.isConnected) a.focus({ preventScroll: true }); }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-quest-help]");
+  if (b) { e.preventDefault(); openSideQuestHelp(b); }
+});
+// It stays beside its button while the page scrolls or resizes.
+const questHelpFollow = () => requestAnimationFrame(placeSideQuestHelp);
+window.addEventListener("resize", questHelpFollow);
+document.addEventListener("scroll", questHelpFollow, { capture: true, passive: true });
 /* ── /region:quest-guide ── */
 
 /* ── region:browse-drill ── */
@@ -6158,7 +6316,9 @@ function openQuest(id) {
     : { id: uuid().toUpperCase(), title: "", detail: null, category_id: null,
         bookmark_ids: [], habit_name: null, completed_days: [], todos: [], is_archived: false,
         created_at: new Date().toISOString() };
-  $("quest-h").textContent = m ? "Side quest" : "Start a side quest";
+  $("quest-h").textContent = m ? "Side quest" : Words.sideQuestStart;
+  $("quest-intro-line").textContent = Words.sideQuestLine;
+  $("quest-title").placeholder = Words.sideQuestTitlePlaceholder;
   $("quest-delete").hidden = !m;
   $("quest-title").value = questDraft.title || "";
   $("quest-detail").value = questDraft.detail || "";

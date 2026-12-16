@@ -100,8 +100,10 @@ const PLAN = [
     js: `(async()=>{${PASTE_BODY(X_PASTE)};await new Promise(r=>setTimeout(r,4000));${TYPE_TAG}})()` },
   { name: "26-tag-added", path: "/", signedIn: true, isolated: true, after: 800,
     js: `(async()=>{${PASTE_BODY(X_PASTE)};await new Promise(r=>setTimeout(r,4000));${TYPE_TAG};await new Promise(r=>setTimeout(r,300));t.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));return true})()` },
-  { name: "27-side-quest-help", path: "/", signedIn: true,
-    js: `(()=>{const b=[...document.querySelectorAll('[data-quest=""]')].find(x=>x.offsetParent);b&&b.click();return !!b})()` },
+  // The Library's side quests with the ⓘ popover open (on a phone, the strip
+  // in the feed, scrolled into view first).
+  { name: "27-side-quest-help", path: "/", signedIn: true, after: 800,
+    js: `(async()=>{const b=[...document.querySelectorAll('[data-quest-help]')].find(x=>x.offsetParent);if(!b)return false;const r=b.getBoundingClientRect();if(r.top<90||r.bottom>innerHeight-320){(b.closest("section")||b).scrollIntoView({block:"start"});window.scrollBy(0,-90)}await new Promise(r=>setTimeout(r,400));b.click();return true})()` },
 ].filter((s) => !ONLY.length || ONLY.includes(s.name));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
