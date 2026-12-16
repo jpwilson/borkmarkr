@@ -6,21 +6,24 @@
    flock is one draw call and a frame at t is the same frame whenever it is
    asked for.
 
-   The geometry is a two-triangle V: a body point and two wings. `wing` in
-   the vertex buffer is -1, 0, +1 across the span, and the vertex shader
-   folds the tips up and down from that. */
+   Wing displacement grows towards the tips. */
 import * as THREE from "three";
+import { gull } from "./seabirds.js";
 import { ATMOS_PARS, groundAt } from "./island-terrain.js";
 import { clamp, noise2 } from "./island-layout.js";
 
 function birdGeometry() {
   const g = new THREE.BufferGeometry();
-  // body at the origin, a tail behind it, a tip either side
-  const pos = [
-    0, 0, 0.22, 0, 0, -0.30, -1, 0, 0.02,
-    0, 0, 0.22, 1, 0, 0.02, 0, 0, -0.30,
-  ];
-  const wing = [0, 0, -1, 0, 1, 0];
+  const pos=[],wing=[];
+  for (const face of gull) {
+    const contour = face.map(([x,,z])=>new THREE.Vector2(x,z));
+    for(const indices of THREE.ShapeUtils.triangulateShape(contour,[])){
+      for(const index of indices) {
+        pos.push(...face[index]);
+        wing.push(face[index][0]);
+      }
+    }
+  }
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("wing", new THREE.Float32BufferAttribute(wing, 1));
   return g;
@@ -82,7 +85,8 @@ export function buildBirds(field, layout, uniforms) {
         vec2 fwd = vec2(-sin(ang), cos(ang));
         float flap = sin(uTime * beat.w * 6.2 + beat.x * 5.0);
         vec3 p = position * beat.z;
-        p.y += abs(wing) * flap * beat.z * 0.55;
+        float stroke = max(0.0, cos(uTime * 1.28 + beat.x));
+        p.y += (wing*0.22 + abs(wing)*flap*stroke*0.55) * beat.z;
         // orient: x across the span, z along the heading
         vec3 world = centre + vec3(fwd.y, 0.0, -fwd.x) * p.x + vec3(fwd.x, 0.0, fwd.y) * p.z + vec3(0.0, p.y, 0.0);
         vWorld = world;
@@ -112,7 +116,7 @@ export function buildBirds(field, layout, uniforms) {
   mesh.name = "birds";
   mesh.renderOrder = 5;
   mesh.frustumCulled = false;
-  mesh.userData.tris = 2 * list.length;
+  mesh.userData.tris = geo.attributes.position.count / 3 * list.length;
   mesh.userData.count = list.length;
   return mesh;
 }

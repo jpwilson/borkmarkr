@@ -4,12 +4,13 @@
    ?capture mode exposes window.palace: a deterministic hook set where
    renderAt(t) alone decides the camera, the selection, the HUD and every
    animated thing in the frame. No wall clock runs in capture mode. */
-import * as THREE from "three";
+import { Game } from "./bay-game.js";
+import { BayCloud } from "./bay-cloud.js";
 import { computeIsland, zoneById, clamp, mix, heightAt } from "./island-layout.js";
 import { sampleGrid, groundAt } from "./island-terrain.js";
-import { IslandScene } from "./island-scene.js";
+import { IslandScene, loadSurface } from "./island-scene.js";
 import { IslandUI } from "./island-ui.js";
-import { Tour, overviewPose, zonePose, markerPose, approachPose, mapPose, heroMarker } from "./island-tour.js";
+import { Tour, viewFromOrbit, orbitFromView, overviewPose, zonePose, markerPose, approachPose, mapPose, heroMarker } from "./island-tour.js";
 
 const params = new URLSearchParams(location.search);
 const CAPTURE = params.has("capture");
@@ -33,7 +34,7 @@ const state = {
   loading: false,
   loadSeq: 0,
 };
-let scene, ui, tour;
+let scene, ui, tour, game, cloud;
 let orbit = null;
 
 /* ── data ───────────────────────────────────────────────────────────────── */
@@ -45,35 +46,17 @@ const loadDemo = () => {
 };
 
 async function loadMine() {
-  const { rows, customTopics, truncated, email } = await PalaceData.loadOwnLibrary({
+  const { rows, customTopics, truncated, owner } = await PalaceData.loadOwnLibrary({
     storage: localStorage, fetch: window.fetch.bind(window),
   });
-  return PalaceData.buildAtlas(rows, {
-    taxonomy: TAXONOMY, customTopics, demo: false, truncated, label: email || "My library",
+  const atlas = PalaceData.buildAtlas(rows, {
+    taxonomy: TAXONOMY, customTopics, demo: false, truncated, label: "My library",
   });
+  atlas.owner = owner;
+  return atlas;
 }
 
 /* ── camera ─────────────────────────────────────────────────────────────── */
-function viewFromOrbit(o) {
-  const sinPol = Math.sin(o.pol);
-  return {
-    pos: {
-      x: o.target.x + Math.cos(o.az) * sinPol * o.dist,
-      y: o.target.y + Math.cos(o.pol) * o.dist,
-      z: o.target.z + Math.sin(o.az) * sinPol * o.dist,
-    },
-    target: { ...o.target }, fov: o.fov, roll: 0,
-  };
-}
-function orbitFromView(view) {
-  const dx = view.pos.x - view.target.x, dy = view.pos.y - view.target.y, dz = view.pos.z - view.target.z;
-  const dist = Math.max(28, Math.hypot(dx, dy, dz));
-  return {
-    target: { ...view.target }, dist,
-    pol: Math.acos(clamp(dy / dist, -1, 1)),
-    az: Math.atan2(dz, dx), fov: view.fov,
-  };
-}
 const lerpView = (a, b, u) => ({
   pos: { x: mix(a.pos.x, b.pos.x, u), y: mix(a.pos.y, b.pos.y, u), z: mix(a.pos.z, b.pos.z, u) },
   target: { x: mix(a.target.x, b.target.x, u), y: mix(a.target.y, b.target.y, u), z: mix(a.target.z, b.target.z, u) },
@@ -162,12 +145,14 @@ const actions = {
       ui.toast("Reading your library…");
       const atlas = await loadMine();
       if (seq !== state.loadSeq) return;
+      if (PalaceData.readSession(localStorage)?.user_id !== atlas.owner) return;
       swapLibrary(atlas);
-      ui.toast("Your island is built. Nothing was written — this page only reads.");
+      el("mine").textContent = "Refresh library";
+      ui.toast("Your library is ready to explore.");
     } catch (err) {
       if (seq !== state.loadSeq) return;
       ui.toast(err && err.status === 401
-        ? "Sign in at bookmarker.lol first — Library Island only reads your saves."
+        ? "Sign in at bookmarker.lol first — then open your library."
         : (err && err.message) || "Couldn't read your library.");
     } finally {
       state.loading = false;
@@ -200,6 +185,13 @@ function applyTour(t, time = state.clock) {
 
 /* ── build / rebuild ────────────────────────────────────────────────────── */
 function build() {
+  if (!CAPTURE) {
+    let storage;
+    try { storage = localStorage; } catch { /* The tour can run without storage. */ }
+    game = new Game(state.atlas, storage, () => ui?.toast("Storage unavailable."));
+    cloud = state.atlas.demo ? null : new BayCloud(game, storage);
+    el("open-app").href = state.atlas.demo ? "/palace/" : "/palace/?mine";
+  }
   state.layout = computeIsland(state.atlas);
   tour = new Tour(state.layout);
   scene = new IslandScene({ canvas: el("scene"), labelHost: el("labels"), layout: state.layout, capture: CAPTURE }).init();
@@ -255,6 +247,18 @@ function resize() {
 }
 
 function wire() {
+  if (!CAPTURE) {
+    el("card-link").addEventListener("click", () => {
+      const item = state.selection?.item;
+      if (!item) return;
+      game.act("visits", item);
+      if (cloud) (cloud.ready ? cloud.flush() : cloud.load()).catch(() => ui.toast("Visit saved on this device."));
+    });
+    window.addEventListener("storage", () => {
+      if (!state.atlas.demo && PalaceData.readSession(localStorage)?.user_id !== state.atlas.owner)
+        swapLibrary(loadDemo());
+    });
+  }
   window.addEventListener("resize", () => { resize(); if (scene.view) applyView(scene.view); });
   let drag = null, moved = 0;
   const stage = el("stage");
@@ -391,7 +395,7 @@ function installCapture() {
         return beat ? beat.start + beat.length * f : 2;
       };
       state.tour.playing = false;
-      let caption = { label: "Library Island", detail: `${state.atlas.total} saves · ${L.zones.length} zones` };
+      let caption = { label: "Bookmark Bay", detail: `${state.atlas.total} saves · ${L.zones.length} zones` };
       const show = (view, time, { zone = null, marker = null, labels = true, only = null } = {}) => {
         state.clock = time;
         scene.setTime(time);
@@ -464,8 +468,18 @@ function installCapture() {
 /* ── boot ───────────────────────────────────────────────────────────────── */
 async function boot() {
   try {
+    await loadSurface();
     state.atlas = loadDemo();
+    let failed = false;
+    if (!CAPTURE && params.has("mine")) {
+      try {
+        const own = await loadMine();
+        if (PalaceData.readSession(localStorage)?.user_id === own.owner) state.atlas = own;
+        else failed = true;
+      } catch { failed = true; }
+    }
     build();
+    if (failed) ui.toast("Couldn’t load your library. Showing the demo.");
     wire();
     if (CAPTURE) {
       el("boot").remove();
@@ -479,8 +493,8 @@ async function boot() {
       el("boot").classList.add("gone");
       setTimeout(() => el("boot").remove(), 800);
       requestAnimationFrame((t) => { last = t; frame(t); });
-      if (!REDUCED && !params.has("still")) setTimeout(() => { if (!state.selection && !state.flight) actions.toggleTour(); }, 900);
-      if (PalaceData.readSession(localStorage)) el("mine").textContent = "View my library";
+      if (!REDUCED && !params.has("still")) setTimeout(() => { if (!state.selection && !state.flight && !state.tour.playing && !state.tour.t) actions.toggleTour(); }, 900);
+      el("mine").textContent = state.atlas.demo ? "View my library" : "Refresh library";
     }
   } catch (err) {
     console.error(err);

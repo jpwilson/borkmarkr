@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Tests for Library Island (docs/palace/).
+ * Tests for Bookmark Bay (docs/palace/).
  *
  *     node Scripts/test_palace.mjs
  *
@@ -270,6 +270,21 @@ assert.ok(tour.duration >= 48 && tour.duration <= 56, `tour is ${tour.duration}s
   assert.ok(Math.hypot(over.pos.x, over.pos.z) > L.ISLAND_R * 2, "the overview stands off the island");
   assert.ok(T.approachPose(island, 0).pos.y < 120, "the approach comes in low");
   assert.ok(T.mapPose(island).top === true, "the map looks straight down");
+  const orbit = T.orbitFromView(over);
+  const restored = T.explorerPose({ ...orbit, scale: 1 });
+  for (const axis of ["x", "y", "z"]) assert.ok(Math.abs(restored.pos[axis] - over.pos[axis]) < 1e-6);
+  // Exercise the lowest allowed pitch and the narrow-screen lens adjustment.
+  for (let i = 0; i < 48; i++) for (let step = 0; step <= 9; step++) {
+    const view = T.explorerPose({ ...orbit, az: i * Math.PI / 24, scale: 1 + step / 4, pol: 1.45 });
+    for (const framing of [0.8, 0.9, 1]) {
+      const [x, y, z] = ["x", "y", "z"].map((a) => L.mix(view.target[a], view.pos[a], framing));
+      assert.ok(y > L.canopyTopAt(x, z, island.clearings) + 32, "orbit clears the canopy");
+      for (const [sx, sz, r, h] of [...L.STACKS, ...L.LAND_STACKS]) {
+        if (Math.hypot(x - sx, z - sz) < r * 1.4)
+          assert.ok(y > Math.max(L.heightAt(sx, sz), 0) + h + 15, "orbit clears the limestone towers");
+      }
+    }
+  }
 }
 
 /* ── the page reads, and never writes, a visitor's library ─────────────── */

@@ -40,7 +40,7 @@ export class IslandUI {
        starts closed on a narrow viewport — and follows the viewport, rather
        than being decided once at load. Rotating a phone used to leave the
        list covering the island. */
-    this.narrow = window.matchMedia("(max-width: 820px)");
+    this.narrow = window.matchMedia("(max-width: 1240px)");
     const fit = () => {
       if (document.activeElement === el("log-toggle")) return;   // the visitor chose
       el("log-toggle").setAttribute("aria-expanded", this.narrow.matches ? "false" : "true");

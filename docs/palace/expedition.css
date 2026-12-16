@@ -1,0 +1,1102 @@
+/* The overview stays mounted during flight, including its camera, zoom and pan. */
+#overlook,
+#expedition,
+#landscape,
+#scene-hud,
+#waypoints {
+  position: absolute;
+  inset: 0;
+}
+#overlook.descending
+  :is(#destinations, #cave-door, #orbit-labels, #daily, #masthead, .dock, #map-tools, #empty, #world-status) {
+  opacity: 0;
+  pointer-events: none;
+}
+#overlook :is(#destinations, #orbit-labels, #daily, #masthead, .dock, #map-tools) {
+  transition: opacity 0.19s;
+}
+#bay #cave-door {
+  position: absolute;
+  left: 42.7%;
+  top: 85.4%;
+  width: 6%;
+  height: 9%;
+  min-width: 37px;
+  min-height: 30px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #80ffff77, transparent 62%);
+  mix-blend-mode: screen;
+  animation: tide 3s ease-in-out infinite alternate;
+}
+#bay #cave-door:hover {
+  box-shadow: inset 0 0 32px #8dffffa8;
+}
+@keyframes tide {
+  from {
+    opacity: 0.14;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-aspect-ratio: 5/4) {
+  #bay #cave-door {
+    top: 69.5%;
+    left: 42.4%;
+  }
+}
+@media (max-aspect-ratio: 7/10) {
+  #bay #cave-door {
+    top: 64%;
+    left: 42%;
+  }
+}
+#expedition {
+  --gutter: clamp(28px, 3.8vw, 96px);
+  --sand: #ffda9d;
+  --amber: #ffbc63;
+  color: #fffaf1;
+  background: #0a1815;
+  isolation: isolate;
+}
+#expedition.waiting {
+  opacity: 0;
+}
+#landscape {
+  overflow: hidden;
+  pointer-events: none;
+}
+#landscape img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+#landscape:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(3, 13, 12, 0.83),
+      rgba(2, 12, 12, 0.47) 13%,
+      transparent 32%,
+      transparent 65%,
+      rgba(3, 13, 13, 0.25) 74%,
+      #020e10ed
+    ),
+    radial-gradient(ellipse at center, transparent 26%, #020e0e56 100%);
+}
+#scene-hud {
+  user-select: none;
+  -webkit-user-select: none;
+}
+#scene-hud button,
+#scene-hud select,
+#scene-hud a {
+  font-size: 13px;
+  font-weight: 540;
+}
+#scene-hud button:hover,
+#scene-hud select:hover {
+  color: var(--sand);
+}
+#scene-hud :is(button, select, input, a):focus-visible {
+  outline-offset: 4px;
+}
+#scene-hud select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  min-height: 34px;
+  padding: 0 1.35em 0 0;
+  field-sizing: content;
+  width: auto;
+  overflow: hidden;
+}
+#scene-hud option {
+  background: #122529;
+  color: #fff;
+}
+#scene-hud .glyph {
+  stroke-width: 1.65;
+}
+#scene-hud :is(.place-head, .place-foot, #scene-tools) {
+  position: absolute;
+  z-index: 2;
+}
+#scene-hud .place-head {
+  left: var(--gutter);
+  right: var(--gutter);
+  top: max(4.2vh, env(safe-area-inset-top));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  pointer-events: none;
+}
+#scene-hud :is(.location, #expedition-stats) {
+  pointer-events: auto;
+}
+#scene-hud .location {
+  min-width: 0;
+  max-width: min(36vw, 510px);
+}
+#scene-hud
+  :is(
+    .trail,
+    #island-back,
+    #topic-picker,
+    #expedition-stats,
+    #scene-tools,
+    .query,
+    .place-foot,
+    #scene-actions,
+    .byline,
+    #trail-nav,
+    .random,
+    .shelf,
+    .filter-by,
+    .sort-by
+  ) {
+  display: flex;
+  align-items: center;
+}
+#scene-hud .trail {
+  gap: 12px;
+  white-space: nowrap;
+}
+#scene-hud #island-back {
+  gap: 7px;
+  font-size: 14px;
+  padding-block: 6px;
+}
+#scene-hud .trail span {
+  height: 14px;
+  width: 1px;
+  background: #fff6;
+}
+#scene-hud #place-name {
+  font-size: 11px;
+  color: var(--sand);
+  font-weight: 540;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#scene-hud #topic-picker {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  gap: 14px;
+  margin-top: 3px;
+}
+#scene-hud #topic-picker h2 {
+  font: 500 clamp(44px, 4.2vw, 73px)/1.04 var(--serif);
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 12px #0006;
+  padding: 0 0 4px;
+}
+#scene-hud #topic-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+#scene-hud #topic-picker:focus-within {
+  outline: 2px solid var(--gold);
+}
+#scene-hud #expedition-stats {
+  gap: clamp(16px, 2vw, 42px);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px #0009;
+}
+#scene-hud .tally {
+  position: relative;
+  text-align: left;
+  min-width: 72px;
+  padding-bottom: 7px;
+}
+#scene-hud .tally:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(to right, var(--sand) var(--fraction), #fff4 var(--fraction));
+}
+#scene-hud .tally b {
+  font-size: 17px;
+  font-weight: 560;
+}
+#scene-hud .tally small {
+  font-size: 12px;
+  opacity: 0.84;
+}
+#scene-hud .tally span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+#scene-hud #expedition-stats button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+#scene-hud #expedition-stats .glyph {
+  width: 23px;
+  height: 23px;
+  color: var(--sand);
+  stroke-width: 1.4;
+}
+#scene-hud #scene-tools {
+  right: var(--gutter);
+  top: calc(max(4.2vh, env(safe-area-inset-top)) + 73px);
+  gap: 24px;
+  text-shadow: 0 1px 4px #000a;
+}
+#scene-hud :is(.filter-by, .sort-by, .shelf) {
+  position: relative;
+  gap: 8px;
+}
+#scene-hud :is(.filter-by, .sort-by, .shelf) > .glyph:last-child {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+  width: 14px;
+}
+#scene-hud .query {
+  gap: 8px;
+  width: clamp(130px, 14vw, 270px);
+  border-bottom: 1px solid #fff7;
+}
+#scene-hud .query:focus-within {
+  border-color: var(--sand);
+}
+#scene-hud .query input {
+  width: 100%;
+  padding: 9px 0;
+  font-size: 13px;
+}
+#scene-hud .query input::placeholder {
+  color: #fffc;
+  text-shadow: 0 1px 4px #0006;
+}
+#scene-hud .random {
+  gap: 8px;
+  color: var(--sand);
+}
+#scene-hud .random .glyph {
+  width: 16px;
+}
+#waypoints {
+  touch-action: pan-y;
+}
+#scene-hud .waypoint {
+  position: absolute;
+  left: var(--wx);
+  top: clamp(270px, var(--wy), calc(100% - 162px));
+  transform: translate(-50%, -100%);
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  gap: 7px;
+  width: clamp(122px, 15.8vw, 266px);
+  text-shadow:
+    0 1px 5px #000,
+    0 2px 18px #000a;
+  background: none;
+  isolation: isolate;
+  animation: placeIn 0.38s ease-out backwards;
+  animation-delay: calc(0.04s * var(--i));
+}
+@keyframes placeIn {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
+}
+#scene-hud .waypoint:before {
+  content: "";
+  position: absolute;
+  inset: -28% -25% 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 43%, #04130fd4 0%, #03120c76 33%, transparent 70%);
+}
+#scene-hud .way-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 600 clamp(19px, 1.52vw, 29px)/1.03 var(--serif);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  letter-spacing: -0.01em;
+  color: #fffdf7;
+  padding-bottom: 3px;
+}
+#scene-hud .waymark {
+  position: relative;
+  width: 31px;
+  height: 31px;
+  transform: rotate(45deg);
+  border: 1px solid #fff9c6bf;
+  background: #0a211dd9;
+  box-shadow: 0 1px 9px #0008;
+  transition:
+    transform 0.24s,
+    background 0.24s;
+}
+#scene-hud .waymark .glyph {
+  transform: rotate(-45deg);
+  width: 16px;
+  height: 16px;
+  color: #ffe1ac;
+}
+#scene-hud .waymark.seen .glyph {
+  color: #92f5ce;
+  stroke-width: 2.2;
+}
+#scene-hud .waypoint:hover .waymark {
+  transform: rotate(45deg) scale(1.1);
+  border-color: white;
+}
+#scene-hud .waypoint[aria-pressed="true"] .waymark {
+  background: #ffd489;
+  border-color: #fff5c9;
+  box-shadow:
+    0 0 0 4px #ffbd5229,
+    0 0 25px #ffac5099,
+    0 2px 6px #170f0a80;
+}
+#scene-hud .waypoint[aria-pressed="true"] .waymark .glyph {
+  color: #182a20;
+  stroke-width: 2.1;
+}
+#scene-hud .waypoint[aria-pressed="true"] .way-title {
+  color: #ffdb9a;
+}
+#scene-hud .beam {
+  position: relative;
+  height: clamp(24px, 4.4vh, 68px);
+  width: 1px;
+  background: linear-gradient(#fff2bbdf, #ffe3aa);
+}
+#scene-hud .beam:before,
+#scene-hud .beam:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  border-radius: 50%;
+}
+#scene-hud .beam:before {
+  width: 6px;
+  height: 6px;
+  background: #fff7c9;
+  box-shadow:
+    0 0 8px 2px #ffb552,
+    0 0 14px 4px #ffb14b77;
+}
+#scene-hud .waypoint[aria-pressed="true"] .beam:after {
+  width: 50px;
+  height: 14px;
+  border: 1px solid #ffdb85;
+  box-shadow:
+    0 0 8px #ffdd75ad,
+    inset 0 0 14px #ffb4367a;
+  animation: ripple 2.7s ease-out infinite;
+}
+@keyframes ripple {
+  0% {
+    opacity: 0;
+    scale: 0.5;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+#scene-hud #relic {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: radial-gradient(#ff9e21aa, transparent 65%);
+  border-radius: 50%;
+}
+#scene-hud #relic .glyph {
+  color: #ffda78;
+  width: 15px;
+  height: 15px;
+  filter: drop-shadow(0 1px 2px #000);
+  animation: shine 4.8s ease-in-out infinite;
+}
+@keyframes shine {
+  0%,
+  60%,
+  100% {
+    opacity: 0.5;
+    scale: 0.85;
+  }
+  75% {
+    opacity: 1;
+    scale: 1.28;
+    filter: drop-shadow(0 0 6px #ffa831);
+  }
+}
+#scene-hud #relic:is(:hover, :focus-visible, .revealed) {
+  background: radial-gradient(#000c, #ffc74955 58%, transparent 70%);
+}
+#scene-hud #relic:is(:hover, :focus-visible, .revealed) .glyph {
+  animation: none;
+  scale: 1.85;
+  color: #fff1bc;
+}
+#scene-hud .place-foot {
+  bottom: max(5.5vh, env(safe-area-inset-bottom));
+  left: var(--gutter);
+  right: var(--gutter);
+  gap: clamp(24px, 3.2vw, 80px);
+  text-shadow: 0 1px 8px #0008;
+}
+#scene-hud #readout {
+  flex: 1;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#scene-hud #readout h3 {
+  font: 550 clamp(24px, 2.4vw, 43px)/1.06 var(--serif);
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#scene-hud .byline {
+  gap: 10px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+#scene-hud .source {
+  font-size: 12px;
+  color: #f9f5e8d4;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#scene-hud .byline span {
+  white-space: nowrap;
+  font-weight: 550;
+  color: var(--sand);
+}
+#scene-hud .byline .visited {
+  color: #a7e5c7;
+}
+#scene-hud #scene-actions {
+  gap: 13px;
+}
+#scene-hud .shelf,
+#scene-hud a.original {
+  padding: 0 18px;
+  border: 1px solid #fff6;
+  border-radius: 24px;
+  min-height: 44px;
+  background: #03110d77;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#scene-hud .shelf > .glyph:last-child {
+  right: 14px;
+}
+#scene-hud .shelf select {
+  width: 100%;
+  height: 42px;
+}
+#scene-hud .shelf.filed {
+  color: #a9f9d4;
+  border-color: #a9f9d48a;
+}
+#scene-hud a.original {
+  color: #261807;
+  border-color: transparent;
+  background: var(--gold);
+  font-weight: 600;
+  text-shadow: none;
+  white-space: nowrap;
+}
+#scene-hud a.original:hover {
+  background: #ffda98;
+}
+#scene-hud #trail-nav {
+  gap: 16px;
+}
+#scene-hud #trail-nav button {
+  border: 1px solid #fff5;
+  background: #071e1857;
+  border-radius: 50%;
+  width: 41px;
+  height: 41px;
+  display: grid;
+  place-items: center;
+}
+#scene-hud #trail-nav button:disabled {
+  opacity: 0.45;
+}
+#scene-hud #trail-nav button:last-child .glyph {
+  transform: rotate(180deg);
+}
+#scene-hud .trail-progress {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#scene-hud .trail-progress span {
+  font-size: 14px;
+  white-space: nowrap;
+}
+#scene-hud .trail-progress small {
+  display: block;
+  opacity: 0.7;
+  font-size: 11px;
+}
+#scene-hud .no-saves {
+  position: absolute;
+  inset: 32% 0 22%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: radial-gradient(ellipse closest-side, #061619ce, transparent);
+}
+#scene-hud .no-saves h3 {
+  font: 600 34px var(--serif);
+  text-shadow: 0 2px 8px black;
+}
+#scene-hud .no-saves .secondary {
+  background: #0b241ec4;
+}
+#bay #notice {
+  bottom: 20%;
+  font-size: 13px;
+  background: #061916e8;
+}
+
+@media (max-width: 1000px), (max-height: 690px) {
+  #expedition {
+    --gutter: 24px;
+  }
+  #scene-hud .place-head {
+    top: 15px;
+  }
+  #scene-hud #topic-picker h2 {
+    font-size: 40px;
+  }
+  #scene-hud #scene-tools {
+    top: 78px;
+    gap: 13px;
+  }
+  #scene-hud .waypoint {
+    top: clamp(206px, var(--wy), calc(100% - 106px));
+    width: 17vw;
+  }
+  #scene-hud .way-title {
+    font-size: 18px;
+  }
+  #scene-hud .waymark {
+    width: 24px;
+    height: 24px;
+  }
+  #scene-hud .beam {
+    height: 25px;
+  }
+  #scene-hud .place-foot {
+    bottom: 22px;
+    gap: 15px;
+  }
+  #scene-hud :is(.shelf, a.original) {
+    padding-inline: 12px;
+    min-height: 37px;
+  }
+  #scene-hud .shelf select {
+    height: 37px;
+  }
+  #scene-hud .shelf > .glyph:last-child {
+    right: 8px;
+  }
+  #scene-hud #trail-nav {
+    gap: 9px;
+  }
+  #scene-hud #trail-nav button {
+    width: 35px;
+    height: 35px;
+  }
+  #scene-hud .byline {
+    font-size: 10px;
+  }
+  #scene-hud .source {
+    font-size: 10px;
+  }
+}
+@media (max-width: 890px) {
+  #scene-hud .random span {
+    display: none;
+  }
+  #scene-hud .random {
+    padding: 7px;
+  }
+  #scene-hud .tally {
+    min-width: 55px;
+  }
+  #scene-hud #expedition-stats {
+    gap: 12px;
+  }
+  #scene-hud #expedition-stats button {
+    font-size: 10px;
+  }
+  #scene-hud .way-title {
+    font-size: 16px;
+  }
+  #scene-hud .waypoint {
+    width: 18vw;
+  }
+  #scene-hud #scene-actions {
+    gap: 8px;
+  }
+  #scene-hud .trail {
+    gap: 8px;
+  }
+  #scene-hud #place-name {
+    letter-spacing: 0.08em;
+    font-size: 10px;
+  }
+  #scene-hud .location {
+    max-width: 32vw;
+  }
+  #scene-hud .shelf {
+    gap: 4px;
+  }
+}
+@media (max-width: 679px) {
+  #expedition {
+    --gutter: 16px;
+  }
+  #landscape:after {
+    background: linear-gradient(
+      #031410e0,
+      #02131070 22%,
+      transparent 38%,
+      transparent 62%,
+      #02100e59 73%,
+      #020c0cec
+    );
+  }
+  #scene-hud .place-head {
+    top: max(14px, env(safe-area-inset-top));
+    display: block;
+  }
+  #scene-hud .location {
+    max-width: 100%;
+  }
+  #scene-hud .trail {
+    gap: 10px;
+    max-width: 68%;
+  }
+  #scene-hud #topic-picker h2 {
+    font-size: 38px;
+  }
+  #scene-hud #topic-picker {
+    margin-top: 0;
+    max-width: calc(100% - 115px);
+  }
+  #scene-hud #expedition-stats {
+    gap: 18px;
+    margin-top: 7px;
+  }
+  #scene-hud .tally {
+    padding-bottom: 4px;
+    display: flex;
+    align-items: baseline;
+    gap: 1px;
+  }
+  #scene-hud .tally b {
+    font-size: 13px;
+  }
+  #scene-hud .tally small,
+  #scene-hud .tally span {
+    font-size: 10px;
+  }
+  #scene-hud .tally span {
+    margin-left: 4px;
+  }
+  #scene-hud .scene-ranks,
+  #scene-hud .hint-relic {
+    position: absolute;
+    right: 0;
+    top: 7px;
+  }
+  #scene-hud .scene-ranks {
+    right: 46px;
+  }
+  #scene-hud #expedition-stats .zone-star {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  #scene-hud #expedition-stats .zone-star .glyph {
+    width: 16px;
+    height: 16px;
+  }
+  #scene-hud #scene-tools {
+    left: var(--gutter);
+    top: calc(max(14px, env(safe-area-inset-top)) + 115px);
+    gap: 12px;
+  }
+  #scene-hud .query {
+    width: auto;
+    min-width: 32px;
+    flex: 1;
+  }
+  #scene-hud .query input {
+    font-size: 12px;
+  }
+  #scene-hud .filter-by select,
+  #scene-hud .sort-by select {
+    font-size: 11px;
+    max-width: 90px;
+  }
+  #scene-hud .sort-by select {
+    max-width: 65px;
+  }
+  #scene-hud .random {
+    padding-inline: 0;
+  }
+  #scene-hud .waypoint {
+    width: 41vw;
+    top: clamp(246px, var(--wy), calc(100% - 159px));
+  }
+  #scene-hud .way-title {
+    font-size: clamp(17px, 4.4vw, 22px);
+  }
+  #expedition #scene-hud .place-foot {
+    display: grid;
+    column-gap: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    bottom: max(23px, env(safe-area-inset-bottom));
+  }
+  #scene-hud #readout {
+    grid-column: 1/-1;
+  }
+  #scene-hud #readout h3 {
+    font-size: 25px;
+  }
+  #scene-hud #scene-actions {
+    gap: 7px;
+    min-width: 0;
+  }
+  #scene-hud :is(a.original, .shelf select) {
+    font-size: 12px;
+  }
+  #scene-hud .shelf {
+    min-width: 0;
+    max-width: 120px;
+  }
+  #scene-hud .shelf > .glyph:first-child {
+    display: none;
+  }
+  #scene-hud .shelf select {
+    width: auto;
+    max-width: 100%;
+  }
+  #scene-hud .shelf,
+  #scene-hud a.original {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  #scene-hud #trail-nav {
+    gap: 7px;
+  }
+  #scene-hud .trail-progress span {
+    font-size: 11px;
+  }
+  #scene-hud #trail-nav button {
+    width: 32px;
+    height: 36px;
+    border: 0;
+    background: none;
+  }
+  #scene-hud .order {
+    gap: 0;
+  }
+  #scene-hud .move {
+    padding: 0 2px;
+  }
+  #bay #notice {
+    bottom: 26%;
+  }
+}
+@media (max-width: 374px) {
+  #expedition {
+    --gutter: 10px;
+  }
+  #scene-hud .place-foot,
+  #scene-hud #scene-tools,
+  #scene-hud #expedition-stats {
+    gap: 8px;
+  }
+  #scene-hud .filter-by select {
+    max-width: 70px;
+  }
+  #scene-hud .trail {
+    max-width: 62%;
+  }
+  #scene-hud #trail-nav {
+    gap: 2px;
+  }
+  #scene-hud a.original .glyph {
+    display: none;
+  }
+  #scene-hud .shelf {
+    max-width: 100px;
+  }
+  #scene-hud .way-title {
+    font-size: 15px;
+  }
+}
+@media (max-height: 690px) and (max-width: 679px) {
+  #scene-hud .place-foot {
+    bottom: 13px;
+    row-gap: 10px;
+  }
+  #scene-hud #readout h3 {
+    font-size: 21px;
+  }
+  #scene-hud .waypoint {
+    top: clamp(232px, var(--wy), calc(100% - 132px));
+  }
+  #scene-hud .beam {
+    height: 15px;
+  }
+  #scene-hud #topic-picker h2 {
+    font-size: 30px;
+  }
+  #scene-hud #scene-tools {
+    top: 112px;
+  }
+  #scene-hud #expedition-stats {
+    margin-top: 0;
+  }
+  #scene-hud .place-head {
+    top: 7px;
+  }
+}
+@media (max-height: 519px) and (min-aspect-ratio: 1/1) {
+  #expedition {
+    --gutter: 14px;
+  }
+  #scene-hud .place-head {
+    top: 5px;
+    display: flex;
+    align-items: start;
+  }
+  #scene-hud #topic-picker h2 {
+    font-size: 27px;
+  }
+  #scene-hud #expedition-stats {
+    margin-top: 0;
+    gap: 9px;
+  }
+  #scene-hud #expedition-stats .glyph {
+    width: 15px;
+    height: 15px;
+  }
+  #scene-hud #expedition-stats > button {
+    position: static;
+  }
+  #scene-hud .tally {
+    display: block;
+  }
+  #scene-hud .tally span {
+    display: block;
+    margin: 0;
+  }
+  #scene-hud .trail,
+  #scene-hud #topic-picker {
+    max-width: 100%;
+  }
+  #scene-hud #scene-tools {
+    top: 50px;
+    left: auto;
+    gap: 14px;
+  }
+  #scene-hud .query {
+    min-width: 60px;
+    width: 16vw;
+  }
+  #scene-hud .random span {
+    display: none;
+  }
+  #scene-hud .waypoint {
+    width: 28vw;
+    top: clamp(155px, var(--wy), calc(100% - 78px));
+  }
+  #scene-hud .way-title {
+    font-size: 15px;
+  }
+  #scene-hud .beam {
+    height: 10px;
+  }
+  #expedition #scene-hud .place-foot {
+    display: flex;
+    bottom: 10px;
+    gap: 14px;
+  }
+  #scene-hud #readout h3 {
+    font-size: 18px;
+  }
+  #scene-hud .byline {
+    margin-bottom: 3px;
+  }
+  #scene-hud #trail-nav button {
+    border: 0;
+    width: 23px;
+    background: none;
+  }
+  #scene-hud :is(.shelf, a.original) {
+    font-size: 11px;
+    padding: 0 10px;
+    min-height: 34px;
+  }
+  #scene-hud .shelf select {
+    height: 34px;
+    font-size: 11px;
+  }
+  #scene-hud .shelf > .glyph:first-child {
+    display: none;
+  }
+  #scene-hud .source {
+    display: none;
+  }
+  #scene-hud .trail-progress span {
+    font-size: 11px;
+  }
+}
+@media (max-height: 519px) and (max-width: 700px) {
+  #scene-hud .waypoint {
+    width: 26vw;
+  }
+  #scene-hud .trail #place-name,
+  #scene-hud .trail span {
+    display: none;
+  }
+  #scene-hud #topic-picker h2 {
+    font-size: 25px;
+  }
+  #scene-hud #expedition-stats .zone-star {
+    display: none;
+  }
+  #scene-hud .tally span {
+    font-size: 9px;
+  }
+  #scene-hud .place-foot {
+    gap: 6px;
+  }
+  #scene-hud .waymark {
+    width: 18px;
+    height: 18px;
+  }
+  #scene-hud #scene-tools {
+    gap: 8px;
+  }
+  #scene-hud #readout h3 {
+    font-size: 16px;
+  }
+}
+
+#landscape canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+#scene-hud #place-camera {
+  position: absolute;
+  right: 1.1vw;
+  top: 51%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 4px;
+}
+#place-camera button {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  background: #03191473;
+  border: 1px solid #eae9d637;
+  backdrop-filter: blur(8px);
+}
+#place-camera button:hover {
+  background: #061a16ce;
+  border-color: var(--sand);
+}
+#place-camera button:disabled {
+  opacity: 0.43;
+}
+#place-camera .glyph {
+  width: 17px;
+  height: 17px;
+}
+#scene-hud:has(#place-camera:not([hidden])) #waypoints {
+  touch-action: none;
+  cursor: grab;
+}
+#scene-hud:has(#place-camera:not([hidden])) #waypoints:active {
+  cursor: grabbing;
+}
+@media (max-width: 680px), (max-height: 540px) {
+  #scene-hud #place-camera {
+    right: 6px;
+    top: 70%;
+  }
+  #place-camera button {
+    width: 32px;
+    height: 32px;
+  }
+  #place-camera .glyph {
+    width: 15px;
+    height: 15px;
+  }
+}
+@media (max-height: 540px) {
+  #scene-hud #place-camera {
+    top: 50%;
+    right: 4px;
+  }
+}

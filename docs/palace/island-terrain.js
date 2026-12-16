@@ -27,19 +27,19 @@ const lerp3 = (a, b, t, out) => {
 };
 
 export const PAL = {
-  jungleDeep: srgb("#0d1d08"),
-  jungleMid:  srgb("#27420f"),
-  jungleLit:  srgb("#55791f"),
-  jungleDry:  srgb("#63632c"),
-  moss:       srgb("#3f6418"),
+  jungleDeep: srgb("#07382c"),
+  jungleMid:  srgb("#225336"),
+  jungleLit:  srgb("#637b3d"),
+  jungleDry:  srgb("#8e8042"),
+  moss:       srgb("#52933b"),
   rockDark:   srgb("#352d25"),
   rockWet:    srgb("#3b352d"),
   rockPale:   srgb("#95978c"),
-  limestone:  srgb("#e0dfd2"),
+  limestone:  srgb("#bbb7a7"),
   ash:        srgb("#2b2522"),
   ashLight:   srgb("#5c5048"),
   lava:       srgb("#d64410"),
-  sand:       srgb("#d4bb8f"),
+  sand:       srgb("#f8d991"),
   sandWet:    srgb("#8b7a5b"),
   marsh:      srgb("#333d1b"),
   trail:      srgb("#a98d60"),
@@ -175,7 +175,7 @@ function groundColor(x, z, y, slope, moist, zoneGap, camp, tint, out) {
 
   // rock where it is steep, plus the volcano's ash cone and the karst shelf
   const vd = Math.hypot(x + 150, z + 330);
-  const ashAmt = clamp(1 - vd / 330, 0, 1) * clamp((y - 240) / 180, 0, 1);
+  const ashAmt = sstep(435,174,vd) * clamp((y - 240) / 180, 0, 1);
   let rockAmt = sstep(0.58, 1.18, slope) * 0.97 + dryHigh * 0.22;
   rockAmt = clamp(rockAmt + ashAmt * 0.9, 0, 1);
   let rock = lerp3(PAL.rockDark, PAL.rockPale, clamp(0.35 + 0.5 * fbm(x * 0.008, z * 0.008, 2), 0, 1), tmpB);
@@ -192,7 +192,7 @@ function groundColor(x, z, y, slope, moist, zoneGap, camp, tint, out) {
 
   // caldera floor: cooled basalt, with the vent still warm
   let glow = 0;
-  if (vd < 230 && y < 540) {
+  if (vd < 135 && y < 810) {
     const t = sstep(230, 60, vd);
     lerp3(out, PAL.ash, t * 0.9, out);
     /* Lava. Not a wash of orange over the whole floor — a crust of cooled
@@ -200,7 +200,7 @@ function groundColor(x, z, y, slope, moist, zoneGap, camp, tint, out) {
        the caldera needs to read as alive from three kilometres up. */
     const crack = Math.abs(fbm(x * 0.016 + 3.1, z * 0.016 - 7.7, 3));
     const vein = Math.pow(clamp(1 - crack * 5.5, 0, 1), 1.6);
-    const vent = sstep(150, 24, vd) * sstep(540, 430, y);
+    const vent = sstep(150, 24, vd) * sstep(817, 647, y);
     glow = clamp(vent * (0.25 + vein * 1.4), 0, 1);
     if (glow > 0) lerp3(out, PAL.lava, clamp(glow * 0.85, 0, 0.9), out);
   }
@@ -317,6 +317,28 @@ export const ATMOS_PARS = /* glsl */`
   uniform float uFogDensity, uFogHeight, uTime, uExposure;
   varying vec3 vWorld;
 
+  // Reflect the coordinates at tile boundaries. The inset keeps bilinear
+  // filtering and mipmaps away from the three neighbouring materials.
+  uniform sampler2D uSurface, uClouds, uEnvironment, uOcclusion;
+  uniform bool uEnvMap, uHasShadow;
+  uniform mat4 uShadowTransform;
+  float sunlight(vec3 at,vec3 n){
+    if(!uHasShadow) return 1.;
+    vec3 q=(uShadowTransform*vec4(at+n*1.8,1.)).xyz*.5+.5;
+    if(any(lessThan(q,vec3(0.))) || any(greaterThan(q,vec3(1.)))) return 1.;
+    vec2 delta=vec2(.00029,.000114);
+    float z=q.z-.00036;
+    vec2 qa=vec2(texture2D(uOcclusion,q.xy+delta).x,texture2D(uOcclusion,q.xy-delta).x);
+    vec2 qb=vec2(texture2D(uOcclusion,q.xy+vec2(-delta.y,delta.x)).x,texture2D(uOcclusion,q.xy+vec2(delta.y,-delta.x)).x);
+    return .25*dot(step(vec4(z),vec4(qa,qb)),vec4(1.));
+  }
+  uniform bool uSkyMap;
+  uniform bool uTextured;
+  vec3 surfaceTile(vec2 p, vec2 tile) {
+    vec2 uv = 1.0 - abs(mod(p, 2.0) - 1.0);
+    return texture2D(uSurface, tile * 0.5 + 0.014 + uv * 0.472).rgb;
+  }
+
   /* One sky, used by the dome and by every reflection, so the sea is the
      colour of the sky above it instead of a guess. */
   vec3 skyAt(vec3 d) {
@@ -330,6 +352,21 @@ export const ATMOS_PARS = /* glsl */`
     // halo and the hot core. One term alone always reads as a painted blob.
     c = mix(c, uSunHaze, pow(toSun, 2.4) * 0.62 * (1.0 - smoothstep(0.08, 0.55, h)));
     c += uSunHaze * pow(toSun, 9.0) * 0.5;
+    if (uSkyMap && h > -0.06) {
+      // Mirrored hemisphere pair, one continuous panorama all the way
+      // around the camera, thinning into haze at the horizon and zenith.
+      float lon = acos(clamp(dot(normalize(d.xz+vec2(0.00001)), vec2(-0.98,-0.199)), -1.0,1.0)) / 3.14159;
+      float lat = 1.0-exp(-max(0.0,h+0.012)*4.8);
+      vec3 clouds = texture2D(uClouds,vec2(lon,lat)).rgb;
+      float weight = smoothstep(-0.06,0.015,h)*(1.0-smoothstep(0.28,0.86,h));
+      c = mix(c,clouds*1.16,weight*0.78);
+    }
+    if(uEnvMap && h>-.026){
+      // Horizon and skylight from the sunlit cloud bank, sampled by direction.
+      float lon=acos(clamp(dot(normalize(d.xz+vec2(.0001)),vec2(-.596,-.803)),-1.,1.))/3.14159;
+      vec3 cloud=texture2D(uEnvironment,vec2(.385*lon*2.8,.885+clamp(h*.72,0.,.114))).rgb;
+      c=mix(c,cloud*1.12,smoothstep(-.026,.008,h)*(1.-smoothstep(.10,.245,h))*.97);
+    }
     c += uSunColor * pow(toSun, 60.0) * 0.6;
     c = mix(c, uFogColor * 0.8, (1.0 - smoothstep(-0.09, 0.0, h)));
     return c;
@@ -377,14 +414,26 @@ export function terrainMaterial(uniforms) {
         vec3 n = normalize(vNormal);
         vec3 viewDir = normalize(cameraPosition - vWorld);
 
-        // three scales of procedural detail, cross-faded by distance,
-        // standing in for the texture a real surface would have
+        // Layer microrelief on the larger strata and undergrowth.
         vec3 d1 = texture2D(uDetail, vWorld.xz * 0.0022).rgb;
         vec3 d2 = texture2D(uDetail, vWorld.xz * 0.0135).rgb;
         float close = 1.0 - smoothstep(90.0, 700.0, length(vWorld - cameraPosition));
         vec3 d3 = texture2D(uDetail, vWorld.xz * 0.11).rgb;
         float grain = (d1.r - 0.5) * 0.7 + (d2.g - 0.5) * 0.45 + (d3.r - 0.5) * 0.5 * close;
         vec3 base = vColor * (1.0 + grain * 0.46);
+        if (uTextured) {
+          // Horizontal projection for the forest floor, two vertical
+          // projections for cliffs and towers, blended by surface slope.
+          vec3 cliffX = surfaceTile(vWorld.zy / 190.0, vec2(1.,1.));
+          vec3 cliffZ = surfaceTile(vWorld.xy / 190.0, vec2(1.,1.));
+          vec3 cliff = mix(cliffZ,cliffX,n.x*n.x / max(0.001, dot(n.xz,n.xz)));
+          vec3 forest = surfaceTile(vWorld.xz / 335.0, vec2(0.,1.));
+          float rock = 1.0-smoothstep(0.38,0.85,n.y);
+          float lush = smoothstep(0.5,1.15,vColor.g/max(vColor.r,0.001)) * smoothstep(7.,45.,vWorld.y);
+          vec3 floorDetail = mix(vec3(1.), vec3(0.18)+forest*vec3(2.1,1.65,2.8),lush);
+          base *= mix(floorDetail,0.035 + cliff*cliff*4.7,rock);
+          n=normalize(n+vec3(cliff.g-.43,.72*(cliff.r-.41),cliff.b-.34)*rock*.82);
+        }
         base *= 1.0 + (d2.b - 0.5) * 0.28 + (d3.b - 0.5) * 0.32 * close;
         // a normal perturbed by the same detail, so a hillside has relief
         // at the scale between the heightfield's cells and its pixels
@@ -396,6 +445,8 @@ export function terrainMaterial(uniforms) {
         // wrapped diffuse: foliage does not fall off like a billiard ball
         float wrap = clamp(ndl * 0.54 + 0.46, 0.0, 1.0);
         float sun = pow(wrap, 1.5) * mix(0.10, 1.0, shade);
+        float shadeMap=sunlight(vWorld,n);
+        sun*=.26+.74*shadeMap;
         vec3 light = uSunColor * sun;
         // a vertical face sees half the dome and a lot of lit water and
         // rock below it; without that bounce a sea cliff renders as a hole
@@ -406,7 +457,7 @@ export function terrainMaterial(uniforms) {
         float back = pow(clamp(dot(viewDir, -uSunDir) * 0.5 + 0.5, 0.0, 1.0), 3.0);
         light += uSunDeep * back * 0.22 * vLit.z * shade;
 
-        vec3 color = base * light;
+        vec3 color = base * light*(.72+.28*shadeMap);
 
         // wet specular on rock and water-cut ground, low and sharp
         vec3 hv = normalize(uSunDir + viewDir);
@@ -430,6 +481,21 @@ export function terrainMaterial(uniforms) {
           color += hot * pow(glow, 1.5) * pulse * 3.2;
         }
 
+        // An emissive flow follows the cone, including its creases and occlusion.
+        vec2 cone = vWorld.xz + vec2(150.,330.);
+        float dist=length(cone);
+        if(dist < 414. && vWorld.y>320.){
+          float angle=atan(cone.y,cone.x);
+          float basalt=1.-smoothstep(160.,362.,dist);
+          color*=mix(vec3(1.),vec3(.31,.245,.225),basalt);
+          color+=basalt*vec3(.023,.016,.013)*d2.g;
+          float lane=angle*5.+.46*sin(dist*.054)+1.07*(d2.x-.5)+1.36*(d1.y-.5);
+          float mask=(1.-smoothstep(195.,371.+83.*cos(angle*3.),dist))*smoothstep(320.,455.,vWorld.y);
+          float channel=abs(sin(lane))*.8+abs(cos(3.*angle))*.082;
+          float heat=(1.-smoothstep(.03,.124,channel))+.235*exp(-channel*6.);
+          float flow=.62+.24*sin(dist*.08-uTime*1.3)+.24*d2.y;
+          color+=vec3(2.9,.33,.019)*flow*mask*(heat+1.48*(1.-smoothstep(69.,137.,dist)));
+        }
         color = applyAtmos(color, vWorld, -viewDir);
         gl_FragColor = vec4(color * uExposure, 1.0);
         #include <tonemapping_fragment>

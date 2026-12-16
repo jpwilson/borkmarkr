@@ -4,34 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-itunes-app" content="app-id=6799805479">
-<!-- Three.js is loaded from a pinned jsDelivr path; this is what keeps a
-     compromised dependency from reaching anything but that one origin. The
-     hashes cover the inline import map and the PostHog snippet, byte for
-     byte; nothing else inline is allowed. PostHog's two hosts are there so
-     this page counts visits like the rest of the site. Its api host takes
-     events for any PostHog project, so that one is a deliberate gap. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'sha256-3qPOd8osY8FUpkcYYGKrbrYJPo0fIrYJnmI1f60FVxg=' https://us-assets.i.posthog.com 'sha256-WZ8H4ui325+UaANeacqGxM2NTSWTL6A70gqU8QTmh8I='; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://pcjuxnhqxyfvgagnblzv.supabase.co https://us.i.posthog.com https://us-assets.i.posthog.com; base-uri 'none'; form-action 'none'">
-<title>Library Island — bookmarker</title>
-<meta name="description" content="Your saved links as an island. Every topic is its own zone — volcano ridge, temple terraces, mangrove marsh, turquoise lagoon — and every bookmark is a camp you can fly down to.">
-<meta name="theme-color" content="#0c1412">
+<!-- Three.js and the game assets are served locally. The inline hashes
+     cover the import map and the analytics bootstrap. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'sha256-oNswXzJja7qw7Oq4udYU4AgOt0+jHj+D03XSEb1h4TM=' https://us-assets.i.posthog.com 'sha256-p+v1Url7xiDVALzmsewlQ5JfMqTkp4cubbo40BjeqB8='; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://pcjuxnhqxyfvgagnblzv.supabase.co https://us.i.posthog.com https://us-assets.i.posthog.com; base-uri 'none'; form-action 'none'">
+<title>Bookmark Bay — bookmarker</title>
+<meta name="description" content="Explore your saved links on a tropical island. Revisit and organize bookmarks, complete daily quests and climb the rankings in each topic.">
+<meta name="theme-color" content="#102b30">
 <link rel="icon" href="/favicon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="bookmarker">
 <link rel="canonical" href="https://bookmarker.lol/palace/">
 <meta property="og:url" content="https://bookmarker.lol/palace/">
-<meta property="og:title" content="Library Island — bookmarker">
-<meta property="og:description" content="Your saved links as an island: every topic its own zone, every bookmark a camp on the ground.">
-<meta property="og:image" content="https://bookmarker.lol/img/share-v2.jpg">
+<meta property="og:title" content="Bookmark Bay — bookmarker">
+<meta property="og:description" content="Explore your saved links on a tropical island. Earn XP for revisiting and organizing your bookmarks.">
+<meta property="og:image" content="https://bookmarker.lol/palace/art/bay.webp">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
-  /* PostHog — product analytics + session replay (inputs masked). Public
+  /* PostHog — page analytics only. Bay disables replay and autocapture. Public
      project token by design; the privacy policy discloses this. */
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-  posthog.init('phc_o34s8vv6TWjzDemdh39CAW8d4R52qFzVt2RZCnQEEKqx', {api_host: 'https://us.i.posthog.com', defaults: '2025-05-24'});
+  posthog.init('phc_o34s8vv6TWjzDemdh39CAW8d4R52qFzVt2RZCnQEEKqx', {api_host: 'https://us.i.posthog.com', defaults: '2025-05-24', autocapture: false, disable_session_recording: true});
   /* Our own devices shouldn't count as traffic: visit /?internal=1 once on a
      device to opt that browser out forever; /?internal=0 to undo. */
   try {
@@ -41,13 +33,115 @@
     if (localStorage.getItem("bm.internal")) posthog.opt_out_capturing();
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="/palace/island.css">
+<link rel="stylesheet" id="flight-css" media="not all" href="/palace/island.css">
+<link rel="stylesheet" href="/palace/bay.css">
+<link rel="stylesheet" href="/palace/expedition.css">
 </head>
 <body>
 
+<main id="bay" hidden>
+  <div id="overlook">
+  <section id="viewport" class="preparing" aria-label="Interactive island map">
+    <div id="chart">
+      <picture>
+        <source media="(max-aspect-ratio: 7/10)" srcset="/palace/art/bay-tall.webp">
+        <source media="(max-aspect-ratio: 5/4)" srcset="/palace/art/bay-square.webp">
+        <img id="sea" alt="" src="/palace/art/bay.webp" fetchpriority="high" draggable="false">
+      </picture>
+      <div id="destinations"></div>
+      <button id="cave-door" aria-label="Explore the sea cave" title="Explore the sea cave"></button>
+    </div>
+    <div id="world" hidden>
+      <canvas id="orbit-scene" aria-label="3D island. Drag to orbit, scroll to zoom."></canvas>
+      <div id="orbit-labels"></div>
+    </div>
+    <div id="world-status" role="status" class="glass" hidden></div>
+  </section>
+  <header id="masthead">
+    <div class="title">
+      <a href="/" class="brand-link"><i data-icon="bookmark"></i>bookmarker</a>
+      <h1>Bookmark Bay</h1>
+      <div class="meta">
+        <button id="account" class="glass"><span id="account-name">Demo library</span><i data-icon="down"></i></button>
+        <span id="map-summary"></span>
+      </div>
+    </div>
+    <div class="utilities">
+      <button id="player" class="glass" aria-label="Explorer profile and XP">
+        <span class="portrait"><i data-icon="badge"></i><b id="level"></b></span>
+        <span class="player-info"><b id="player-name"></b><small id="xp"></small><span class="progress"><i id="experience"></i></span></span>
+      </button>
+      <button class="glass circle" id="search" aria-label="Search bookmarks" title="Search bookmarks (/)"><i data-icon="search"></i></button>
+      <button class="glass circle" id="sound" aria-label="Game sounds" aria-pressed="false"></button>
+      <a class="bookmarker-link" href="/">Open bookmarker <i data-icon="external"></i></a>
+    </div>
+  </header>
+  <button id="daily" aria-label="Daily quest" class="glass">
+    <i data-icon="compass"></i>
+    <span class="daily-copy"><b>Daily quest</b><strong id="daily-name"></strong><span class="track-row"><span class="progress"><i id="daily-fill"></i></span><small id="daily-count"></small></span></span>
+    <i data-icon="right"></i>
+  </button>
+  <nav class="glass dock" aria-label="Main menu">
+    <button id="map" aria-current="page"><i data-icon="map"></i>Map</button>
+    <button id="library"><i data-icon="books"></i>Library</button>
+    <button id="quests"><i data-icon="flag"></i>Quests</button>
+    <button id="play"><i data-icon="ship"></i>Play</button>
+    <button id="ranks"><i data-icon="cup"></i>Rankings</button>
+  </nav>
+  <div id="map-tools">
+    <div class="glass zoom">
+      <button id="toggle-pins" aria-label="Hide labels" title="Hide labels" aria-pressed="false"><i data-icon="eye"></i></button>
+      <button id="plus" aria-label="Zoom in" title="Zoom in"><i data-icon="plus"></i></button>
+      <button id="minus" aria-label="Zoom out" title="Zoom out"><i data-icon="minus"></i></button>
+      <button id="center" aria-label="Reset map" title="Reset map"><i data-icon="center"></i></button>
+    </div>
+    <div class="glass excursions">
+      <button id="orbit" title="Slowly circle the island" aria-pressed="false"><i data-icon="orbit"></i><span>Orbit</span></button>
+      <a id="flight" href="?flight"><i data-icon="play"></i>Fly tour</a>
+    </div>
+  </div>
+  <div id="empty" class="glass" hidden>
+    <i class="art" data-icon="compass"></i><h2>Your bay awaits</h2><p>Save a link in bookmarker to unlock your first zone.</p>
+    <a class="primary" href="/">Open bookmarker ↗</a>
+  </div>
+  </div>
+  <section id="expedition" hidden aria-label="Explore saved links" class="ph-no-capture">
+    <div id="landscape" aria-hidden="true"></div>
+    <div id="scene-hud">
+      <header class="place-head">
+        <div class="location">
+          <div class="trail"><button id="island-back"><i data-icon="left"></i>Island</button><span></span><b id="place-name"></b></div>
+          <div id="topic-picker"></div>
+        </div>
+        <div id="expedition-stats"></div>
+      </header>
+      <div id="scene-tools"></div>
+      <div id="waypoints" role="group" aria-label="Bookmarks in this location"></div>
+      <div id="place-camera" hidden aria-label="Camera controls" role="group">
+        <button class="closer" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button>
+        <button class="further" data-icon="minus" title="Zoom out" aria-label="Zoom out"></button>
+        <button class="recentre" data-icon="center" title="Reset view" aria-label="Reset view"></button>
+      </div>
+      <button id="relic" aria-label="Collect the hidden compass piece" hidden></button>
+      <footer class="place-foot">
+        <div id="readout"></div>
+        <div id="scene-actions"></div>
+        <div id="trail-nav"></div>
+      </footer>
+    </div>
+  </section>
+  <section id="panel" hidden aria-labelledby="panel-title" class="ph-no-capture">
+    <header><i id="panel-art"></i><h2 id="panel-title">Bookmark Bay</h2><button class="close" aria-label="Back"><i data-icon="left"></i> Back</button></header>
+    <div id="content"></div>
+    <div id="feedback" role="status" hidden></div>
+  </section>
+  <div id="notice" role="status" hidden></div>
+</main>
+
+<div id="flyover" hidden>
 <div id="stage">
   <canvas id="scene"></canvas>
-  <div id="labels" class="labels" aria-hidden="true"></div>
+  <div id="labels" class="labels"></div>
   <div id="grade" class="grade" aria-hidden="true"><i id="sunbloom"></i></div>
 </div>
 
@@ -57,12 +151,12 @@
       <svg width="15" height="19" viewBox="0 0 15 19" aria-hidden="true"><path d="M1 1h13v16.2l-6.5-4.6L1 17.2Z" fill="currentColor"/></svg>
       <span>bookmarker</span>
     </a>
-    <h1>Library Island</h1>
+    <h2>Bookmark Bay</h2>
     <p id="subtitle" class="sub"></p>
   </div>
   <div class="top-right">
     <button id="mine" class="btn ghost" type="button">View my library</button>
-    <a id="open-app" class="btn solid" href="/">Open bookmarker <span aria-hidden="true">↗</span></a>
+    <a id="open-app" class="btn solid" href="/palace/">Back to map</a>
   </div>
 </header>
 
@@ -75,7 +169,7 @@
   <ul id="log-list" class="zones"></ul>
 </aside>
 
-<section id="card" class="hud panel" hidden aria-live="polite">
+<section id="card" class="hud" hidden aria-live="polite">
   <button id="card-close" class="card-close" type="button" aria-label="Close">×</button>
   <p id="card-zone" class="eyebrow"></p>
   <h2 id="card-title"></h2>
@@ -114,23 +208,22 @@
   </svg>
 </div>
 
-<div id="boot" class="boot"><span class="boot-mark">Library Island</span><span class="boot-sub">charting your library…</span></div>
+<div id="boot" class="boot"><span class="boot-mark">Bookmark Bay</span><span class="boot-sub">charting your library…</span></div>
 
 <div id="fallback" class="fallback" hidden>
-  <h2>Library Island needs WebGL</h2>
-  <p>This page draws your library as a 3D island, which your browser can't render here. Everything it shows lives in your library at <a href="/">bookmarker.lol</a>.</p>
+  <h2>3D flight needs WebGL</h2>
+  <p>This page draws your library as a 3D island, which your browser can't render here. You can still <a href="/palace/">explore the map</a>.</p>
 </div>
 
 <div id="toast-host" class="toast-host" aria-live="polite"></div>
 
+</div>
 <script src="/taxonomy.js"></script>
 <script src="/palace/palace-data.js"></script>
 <script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
+{ "imports": { "three": "/palace/vendor/three-0.160.0.module.min.js" } }
 </script>
-<script type="module" src="/palace/island.js"></script>
+<link rel="modulepreload" href="/palace/bay-orbit.js">
+<script type="module" src="/palace/launch.js"></script>
 </body>
 </html>

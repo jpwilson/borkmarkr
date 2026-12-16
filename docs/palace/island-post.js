@@ -156,14 +156,14 @@ export class Post {
            S through the midtones and a real push on saturation — ACES on its
            own leaves a jungle looking like a rainy afternoon. */
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        vec3 shadow = vec3(0.016, 0.040, 0.054);
+        vec3 shadow = vec3(0.010, 0.025, 0.035);
         vec3 highl  = vec3(1.075, 1.005, 0.900);
         vec3 graded = mix(c * 0.93 + shadow, c * highl, smoothstep(0.03, 0.66, l));
         // contrast: a smoothstep pivoted on the midtones, mixed back in part
         vec3 contrast = graded * graded * (3.0 - 2.0 * clamp(graded, 0.0, 1.0));
         graded = mix(graded, contrast, 0.34);
         float gl = dot(graded, vec3(0.2126, 0.7152, 0.0722));
-        graded = mix(vec3(gl), graded, 1.30);
+        graded = mix(vec3(gl), graded, 1.07);
         c = mix(c, graded, uGrade);
 
         // vignette, and a warm lift right around the sun

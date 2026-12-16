@@ -245,7 +245,7 @@ const PalaceData = (() => {
     return Number.isFinite(t) ? t : null;
   };
 
-  function toItem(row, region, district) {
+  function toItem(row, region, district, topic) {
     const source = sourceOf(row);
     const url = safeUrl(row.url);
     return {
@@ -256,6 +256,7 @@ const PalaceData = (() => {
       source,
       sourceLabel: SOURCES[source]?.label || "Web",
       meta: metaOf(row, source),
+      topicId: topic.id, topicName: topic.name,
       regionId: region.id,
       regionName: region.name,
       district,
@@ -265,12 +266,12 @@ const PalaceData = (() => {
 
   const byTime = (a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || String(a.id).localeCompare(String(b.id));
 
-  function districtsFrom(groups, region) {
+  function districtsFrom(groups, region, resolve) {
     const sorted = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
     const keep = sorted.length > MAX_DISTRICTS ? sorted.slice(0, MAX_DISTRICTS - 1) : sorted;
     if (sorted.length > MAX_DISTRICTS) keep.push(["Everything else", sorted.slice(MAX_DISTRICTS - 1).flatMap(([, r]) => r)]);
     return keep.map(([name, rows]) => {
-      const items = rows.map((r) => toItem(r, region, name)).sort(byTime);
+      const items = rows.map((r) => toItem(r, region, name, resolve(r.category_id) || UNFILED)).sort(byTime);
       return { name, total: items.length, items };
     });
   }
@@ -389,7 +390,7 @@ const PalaceData = (() => {
         if (!buckets.has(name)) buckets.set(name, []);
         buckets.get(name).push(row);
       }
-      region.districts = districtsFrom(buckets, region);
+      region.districts = districtsFrom(buckets, region, resolve);
       region.items = region.districts.flatMap((d) => d.items).sort(byTime);
       const times = region.items.map((i2) => i2.at).filter((t) => t != null);
       region.first = times.length ? Math.min(...times) : null;
@@ -533,7 +534,7 @@ const PalaceData = (() => {
   async function loadOwnLibrary({ storage, fetch, now = Date.now }) {
     const session = await validSession({ storage, fetch, now });
     if (!session) {
-      const err = new Error("Sign in at bookmarker.lol to see your own palace.");
+      const err = new Error("Sign in at bookmarker.lol to explore your saves.");
       err.status = 401;
       throw err;
     }
@@ -551,11 +552,11 @@ const PalaceData = (() => {
     try {
       customTopics = await getJSON(fetch, `/rest/v1/custom_topics?select=id,name,hue,deleted_at&owner_id=eq.${encodeURIComponent(session.user_id)}&limit=1000`, session);
     } catch { /* names fall back to the id, as in the app */ }
-    return { rows, customTopics, truncated, limit: PAGE * MAX_PAGES, email: session.email || "" };
+    return { rows, customTopics, truncated, limit: PAGE * MAX_PAGES, owner: session.user_id, email: session.email || "" };
   }
 
   return {
-    SOURCES, DEMO, SESSION_KEY,
+    SOURCES, DEMO, SESSION_KEY, SUPABASE_URL, ANON_KEY,
     DATA_COLORS, DEMO_END, DEMO_DAYS,
     demoRows, demoAtlas, stressRows, stressAtlas, buildAtlas, sourceOf, safeUrl, weekStart, dayStart,
     readSession, validSession, loadOwnLibrary, bookmarksPath,

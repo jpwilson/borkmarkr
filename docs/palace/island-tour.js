@@ -20,6 +20,33 @@ function catmull(p0, p1, p2, p3, u, key) {
 }
 
 /* ── reusable framings, shared by the tour and by ?capture poses ────────── */
+export function viewFromOrbit(o) {
+  const sinPol = Math.sin(o.pol);
+  return {
+    pos: {
+      x: o.target.x + Math.cos(o.az) * sinPol * o.dist,
+      y: o.target.y + Math.cos(o.pol) * o.dist,
+      z: o.target.z + Math.sin(o.az) * sinPol * o.dist,
+    },
+    target: { ...o.target }, fov: o.fov, roll: 0,
+  };
+}
+// When zoomed into the free orbit, pitch down to keep the camera above
+// the ridgeline even at the closer framing used for narrow screens.
+export function explorerPose(orbit) {
+  const close = ease(clamp((orbit.scale - 1.25) / 2, 0, 1));
+  return viewFromOrbit({ ...orbit, dist: orbit.dist / orbit.scale, pol: Math.min(orbit.pol, 1.45 - close * 0.75) });
+}
+
+export function orbitFromView(view) {
+  const dx = view.pos.x - view.target.x, dy = view.pos.y - view.target.y, dz = view.pos.z - view.target.z;
+  const dist = Math.max(28, Math.hypot(dx, dy, dz));
+  return {
+    target: { ...view.target }, dist,
+    pol: Math.acos(clamp(dy / dist, -1, 1)),
+    az: Math.atan2(dz, dx), fov: view.fov,
+  };
+}
 export function overviewPose(layout, spin = 0) {
   /* The hero framing, and the one thing that decides whether the island is
      lit at all: at the old bearing the camera stood on the shadow side and
@@ -28,10 +55,10 @@ export function overviewPose(layout, spin = 0) {
      valleys behind them fall into blue shadow, and the sea stacks sit out
      to the right with the lagoon under the camera. */
   const a = 1.50 + spin;
-  const d = 3380;
+  const d = 3560;
   return {
     pos: v(Math.cos(a) * d, 1280, Math.sin(a) * d),
-    target: v(10, 330, -40),
+    target: v(90, 286, -40),
     fov: 36,
   };
 }
@@ -42,7 +69,7 @@ export function approachPose(layout, u = 0.5) {
      the light with the shafts coming through the towers and the mist. A
      sun-side approach is the one frame in the film that can be backlit;
      every other beat wants the key on the land. */
-  const far = v(3400, 70, -1750), near = v(1450, 108, -700);
+  const far = v(3400, 70, -1750), near = v(1460, 269, -826);
   return {
     pos: v(mix(far.x, near.x, u), mix(far.y, near.y, u), mix(far.z, near.z, u)),
     target: v(mix(650, 150, u), mix(130, 260, u), mix(120, -60, u)),
@@ -132,7 +159,7 @@ export function markerPose(layout, marker, opts = {}) {
     : Array.from({ length: 12 }, (_, i) => nominal + (i / 12) * Math.PI * 2);
   let best = null;
   for (const a of bearings) {
-    for (const k of [1, 1.3, 1.6, 1.9]) {
+    for (const k of [1, 1.3, 1.6, 1.78]) {
       const y0 = target.y + alt * k;
       const d = (y0 - target.y) / tan;
       const x = marker.x + Math.cos(a) * d, z = marker.z + Math.sin(a) * d;
@@ -239,7 +266,7 @@ export function buildPlan(layout) {
   key(at(rise, 1), { pos: v(1540, 880, 1380), target: v(40, 250, -120), fov: 40 }, { roll: -0.02 });
 
   /* 3 — the whole island */
-  const over = push("overview", "Library Island", 6, `${layout.zones.length} zones`);
+  const over = push("overview", "Bookmark Bay", 6, `${layout.zones.length} zones`);
   key(at(over, 0.45), overviewPose(layout, 0.13));
   key(at(over, 1), overviewPose(layout, -0.02));
 
@@ -271,7 +298,7 @@ export function buildPlan(layout) {
     key(at(land, 1), hover);
   }
 
-  const out = push("pullout", "Library Island", 6,
+  const out = push("pullout", "Bookmark Bay", 6,
     layout.total ? `${layout.total} saves · ${layout.zones.length} zones` : "Save a link and it lands here");
   if (hero) {
     // the pull-out has to actually pull out: half a kilometre up and a

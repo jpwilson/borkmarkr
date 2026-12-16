@@ -83,8 +83,8 @@ function clumpGeometry(seed, { count = 3, spread = 0.52, drop = 0.34, bands = 3,
     const first = k === 0;
     const a = k * 2.3999632 + seed;
     const rad = first ? spread * 0.18 * r() : spread * (0.52 + 0.62 * r());
-    const sc = first ? 1 : 0.46 + 0.42 * r();
-    const yOff = first ? 0.30 + 0.12 * r() : -drop * (0.25 + 0.95 * r());
+    const sc = first ? 0.88 : 0.55 + 0.36 * r();
+    const yOff = first ? 0.30 + 0.12 * r() : 0.22 - drop * (0.25 + 0.95 * r());
     const lobe = lobeArrays({
       bands, segs, squash: 0.62 + 0.26 * r(), dent: 0.26 + 0.20 * r(),
       seed: seed * 1.7 + k * 3.3, pinch: 0.18 + 0.26 * r(), lobes: 3 + ((r() * 3) | 0),
@@ -306,6 +306,49 @@ function mangroveGeometry() {
 }
 
 /* ── the foliage shader ─────────────────────────────────────────────────── */
+/* Extend the solid core with staggered, alpha-tested sprays of leaves.
+   Their planes lean in towards the treetop. Bending the normals up at
+   the tips gives them continuous lighting when the camera orbits. */
+function leafSprays(geo, seed, tall) {
+  geo.computeBoundingBox();
+  const {min,max} = geo.boundingBox;
+  const r = rng(seed);
+  const p = Array.from(geo.attributes.position.array);
+  const n = Array.from(geo.attributes.normal.array);
+  const c = Array.from(geo.attributes.color.array);
+  const uv = new Array(p.length / 3 * 2).fill(0);
+  const index = geo.index ? Array.from(geo.index.array) : Array.from({length:p.length/3}, (_,i)=>i);
+  const radius = 0.25 * (max.x-min.x + max.z-min.z);
+  const height = max.y - (tall ? 0.58 : min.y);
+  const cy = max.y - height*0.45;
+  for(let k=0;k<10;k++){
+    const a = k * 2.399963 + seed;
+    const x = Math.cos(a), z = Math.sin(a);
+    const top = k >= 6;
+    const spread = radius * (top ? 0.44 : 0.84);
+    const w = radius * (0.48+0.29*r());
+    const h = height * (0.32+0.16*r());
+    const y = cy + height*((top ? 0.23 : -0.07) + (r()-0.5)*0.24);
+    const first = p.length / 3;
+    for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      const dist = spread - v * h * (top ? 0.76 : 0.37);
+      p.push(x * dist - z * u * w,y + v*h*(top?0.73:0.98),z * dist + x * u * w);
+      n.push(x - z * u * 0.45, (top ? 1.4 : 0.5)+0.52*v, z + x * u * 0.45);
+      const light = (top?1:0.72)*(v>0?1:0.47);
+      c.push(0.11*light,0.16*light,0.038*light);
+      // Offset U by one so non-leafy geometry can keep the default UV.
+      uv.push(1.5+0.5*u,0.5+0.5*v);
+    }
+    for (const i of [0,2,1,0,3,2,0,1,2,0,2,3]) index.push(first+i);
+  }
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+  geo.setAttribute("normal",new THREE.Float32BufferAttribute(n,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(c,3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(index);
+  geo.computeBoundingBox();
+}
+
 export function floraMaterial(uniforms, { sway = 1, twoSided = false } = {}) {
   return new THREE.ShaderMaterial({
     // spread copies the uniform *objects*, so uTime and the palette stay
@@ -313,10 +356,12 @@ export function floraMaterial(uniforms, { sway = 1, twoSided = false } = {}) {
     uniforms: { ...uniforms, uSwayK: { value: sway } },
     vertexShader: /* glsl */`
       attribute vec3 ilit;
+      varying vec2 vSpray;
       uniform float uTime, uSway, uSwayK;
       varying vec3 vWorld; varying vec3 vNormal; varying vec3 vColor; varying vec3 vLit;
       varying float vUp;
       void main() {
+        vSpray = uv;
         vec3 p = position;
         vec4 wp = modelMatrix * instanceMatrix * vec4(p, 1.0);
         // two wave trains crossing the island, so a gust travels rather than
@@ -340,9 +385,15 @@ export function floraMaterial(uniforms, { sway = 1, twoSided = false } = {}) {
     `,
     fragmentShader: /* glsl */`
       ${ATMOS_PARS}
-      uniform sampler2D uDetail;
+      uniform sampler2D uDetail, uLeaves;
+      varying vec2 vSpray;
       varying vec3 vNormal; varying vec3 vColor; varying vec3 vLit; varying float vUp;
       void main() {
+        vec4 spray = vec4(1.0);
+        if (vSpray.x >= 1.0) {
+          spray = texture2D(uLeaves, vSpray-vec2(1.,0.));
+          if (spray.a<0.49) discard;
+        }
         vec3 n = normalize(vNormal);
         vec3 viewDir = normalize(cameraPosition - vWorld);
         // leaf clumps: a crown is not a smooth surface, it is a few hundred
@@ -354,7 +405,7 @@ export function floraMaterial(uniforms, { sway = 1, twoSided = false } = {}) {
         float c1 = texture2D(uDetail, ca).r - 0.5;
         float c2 = texture2D(uDetail, cb).g - 0.5;
         float c3 = texture2D(uDetail, ca * 3.1 + 0.31).b - 0.5;
-        n = normalize(n + vec3(c1 + c3 * 0.6, (c1 + c2) * 0.28, c2 + c3 * 0.6) * mix(0.17, 0.44, near));
+        n = normalize(n + vec3(c1 + c3 * 0.6, (c1 + c2) * 0.28, c2 + c3 * 0.6) * mix(0.30, 0.57, near));
 
         float shade = vLit.x, ao = vLit.y;
         // ambient occlusion by height: the holes between crowns go dark,
@@ -363,6 +414,8 @@ export function floraMaterial(uniforms, { sway = 1, twoSided = false } = {}) {
         float deep = mix(0.16, 1.0, pow(vUp, 1.25));
         float ndl = dot(n, uSunDir);
         float sun = pow(clamp(ndl * 0.54 + 0.46, 0.0, 1.0), 1.6) * mix(0.09, 1.0, shade) * mix(0.30, 1.0, vUp);
+        float occlusion=sunlight(vWorld,n);
+        sun*=.29+.77*occlusion;
         vec3 light = uSunColor * sun;
         // the fill is sky, and sky is blue: that separation is what turns a
         // flat green hillside into sunlit tops over cold shadow
@@ -371,13 +424,34 @@ export function floraMaterial(uniforms, { sway = 1, twoSided = false } = {}) {
         // leaves glow where the low sun comes through them
         float trans = pow(clamp(dot(viewDir, -uSunDir), 0.0, 1.0), 2.0) * clamp(0.7 - ndl, 0.0, 1.0);
         light += uSunDeep * trans * 0.85 * shade * vUp;
-        vec3 color = vColor * light;
+        vec3 color = vColor * light*(.81+.19*occlusion);
+        if (vSpray.x >= 1.0) {
+          color *= (0.11+spray.rgb*spray.rgb*vec3(5.2,3.6,7.5));
+        } else if (uTextured) {
+          // Two real canopy scales, projected tangentially across the crowns.
+          vec2 leaves = vWorld.xz + vWorld.y * vec2(0.32,0.56);
+          vec3 crown = surfaceTile(leaves / 174.0, vec2(0.,1.));
+          vec3 palm = surfaceTile(leaves / 56.0, vec2(0.,0.));
+          float fronds = max(near,1.0-smoothstep(20.,75.,vWorld.y));
+          vec3 detail = mix(crown*vec3(2.6,1.88,3.4),palm*vec3(1.72,1.58,2.9),fronds);
+          color *= 0.16 + detail;
+          if (uEnvMap){
+            // Triplanar canopy detail picked from a continuous patch of forest.
+            vec2 patchUV=vec2(vWorld.x+.24*vWorld.z,vWorld.z*.68-vWorld.y);
+            vec2 tile=1.-abs(mod(patchUV/211.,2.)-1.);
+            vec3 canopy=texture2D(uEnvironment,vec2(.425,.392)+tile*vec2(.102,.132)).rgb;
+            vec3 dyed=canopy*vec3(1.3,1.25,1.13)*(.23+1.22*light);
+            color=mix(color,dyed,.39+.22*(1.-near));
+          }
+          // Open small gaps along the silhouette between leaf sprays.
+          if (dot(n,viewDir) < 0.36 && detail.g < 0.48) discard;
+        }
         // new growth on the sunlit tops: the yellow-green that keeps a
         // rainforest canopy from reading as one colour
         color = mix(color, color * vec3(1.22, 1.10, 0.56), pow(vUp, 3.5) * sun * 0.42);
         // a thin hot edge where a crown turns away into the sun
         float rim = pow(1.0 - clamp(dot(n, viewDir), 0.0, 1.0), 2.4) * clamp(ndl * 0.6 + 0.4, 0.0, 1.0);
-        color += uSunColor * rim * 0.38 * shade * vUp;
+        color += uSunColor * rim * 0.10 * shade * vUp;
         vec3 hv = normalize(uSunDir + viewDir);
         color += uSunColor * pow(max(dot(n, hv), 0.0), 26.0) * 0.08 * shade;
         color = applyAtmos(color, vWorld, -viewDir);
@@ -433,7 +507,7 @@ function canopyDensity(field, x, z, h, slope, moist, zone, temple, camps) {
   d *= sstep(3.5, 16, h);
   d *= 1 - 0.8 * sstep(560, 760, h);
   const vd = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
-  d *= clamp(sstep(170, 400, vd), 0.0, 1);                       // the ash cone is bare, the flanks are not
+  d *= clamp(sstep(307, 484, vd), 0.0, 1);                       // the ash cone is bare, the flanks are not
   if (temple) d *= clamp(sstep(110, 250, Math.hypot(x - temple.x, z - temple.z)), 0.06, 1);
   const beach = sstep(80, 20, coastField(x, z)) * sstep(24, 8, h);
   d *= 1 - 0.9 * beach;
@@ -477,6 +551,10 @@ export function buildFlora(field, layout, uniforms, stacks) {
     const rad = R * Math.sqrt((i + 0.5) / CLUSTERS) * (0.985 + 0.03 * r());
     const cx = Math.cos(a) * rad + (r() - 0.5) * 26;
     const cz = Math.sin(a) * rad + (r() - 0.5) * 26;
+    // Keep the harbour, observatory, lighthouse and processional path open.
+    if (Math.hypot(cx+150,cz+330)<280 || Math.hypot(cx+820,cz+159)<116 || Math.hypot(cx-769,cz-361)<81 ||
+        (cz>552 && cz<924 && Math.abs(cx-202-37*Math.sin((cz-573)/77))<66) ||
+        (cz>554 && cz<758 && cx < -640 && cx > -970)) continue;
     const h = groundAt(field, cx, cz);
     const slope = sampleGrid(field, field.slope, cx, cz);
     const moist = sampleGrid(field, field.moist, cx, cz);
@@ -542,7 +620,7 @@ export function buildFlora(field, layout, uniforms, stacks) {
       // of equal balls.
       // size: mostly small, with a long tail of big crowns, and a wider
       // spread than before so no two neighbours read as the same tree
-      const s = (6.2 + 26 * Math.pow(r(), 2.2)) * (0.74 + 0.5 * d);
+      const s = (5.4 + 14 * Math.pow(r(), 2.2)) * (0.74 + 0.5 * d);
       const wet = clamp(moist + 0.25 * (r() - 0.5), 0, 1);
       // tint: wetter is deeper and bluer, drier is olive and yellow
       // large-scale mottling: whole stands of canopy go dark or bright,
@@ -576,7 +654,7 @@ export function buildFlora(field, layout, uniforms, stacks) {
     // more of them and bigger, because that is what a canopy highland is
     const highland = Math.hypot(cx + 820, cz + 180) < 560 ? 2.1 : 1;
     if (r() < 0.14 * d * highland && h > 24 && h < 660) {
-      const s = (26 + 24 * r()) * (highland > 1 ? 1.25 : 1);
+      const s = (15 + 15 * r()) * (highland > 1 ? 1.25 : 1);
       const hue = species(r() * 0.9);
       emergent.push({ x: cx, z: cz, y: h - 1, s, yaw: r() * 6.28,
         tint: [zt[0] * hue[0] * (0.66 + 0.24 * r()), zt[1] * hue[1] * (0.86 + 0.16 * r()), zt[2] * hue[2] * (0.52 + 0.2 * r())],
@@ -620,6 +698,9 @@ export function buildFlora(field, layout, uniforms, stacks) {
      enough to break that up. */
   const add = (name, geo, list, seed, sway = 1, twoSided = false, tilt = 0.16, flatten = 1) => {
     if (!list.length) return;
+    if (uniforms.uLeaves.value && (name.startsWith("canopy-") || name.startsWith("emergent-"))) {
+      leafSprays(geo, seed, name.startsWith("emergent-"));
+    }
     shuffled(list, seed);
     const mesh = new THREE.InstancedMesh(geo, floraMaterial(uniforms, { sway, twoSided }), list.length);
     const lit = new Float32Array(list.length * 3);

@@ -37,7 +37,7 @@ Try it on the web
 
 Free on the App Store, iOS 17 or later. No account for your first 20 saves.
 
-NewExplore Library IslandYour saves as an island: every topic its own zone, every link a camp
+NewExplore Bookmark BayExplore your saves, complete daily quests and climb the topic rankings
 →
 
 bookmarker
@@ -201,7 +201,7 @@ Ten more answers in the full FAQ →
 
 - How to search your TikTok favourites
 
-- Library Island
+- Bookmark Bay
 
 - Press kit
 
@@ -358,7 +358,7 @@ Free on the App Store, iOS 17 or later. Or use it in a browser at bookmarker.lol
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -577,7 +577,7 @@ Organise X bookmarks
 Search X bookmarks
 Organise Instagram saved posts
 Search TikTok favourites
-Library Island
+Bookmark Bay
 Press
 Privacy
 Terms
@@ -758,7 +758,7 @@ alternatives, and how it compares to X bookmarks.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -995,7 +995,7 @@ Free on the App Store, iOS 17 or later, or in a browser at bookmarker.lol.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -1220,7 +1220,7 @@ the alternatives.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -1433,7 +1433,7 @@ vs Twillot and the FAQ.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -1640,7 +1640,7 @@ all the alternatives and the FAQ.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -1828,7 +1828,7 @@ FAQ.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -1993,7 +1993,7 @@ how a library compares to X's own bookmarks.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -2175,7 +2175,7 @@ read the FAQ.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -2343,7 +2343,7 @@ FAQ, or the alternatives.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -2513,7 +2513,7 @@ posts, the FAQ, or the alternatives.
 
 - FAQ
 
-- Library Island
+- Bookmark Bay
 
 ### Compare
 
@@ -2597,16 +2597,45 @@ get one email with a real checkout link — the price stays $109 for you even if
 
 # https://bookmarker.lol/palace/
 
-Title: Library Island — bookmarker
-Description: Your saved links as an island. Every topic is its own zone — volcano ridge, temple terraces, mangrove marsh, turquoise lagoon — and every bookmark is a camp you can fly down to.
-Page type: Library Island
+Title: Bookmark Bay — bookmarker
+Description: Explore your saved links on a tropical island. Revisit and organize bookmarks, complete daily quests and climb the rankings in each topic.
+Page type: Bookmark Bay
 
 bookmarker
 
-## Library Island
+## Bookmark Bay
+
+Demo library
+
+Open bookmarker
+
+Daily quest
+
+Map
+Library
+Quests
+Play
+Rankings
+
+Orbit
+Fly tour
+
+### Your bay awaits
+Save a link in bookmarker to unlock your first zone.
+
+Open bookmarker ↗
+
+Island
+
+### Bookmark Bay
+Back
+
+bookmarker
+
+### Bookmark Bay
 
 View my library
-Open bookmarker ↗
+Back to map
 
 Expedition log
 
@@ -2624,11 +2653,11 @@ Open link ↗
 
 Fly the tour
 
-Library Islandcharting your library…
+Bookmark Baycharting your library…
 
-### Library Island needs WebGL
+### 3D flight needs WebGL
 
-This page draws your library as a 3D island, which your browser can't render here. Everything it shows lives in your library at bookmarker.lol.
+This page draws your library as a 3D island, which your browser can't render here. You can still explore the map.
 
 
 ==============================================================================
@@ -2735,7 +2764,7 @@ Get the app
 
 ## bookmarker — Privacy Policy
 
-Last updated 4 November 2026
+Last updated 14 December 2026
 
 bookmarker saves links you choose to save. This policy describes what is stored, where, and who can see it.
 
@@ -2786,6 +2815,12 @@ If you are signed in, the app can summarise what you have been saving lately. To
 Every request our server sends to an AI model — to file a link, write your library highlights, name or sum up a side quest, or draw a picture for a topic you made — is logged with Langfuse, a service that keeps these logs for us. Each entry holds what was sent, such as the link and its title or caption, and the answer that came back (for a picture, just its file type and size), along with how long it took and what it cost. We use the log to check the quality and the cost of the AI features — whether links are being filed in the right place, for example — and for nothing else.
 
 The log holds no account details: not your email address, not your account ID, and not your IP address, so an entry does not say whose request it was. For the same reason, entries cannot be looked up by account, and deleting your account does not remove ones already logged. The log is not used for advertising, and it is not sold or shared.
+
+### Bookmark Bay
+
+The map uses your saved links and how many you’ve opened. When you load your signed-in library, we store your shelf choices and visits to links from the map with your account. Your browser also remembers your progress, reading order, daily quests and streak. You can clear local progress by clearing this site’s data in your browser.
+
+Leaderboards are optional. Joining a topic lets other participants see a random alias for that topic and your counts of saved, revisited and organized links. The board keeps your titles, links and account details private. You can leave from Rankings at any time. The demo uses simulated players and stores progress only in your browser.
 
 ### Shared collections
 

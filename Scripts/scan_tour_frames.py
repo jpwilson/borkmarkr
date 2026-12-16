@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Walk the Library Island tour and fail on any frame that is nearly one colour.
+"""Walk the Bookmark Bay tour and fail on any frame that is nearly one colour.
 
     python3 -m http.server 8771 -d docs
     python3 Scripts/scan_tour_frames.py
