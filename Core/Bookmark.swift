@@ -276,6 +276,40 @@ final class Bookmark {
         return platform.untitledLabel(for: url)
     }
 
+    // MARK: - What the post says (PostContent)
+
+    /// The post's own words, line breaks kept; `nil` when it has too few.
+    var postWords: String? { PostContent.words(text: text, title: title) }
+
+    /// What fills this save's cover: its picture, its words, or its topic.
+    var face: PostContent.Face {
+        PostContent.face(hasPicture: imageURL != nil, playable: isPlayable || PostContent.isVideoPoster(imageURL),
+                         words: postWords)
+    }
+
+    /// Who wrote it: a name, and a handle when the save knows one.
+    var postAuthor: PostContent.Author {
+        PostContent.author(title: title, author: displayAuthor)
+    }
+
+    /// One line of the post's own words for under a title, when they say
+    /// something the title does not.
+    var postLead: String? {
+        guard let lead = PostContent.lead(postWords), !PostContent.sameOpening(displayTitle, lead) else { return nil }
+        return lead
+    }
+
+    /// A words card's title: the person's own, else the page's when it is
+    /// not just the words again, else "Name on X".
+    var wordsCardTitle: String {
+        let shown = displayTitle
+        if titleEdited == true { return shown }
+        let generic = url.map { platform.untitledLabel(for: $0) }
+        if shown != generic, let words = postWords, !PostContent.sameOpening(shown, words) { return shown }
+        if let name = postAuthor.name { return "\(name) on \(platform.name)" }
+        return generic ?? shown
+    }
+
     var filingPath: String {
         let path = SavedContent.breadcrumb(topic: category?.name, subtopic: subcategory)
         return path.isEmpty ? "Unfiled" : path
