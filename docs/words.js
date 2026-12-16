@@ -41,4 +41,25 @@ const Words = Object.freeze({
     Object.freeze(["Add the bookmarks that help.", "Bring posts from different apps together around that goal."]),
     Object.freeze(["Turn a save into a next step.", "Write a small action, try it, then come back and tick it off."]),
   ]),
+  sideQuests: "Side quests",
+  sideQuestStart: "Start a side quest",
+  /** The ⓘ button's name, and the popover's heading. */
+  sideQuestHelpLabel: "What is a side quest?",
+  sideQuestHelpClose: "Got it",
+  sideQuestGuideMore: "How side quests work",
+  /** The quest dialog's name field: an example, not an instruction. */
+  sideQuestTitlePlaceholder: "e.g. Run a faster 10k",
+  /** The rail's suggestions: a label of their own, a row line, a button. */
+  sideQuestSuggestedLabel: "Suggested from your bookmarks",
+  sideQuestSuggestedFrom: (n, topic) => `${n} bookmark${n === 1 ? "" : "s"}${topic ? ` in ${topic}` : ""}`,
+  sideQuestSuggestedStart: "Start",
+  /** "Start the side quest Run a faster 10k" (the Start button's full name). */
+  sideQuestSuggestedStartLabel: (title) => `Start the side quest ${title}`,
+  /** A quest's own line: "4 bookmarks · 2 steps left". */
+  sideQuestStepsLeft: (n) => `${n} step${n === 1 ? "" : "s"} left`,
+  sideQuestJustStarted: "Just started",
+  /** The rail with no quests and nothing to suggest: one example row. */
+  sideQuestExampleTag: "Example",
+  sideQuestExampleTitle: "Run a faster 10k",
+  sideQuestExampleMeta: "6 bookmarks",
 });
