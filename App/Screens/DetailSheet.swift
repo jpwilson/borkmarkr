@@ -110,7 +110,7 @@ struct DetailSheet: View {
         .sheet(isPresented: $showingSingleShare) {
             SingleShareSheet(bookmark:bookmark).environment(\.accent,accent)
         }
-        .confirmationDialog("Delete this bork?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+        .confirmationDialog("Delete this bookmark?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: softDelete)
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -454,7 +454,7 @@ struct DetailSheet: View {
                 footerIcon("square.and.arrow.up", color: Tokens.ink)
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Share this bork")
+            .accessibilityLabel("Share this bookmark")
 
             Button {
                 BorkOpener.open(bookmark, in: context, using: openURL)

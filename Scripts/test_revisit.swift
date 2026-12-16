@@ -35,7 +35,7 @@ enum RevisitTests {
             serial += 1
             return RevisitBork(
                 id: "b\(serial)",
-                title: title ?? "bork \(serial)",
+                title: title ?? "bookmark \(serial)",
                 platform: platform,
                 topicID: topic?.id,
                 topicName: topic?.name,
@@ -52,11 +52,11 @@ enum RevisitTests {
         // MARK: Thin state
 
         let thin = Revisit.build(borks: (0..<9).map { bork($0) }, quests: [], now: now, calendar: calendar)
-        expect(thin.isThin, "nine borks is still the thin state")
+        expect(thin.isThin, "nine bookmarks is still the thin state")
         expect(thin.total == 9, "the thin state still counts what is there")
 
         let notThin = Revisit.build(borks: (0..<10).map { bork($0) }, quests: [], now: now, calendar: calendar)
-        expect(!notThin.isThin, "ten borks fills the screen in")
+        expect(!notThin.isThin, "ten bookmarks fills the screen in")
 
         // MARK: 1 — Saved this week
 
@@ -79,7 +79,7 @@ enum RevisitTests {
         let thisWeek = week.thisWeek
         expect(thisWeek?.count == 4, "this week counts the last seven days only")
         expect(
-            thisWeek?.headline == "4 borks · 2 Instagram · 1 X · 1 YouTube",
+            thisWeek?.headline == "4 bookmarks · 2 Instagram · 1 X · 1 YouTube",
             "the headline splits by platform, biggest first — got \(thisWeek?.headline ?? "nil")"
         )
         expect(
@@ -121,7 +121,7 @@ enum RevisitTests {
         )
         expect(
             opened.comingBack.allSatisfy { $0.openCount > 0 },
-            "a never-opened bork is never something you keep coming back to"
+            "a never-opened bookmark is never something you keep coming back to"
         )
 
         // MARK: 3 — Saved, never opened
@@ -210,7 +210,7 @@ enum RevisitTests {
             borks: (0..<5).map { _ in bork(2, topic: fitness) } + (0..<5).map { _ in bork(45, topic: crypto) },
             quests: [], now: now, calendar: calendar
         )
-        expect(tooFew.shifts.isEmpty, "under twenty borks across both windows says nothing")
+        expect(tooFew.shifts.isEmpty, "under twenty bookmarks across both windows says nothing")
         expect(tooFew.shiftSentence == nil, "and offers no sentence")
 
         let steady = Revisit.build(

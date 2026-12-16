@@ -616,7 +616,7 @@ struct WaitingPill: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(Tokens.mutedControl, in: Capsule())
-        .accessibilityLabel("Waiting — sign up to keep this bork")
+        .accessibilityLabel("Waiting — sign up to keep this bookmark")
     }
 }
 

@@ -50,7 +50,7 @@ struct RevisitQueueSheet: View {
         }
         .background(Tokens.paper)
         .claySheet()
-        .confirmationDialog("Delete this bork?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+        .confirmationDialog("Delete this bookmark?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { deleteCurrent(queue) }
             Button("Cancel", role: .cancel) {}
         } message: {

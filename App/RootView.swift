@@ -240,7 +240,7 @@ struct RootView: View {
                     // gesture the app does not have.
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(380))
-                        showToast("Open any bork and tap the bin to make room")
+                        showToast("Open any bookmark and tap the bin to make room")
                     }
                 }
             )
@@ -483,7 +483,7 @@ struct RootView: View {
         refreshBorkCount()
         guard added > 0 else { return }
         tab = .library
-        showToast(added == 1 ? "1 new bork" : "\(added) new borks")
+        showToast(added == 1 ? "1 new bookmark" : "\(added) new bookmarks")
     }
 
     private func presentWallAuth(_ mode: AuthSheet.Mode) {
@@ -511,7 +511,7 @@ struct RootView: View {
         // shares just drained may have been filed on its dial.
         QuickFileBridge.scheduleSnapshot(context: context)
         if result.saved > 0 {
-            showToast(result.saved == 1 ? "1 new bork" : "\(result.saved) new borks", action: sortAction())
+            showToast(result.saved == 1 ? "1 new bookmark" : "\(result.saved) new bookmarks", action: sortAction())
         } else if result.alreadyHad > 0 {
             showToast(result.alreadyHad == 1 ? "Already in your library" : "\(result.alreadyHad) already in your library")
         }
@@ -660,7 +660,7 @@ struct TabDock: View {
         .accessibilityLabel(target.title)
         .accessibilityAddTraits(on ? [.isSelected] : [])
         .accessibilityHint(target == .you && signedOutDot
-                           ? "Not signed in — your borks are only on this phone" : "")
+                           ? "Not signed in — your bookmarks are only on this phone" : "")
     }
 }
 

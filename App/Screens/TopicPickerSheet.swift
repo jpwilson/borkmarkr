@@ -274,7 +274,7 @@ struct TopicPickerSheet: View {
                 }
                 Button("Cancel", role: .cancel) { confirmingDeleteTopic = nil }
             } message: {
-                Text("Borks filed here go back to Not filed yet. Built-in topics are not affected.")
+                Text("Bookmarks filed here go back to Not filed yet. Built-in topics are not affected.")
             }
             .confirmationDialog(
                 "Delete \(confirmingDeleteSub?.name ?? "this subtopic")?",

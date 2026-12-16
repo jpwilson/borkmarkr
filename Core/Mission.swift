@@ -158,7 +158,7 @@ final class Mission {
     func summary(from bookmarks: [Bookmark]) -> String {
         let items = attached(from: bookmarks)
         guard !items.isEmpty else {
-            return "Nothing on this quest yet. Add a few borks and I’ll sum them up."
+            return "Nothing on this quest yet. Add a few bookmarks and I’ll sum them up."
         }
         let subs = Dictionary(grouping: items.compactMap(\.subcategory)) { $0 }
             .sorted { $0.value.count > $1.value.count }

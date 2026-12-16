@@ -55,7 +55,7 @@ private struct BorkActionsModifier: ViewModifier {
         if enabled {
             content
                 .contextMenu { menu }
-                .confirmationDialog("Delete this bork?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                .confirmationDialog("Delete this bookmark?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                     Button("Delete", role: .destructive, action: delete)
                     Button("Cancel", role: .cancel) {}
                 } message: {

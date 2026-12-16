@@ -80,7 +80,7 @@ struct YouView: View {
             }
             Button("Keep it", role: .cancel) {}
         } message: {
-            Text("This permanently deletes your account and every bork backed up to it. The borks on this phone stay here. It can't be undone.")
+            Text("This permanently deletes your account and every bookmark backed up to it. The bookmarks on this phone stay here. It can't be undone.")
         }
         .alert("Couldn't delete your account", isPresented: Binding(
             get: { deleteError != nil },
@@ -157,7 +157,7 @@ struct YouView: View {
             // setting rather than as the account state. The two words people
             // need are "Not signed in".
             VStack(alignment: .leading, spacing: 4) {
-                Text("Your borks live only on this phone")
+                Text("Your bookmarks live only on this phone")
                     .textRole(.cardTitle, color: Tokens.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Sign up and they're backed up, and on the web at bookmarker.lol.")
@@ -306,7 +306,7 @@ struct YouView: View {
                 YouRow(
                     symbol: "infinity",
                     title: "bookmarker Pro",
-                    subtitle: "Unlimited borks, for when your library outgrows 100"
+                    subtitle: "Unlimited bookmarks, for when your library outgrows 100"
                 ) { showingPro = true }
                 .cardSurface(radius: Tokens.cardRadius)
             }

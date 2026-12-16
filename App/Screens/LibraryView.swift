@@ -438,7 +438,7 @@ struct LibraryView: View {
     /// because select mode changes what a tap on a card does.
     private var viewMenu: some View {
         Menu {
-            Picker("Show borks as", selection: $density) {
+            Picker("Show bookmarks as", selection: $density) {
                 Label("Cards", systemImage: "square.grid.2x2").tag("cards")
                 Label("List", systemImage: "list.bullet").tag("compact")
             }
@@ -450,7 +450,7 @@ struct LibraryView: View {
                     withAnimation(Motion.gentle) { selecting = true }
                 }
             } label: {
-                Label(selecting ? "Stop picking" : "Pick borks to share",
+                Label(selecting ? "Stop picking" : "Pick bookmarks to share",
                       systemImage: selecting ? "xmark.circle" : "checkmark.circle")
             }
         } label: {
@@ -463,7 +463,7 @@ struct LibraryView: View {
                 .frame(width: Tokens.minTapTarget, height: Tokens.minTapTarget)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(selecting ? "View options, picking borks" : "View options")
+        .accessibilityLabel(selecting ? "View options, picking bookmarks" : "View options")
     }
 
     // MARK: Feed

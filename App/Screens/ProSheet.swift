@@ -63,7 +63,7 @@ struct ProSheet: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
-            Text("Unlimited borks, for when your library outgrows 100.")
+            Text("Unlimited bookmarks, for when your library outgrows 100.")
                 .textRole(.sectionTitle, color: Tokens.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

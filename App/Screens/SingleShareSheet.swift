@@ -13,7 +13,7 @@ struct SingleShareSheet: View {
     }
     var body: some View {
         VStack(spacing: 0) {
-            ClaySheetHeader(title: "Share this bork") { dismiss() }
+            ClaySheetHeader(title: "Share this bookmark") { dismiss() }
                 .padding(.horizontal, Tokens.gutter)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {

@@ -216,7 +216,7 @@ struct CollectSheet: View {
     @ViewBuilder
     private var actions: some View {
         if overLimit {
-            Text("A link holds at most \(Self.itemLimit) borks — you've picked \(bookmarks.count). Take some out and try again.")
+            Text("A link holds at most \(Self.itemLimit) bookmarks — you've picked \(bookmarks.count). Take some out and try again.")
                 .textRole(.body, color: Tokens.destructive)
                 .fixedSize(horizontal: false, vertical: true)
         } else if signedIn {
@@ -225,7 +225,7 @@ struct CollectSheet: View {
             // Plain words for what each button does. A link needs an account
             // because the page is served from the server, and the server can
             // only show borks it has.
-            Text("A link needs a free account — the page is built from your backed-up borks, so they have to be backed up first.")
+            Text("A link needs a free account — the page is built from your backed-up bookmarks, so they have to be backed up first.")
                 .textRole(.body, color: Tokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
@@ -259,7 +259,7 @@ struct CollectSheet: View {
                 Text(progress)
                     .textRole(.cardTitle, color: Tokens.ink)
             }
-            Text("Every bork in a link has to be on the server first, so a first share can take a moment.")
+            Text("Every bookmark in a link has to be on the server first, so a first share can take a moment.")
                 .textRole(.meta)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -401,20 +401,20 @@ struct CollectSheet: View {
         do {
             if needsDisplayName {
                 guard let chosen = CollectionShare.cleanDisplayName(displayNameDraft) else {
-                    throw Problem("Add your name — it's what the page says the borks are from.")
+                    throw Problem("Add your name — it's what the page says the bookmarks are from.")
                 }
                 progress = "Saving your name…"
                 try await saveDisplayName(chosen, account: account)
             }
 
-            progress = "Backing up your borks first…"
+            progress = "Backing up your bookmarks first…"
             if let error = await account.syncAndWait(context: context) {
                 // `error` is already a plain sentence (`PlainError`, via Account).
-                throw Problem("\(error) A link is built from the backed-up copies of your borks.")
+                throw Problem("\(error) A link is built from the backed-up copies of your bookmarks.")
             }
 
             let ids = shareable.map(\.id)
-            guard !ids.isEmpty else { throw Problem("None of these borks can go in a link yet.") }
+            guard !ids.isEmpty else { throw Problem("None of these bookmarks can go in a link yet.") }
             guard let session = await account.currentSession() else {
                 throw Problem("You're signed out. Sign in and try again.")
             }
@@ -479,7 +479,7 @@ struct SelectionBar: View {
     var body: some View {
         VStack(spacing: 6) {
         if count == 0 {
-            Text("Tap borks to pick them").textRole(.meta)
+            Text("Tap bookmarks to pick them").textRole(.meta)
         }
         HStack(spacing: 12) {
             Button("Cancel", action: onCancel)

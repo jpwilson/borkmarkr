@@ -63,7 +63,7 @@ struct CollectionsList: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The link stops working for good. Your borks stay in your library.")
+            Text("The link stops working for good. Your bookmarks stay in your library.")
         }
     }
 
@@ -73,7 +73,7 @@ struct CollectionsList: View {
             explainer(
                 art: .quest(.compass),
                 title: "Sign in to see the links you've shared",
-                body: "Shared links are made from your backed-up borks, so they live with your account."
+                body: "Shared links are made from your backed-up bookmarks, so they live with your account."
             )
             Button("Sign in") { showingAuth = true }
                 .buttonStyle(.clayPrimary)
@@ -93,7 +93,7 @@ struct CollectionsList: View {
             explainer(
                 art: .quest(.scroll),
                 title: "Nothing shared yet",
-                body: "Pick some borks in your Library with the tick button, or open a topic and choose “Share as a web page”. Each one becomes a link you can send to anyone."
+                body: "Pick some bookmarks in your Library with the tick button, or open a topic and choose “Share as a web page”. Each one becomes a link you can send to anyone."
             )
         } else {
             Text("\(rows.count) link\(rows.count == 1 ? "" : "s")")

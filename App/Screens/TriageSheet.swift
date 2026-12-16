@@ -203,7 +203,7 @@ struct TriageSheet: View {
             Spacer(minLength: 4)
 
             VStack(spacing: 1) {
-                Text("Sort your borks")
+                Text("Sort your bookmarks")
                     .font(.custom("Instrument Sans", size: 17, relativeTo: .headline).weight(.semibold))
                     .foregroundStyle(Tokens.ink)
                     .accessibilityAddTraits(.isHeader)
@@ -287,7 +287,7 @@ struct TriageSheet: View {
     private var tallyRow: some View {
         HStack(spacing: 6) {
             if tallies.isEmpty {
-                Text("Filed borks gather here")
+                Text("Filed bookmarks gather here")
                     .textRole(.meta)
             } else {
                 if tallies.count > 4 {
@@ -382,7 +382,7 @@ struct TriageSheet: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(PressableStyle(scale: 0.96))
-            .accessibilityHint("Deletes this bork. Undo brings it back.")
+            .accessibilityHint("Deletes this bookmark. Undo brings it back.")
 
             Button { skip(card) } label: {
                 HStack(spacing: 6) {
@@ -538,7 +538,7 @@ struct TriageSheet: View {
                 .accessibilityHidden(true)
                 .padding(.bottom, 10)
 
-            Text(cards.isEmpty ? (shown == .unfiled ? "Every bork has a topic." : "Nothing to check.")
+            Text(cards.isEmpty ? (shown == .unfiled ? "Every bookmark has a topic." : "Nothing to check.")
                  : (skippedAny ? "All caught up." : "Everything has a home."))
                 .textRole(.screenTitle, color: Tokens.ink)
                 .multilineTextAlignment(.center)

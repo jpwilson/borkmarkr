@@ -32,7 +32,7 @@ struct SaveLinkIntent: AppIntent {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let caption = trimmed == url.absoluteString ? nil : trimmed
         try Store.enqueue(BookmarkDraft.handedOver(url: url, caption: caption))
-        return .result(dialog: "Borked. It's in your library.")
+        return .result(dialog: "Saved. It's in your library.")
     }
 
     /// The post's own link out of whatever was handed over: a bare link, or
@@ -49,7 +49,7 @@ struct BookmarkerShortcuts: AppShortcutsProvider {
             intent: SaveLinkIntent(),
             phrases: [
                 "Save a link to \(.applicationName)",
-                "Bork a link with \(.applicationName)",
+                "Bookmark a link with \(.applicationName)",
             ],
             shortTitle: "Save a link",
             systemImageName: "bookmark.fill"
