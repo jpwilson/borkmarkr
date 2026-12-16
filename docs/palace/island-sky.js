@@ -3,7 +3,7 @@
    the spray at the foot of the falls. All motion is a function of uTime. */
 import * as THREE from "three";
 import { ATMOS_PARS, sampleGrid } from "./island-terrain.js";
-import { clamp, mix, noise2, FALLS, heightAt } from "./island-layout.js";
+import { clamp, mix, noise2, FALLS, CASCADES, heightAt } from "./island-layout.js";
 
 /* ── sky dome ───────────────────────────────────────────────────────────── */
 export function buildSky(uniforms) {
@@ -27,6 +27,7 @@ export function buildSky(uniforms) {
         float disc = smoothstep(0.99930, 0.99972, toSun);
         color = mix(color, uSunColor * 3.4, disc * clamp(h * 10.0, 0.0, 1.0));
 
+        if (!uSkyMap) {
         /* Three cloud layers, not one band. A high sheet catching the sun
            from underneath, a mid deck drifting the other way, and the long
            low bank sitting on the horizon that gives the sea somewhere to
@@ -50,6 +51,7 @@ export function buildSky(uniforms) {
         float veil = smoothstep(0.58, 0.9, hi) * smoothstep(0.16, 0.7, h);
         color = mix(color, mix(uHazeColor, uSunHaze, pow(toSun, 2.0)) * 0.9, veil * 0.22);
 
+        }
         gl_FragColor = vec4(color * uExposure, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -121,7 +123,7 @@ function puffSystem(uniforms, list, { kind = 0, color = [1, 1, 1], opacity = 0.5
           // the plume lies over, hard, the way a plume in a sea breeze does
           c.x += age * age * 430.0 + sin(seed * 9.1 + age * 3.0) * 70.0 * age;
           c.z += age * age * 190.0 + cos(seed * 5.5 + age * 2.4) * 64.0 * age;
-          size *= 0.35 + age * 3.4;
+          size *= 0.43 + age * 2.2;
           fade = smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(0.30, 0.95, age));
         } else {
           // spray: short-lived, tight to the source
@@ -160,6 +162,12 @@ function puffSystem(uniforms, list, { kind = 0, color = [1, 1, 1], opacity = 0.5
            stays a cold blue — which is what layers the valleys. */
         vec3 color = uTint * (uSkyColor * 0.72 + uSunHaze * (0.07 + pow(toSun, 2.6) * 0.72)
                               + uSunColor * pow(toSun, 10.0) * 0.45);
+        if(uKind>.5 && uKind<1.5){
+          float billow=smoothstep(.31,.78,n+soft*.17);
+          color=mix(vec3(.053,.045,.041),vec3(.58,.43,.34),billow*(.55-.44*vUv.x));
+          color+=vec3(2.,.28,.015)*(1.-smoothstep(730.,890.,vWorld.y));
+          alpha*=.3+.85*billow;
+        }
         float dist = length(vWorld - cameraPosition);
         // a bank only reads as a bank from outside it
         alpha *= smoothstep(90.0, 820.0, dist);
@@ -253,31 +261,32 @@ export function buildMist(field, layout, uniforms, groundAt) {
   group.name = "mist";
   // opacity stays low per quad: these are layers that separate the ridges,
   // not weather. Stacked three or four deep they read as a bank.
-  group.add(puffSystem(uniforms, low, { kind: 0, color: [1, 0.96, 0.9], opacity: 0.062, flat: 2.6, name: "mist-low", order: 6 }));
-  group.add(puffSystem(uniforms, mid, { kind: 0, color: [1, 0.95, 0.88], opacity: 0.040, flat: 2.6, name: "mist-mid", order: 7 }));
-  group.add(puffSystem(uniforms, high, { kind: 0, color: [1, 0.95, 0.9], opacity: 0.030, flat: 2.7, name: "mist-high", order: 8 }));
+  group.add(puffSystem(uniforms, low, { kind: 0, color: [1, 0.96, 0.9], opacity: 0.027, flat: 2.6, name: "mist-low", order: 6 }));
+  group.add(puffSystem(uniforms, mid, { kind: 0, color: [1, 0.95, 0.88], opacity: 0.018, flat: 2.6, name: "mist-mid", order: 7 }));
+  group.add(puffSystem(uniforms, high, { kind: 0, color: [1, 0.95, 0.9], opacity: 0.014, flat: 2.7, name: "mist-high", order: 8 }));
   return group;
 }
 
 export function buildSmoke(uniforms, site) {
   const r = rnd(1717);
   const list = [];
-  const base = heightAt(site.x, site.z);
+  const base = heightAt(site.x, site.z) + 72;
   for (let i = 0; i < 40; i++) {
     list.push({
       x: site.x + (r() - 0.5) * 90, y: base + 10, z: site.z + (r() - 0.5) * 90,
-      s: 32 + 36 * r(), seed: r(), speed: 0.5 + 0.8 * r(), rise: 380 + 360 * r(), floor: -1e4,
+      s: 44 + 48 * r(), seed: r(), speed: 0.5 + 0.8 * r(), rise: 289 + 240 * r(), floor: -1e4,
     });
   }
-  return puffSystem(uniforms, list, { kind: 1, color: [0.72, 0.63, 0.58], opacity: 0.26, flat: 1.3, name: "smoke", order: 9 });
+  return puffSystem(uniforms, list, { kind: 1, color: [0.72, 0.63, 0.58], opacity: 0.57, flat: 1.3, name: "smoke", order: 9 });
 }
 
 export function buildSpray(uniforms) {
   const r = rnd(3131);
   const list = [];
-  for (const f of FALLS) {
-    const base = 2;
-    for (let i = 0; i < 34; i++) {
+  const pools = CASCADES.map(f=>({...f,z:f.z+234}));
+  for (const f of [...FALLS,...pools]) {
+    const base = f.z>0 ? heightAt(f.x,f.z)+15 : 2;
+    for (let i = 0; i < (f.z>0 ? 8 : 34); i++) {
       list.push({
         x: f.x + (r() - 0.5) * f.w * 3.6, y: base + r() * 34, z: f.z + (r() - 0.5) * f.w * 3.6,
         s: 26 + 38 * r(), seed: r(), speed: 0.55 + 0.6 * r(), rise: 110 + 150 * r(), floor: -1e4,

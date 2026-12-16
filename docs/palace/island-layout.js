@@ -126,21 +126,21 @@ export const RIVER = [
    wide. Several sit close enough to their neighbours to merge into one
    massif, which is how a karst bay actually looks. */
 export const STACKS = [
-  [1480, -300, 38, 340], [1420, -255, 24, 268], [1760, -110, 26, 218],
-  [1800, -150, 17, 152], [1390,  140, 46, 425], [1352,  196, 30, 330],
-  [1700,  430, 30, 250], [1690,  470, 20, 182], [1255, -660, 32, 302],
-  [1960, -430, 20, 170], [1180,  430, 24, 202], [1020, -860, 30, 276],
-  [1012, -805, 19, 192], [1560, -720, 19, 158], [ 880,  820, 26, 216],
-  [1240,  760, 21, 176],
+  [1480, -300, 71, 320], [1420, -255, 45, 252], [1760, -110, 49, 179],
+  [1800, -150, 32, 125], [1390, 140, 86, 400], [1352, 196, 56, 310],
+  [1700, 430, 56, 235], [1690, 470, 37, 171], [1255, -660, 60, 284],
+  [1960, -430, 37, 139], [1180, 430, 45, 190], [1020, -860, 56, 259],
+  [1012, -805, 36, 180], [1560, -720, 36, 149], [880, 820, 49, 203],
+  [1240, 760, 39, 165],
 ];
 /* A few on land, in the karst zone, so the biome reads from the air too. */
 export const LAND_STACKS = [
-  [700, -300, 34, 332], [688, -272, 20, 238], [865, -45, 40, 424],
-  [836,  -72, 26, 330], [640,  -60, 26, 252], [920, -315, 24, 232],
-  [748,  118, 29, 288], [812, -200, 20, 192],
+  [700, -300, 49, 309], [688, -272, 29, 221], [865, -45, 58, 394],
+  [836,  -72, 37, 307], [640,  -60, 37, 234], [920, -315, 35, 216],
+  [748,  118, 42, 268], [812, -200, 29, 179],
 ];
 
-const VOLCANO = { x: -150, z: -330, R: 780, H: 880, crater: 150, depth: 260 };
+const VOLCANO = { x: -150, z: -330, R: 708, H: 940, crater: 89, depth: 118 };
 const MESA = { x: 430, z: -800, R: 420, H: 250, edge: 95 };     // the falls plateau
 const CRATER = { x: -130, z: -830, R: 240, H: 380, lake: 290 };
 const HIGHLAND = { x: -820, z: -180, R: 520, H: 290 };
@@ -165,6 +165,11 @@ export const FALLS = [
   z: MESA.z - Math.cos(f.a) * (MESA.R - 55) / 1.12,
 }));
 
+// Streams draining the southern face of Canopy Highlands into the marsh.
+export const CASCADES = [
+  {x:-883, z:38, w:11}, {x:-817, z:27, w:26}, {x:-790, z:35, w:4.5}
+];
+
 /* ── the coastline ──────────────────────────────────────────────────────── */
 /* Signed distance-ish field: > 0 inland, 0 at the waterline. */
 export function coastField(x, z) {
@@ -175,7 +180,8 @@ export function coastField(x, z) {
   r -= 330 * gauss(Math.hypot(wx - 1010, wz - 880), 620);   // the lagoon bay
   r -= 210 * gauss(Math.hypot(wx + 1120, wz - 760), 480);   // the delta mouth
   r += 150 * gauss(Math.hypot(wx - 820, wz + 240), 420);    // karst headland
-  return r - d;
+  // Eroded headlands and small rocky inlets at the waterline.
+  return r - d + 85 * fbm(x * 0.007, z * 0.007, 4);
 }
 
 /* ── height ─────────────────────────────────────────────────────────────── */
@@ -205,7 +211,11 @@ export function heightAt(x, z) {
   }
   // Lagoon floor: shallow, flat, and bright.
   const ld = Math.hypot(x - BEACH.x, z - BEACH.z);
-  if (m <= 0 && ld < 900) h = mix(h, -15 + 5 * noise2(x * 0.006, z * 0.006), gauss(Math.max(0, ld - 220), 520));
+  if (m <= 0 && ld < 900) {
+    const reef = gauss(Math.max(0, ld - 220), 490) * sstep(900, 680, ld);
+    h = mix(h, -18 + 15 * fbm(x * 0.008, z * 0.008), reef);
+  }
+  if (m < -270) h = mix(h, -170, sstep(-270,-520,m));
 
   if (m <= -40) return h;
 
@@ -215,7 +225,8 @@ export function heightAt(x, z) {
     const t = clamp(1 - vd / VOLCANO.R, 0, 1);
     let cone = VOLCANO.H * Math.pow(t, 1.12);
     const ang = Math.atan2(z - VOLCANO.z, x - VOLCANO.x);
-    cone += 30 * Math.sin(ang * 15 + 2.1 * noise2(vd * 0.004, ang)) * t * (1 - t) * 3.2;
+    cone += (32 * Math.sin(ang * 13 + 2.1 * noise2(vd * 0.008, ang)) +
+      77 * fbm(x*.011, z*.014,4)+18*Math.sin(ang*7)) * t * (1 - t) * 3.2;
     h = Math.max(h, h * 0.25 + cone);
     const cd = vd / VOLCANO.crater;
     if (cd < 1.45) {
@@ -271,9 +282,21 @@ export function heightAt(x, z) {
   // River: carved valley with a bed that only ever descends.
   const r = riverSample(x, z);
   if (r.d < 320) {
-    const valley = gauss(r.d, 230) * 0.55;
+    const drainage = sstep(115,325,vd);
+    const valley = gauss(r.d, 230) * 0.55 * drainage;
     h = mix(h, Math.min(h, r.bed + 46), valley);
-    h = mix(h, r.bed, gauss(r.d, 52) * 0.92);
+    h = mix(h, r.bed, gauss(r.d, 52) * 0.92 * drainage);
+  }
+
+  // Buttress the lighthouse headland and leave a ragged basalt rim
+  // for the mouth of the submerged archive on the western shore.
+  h = Math.max(h, (281 + 19*fbm(x*.016,z*.016,3))*sstep(158,58,Math.hypot(x-754,z-352)) - 4);
+  h = Math.max(h, (125 + 29*fbm(x*.021,z*.019,3))*sstep(173,88,Math.hypot(x+350,z-1092)) - 6);
+
+  if (z > 565 && z < 1100) {
+    const road = Math.abs(x-202-37*Math.sin((z-573)/77));
+    const w = sstep(565,720,z)*sstep(1100,885,z)*sstep(209,65,road);
+    h = mix(h, Math.min(h,161-(z-565)*.107), w);
   }
 
   // Erosion-ish terraces on mid slopes, the horizontal banding of the refs.
@@ -325,7 +348,7 @@ export function moistureAt(x, z, h) {
 /* island-terrain bakes visibility into the field with these; they live here
    so the pure side of the island can ask the same question without a grid. */
 export const SUN_AZ = 2.63;   // from the west-north-west
-export const SUN_EL = 0.33;   // low, golden hour
+export const SUN_EL = 0.42;   // warm afternoon, above the ridge
 
 /* Does the sun reach (x, z)? March the heightfield toward it and look for
    anything standing above the ray. Soft-edged, like the baked version. */

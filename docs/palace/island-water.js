@@ -6,8 +6,8 @@
    term is driven by the uTime uniform, so a frame at t is the same frame
    whenever it is asked for. */
 import * as THREE from "three";
-import { ATMOS_PARS, PAL } from "./island-terrain.js";
-import { clamp, mix, sstep, noise2, fbm, RIVER, FALLS, riverSample, heightAt, coastField } from "./island-layout.js";
+import { ATMOS_PARS, PAL, groundAt } from "./island-terrain.js";
+import { clamp, mix, sstep, noise2, fbm, RIVER, FALLS, CASCADES, riverSample, heightAt, coastField } from "./island-layout.js";
 import { Build } from "./island-props.js";
 
 /* R: depth below the waterline (0..120 → 0..1). G: land height (0..60 → 0..1). */
@@ -18,15 +18,18 @@ export function depthTexture(field, stacks) {
   // breaks surf around their feet like it does on the shore
   const land = Float32Array.from(h);
   for (const [x, z, r] of (stacks || [])) {
-    const ri = Math.ceil((r + 26) / step);
+    const ri = Math.ceil((r + 84) / step);
     const ci = Math.round((x + half) / step), cj = Math.round((z + half) / step);
     for (let j = Math.max(0, cj - ri); j < Math.min(res, cj + ri); j++) {
       for (let i = Math.max(0, ci - ri); i < Math.min(res, ci + ri); i++) {
         const dx = (-half + i * step) - x, dz = (-half + j * step) - z;
         const d = Math.hypot(dx, dz);
-        if (d > r + 26) continue;
-        const ring = Math.max(0, 1 - Math.abs(d - r + 2) / 26);
-        land[j * res + i] = Math.max(land[j * res + i], 4.5 * ring * ring);
+        const shore = d - r * (0.93 + 0.24 * noise2(dx * 0.04,dz * 0.04));
+        if (shore > 84) continue;
+        // A sloping submerged apron under each stack lets the swell form
+        // an uneven foam line and then break up over the outer reef.
+        const bottom = 3 - 1.58 * Math.max(shore,0);
+        land[j * res + i] = Math.max(land[j * res + i], bottom);
       }
     }
   }
@@ -55,8 +58,10 @@ const WATER_PARS = /* glsl */`
   }
   // three crossed wave trains plus a scrolling detail octave
   vec3 waterNormal(vec2 p, float t, float scale, float amp) {
-    vec2 q = p * scale;
-        vec2 g = vec2(
+    // Vary the phase along the wind so the crests break into sets.
+    vec2 wind = texture2D(uDetail, p*0.00053 - vec2(t*0.00045,0.)).rg - 0.5;
+    vec2 q = (p+wind*124.0) * scale;
+    vec2 g = vec2(
       cos(q.x + q.y * 0.6 + t * 1.10) * 1.0 - cos(q.x * -0.7 + q.y * 1.3 + t * 0.83) * 0.7 + cos(q.x * 1.9 - q.y * 1.1 + t * 1.57) * 1.9,
       cos(q.x + q.y * 0.6 + t * 1.10) * 0.6 + cos(q.x * -0.7 + q.y * 1.3 + t * 0.83) * 1.3 - cos(q.x * 1.9 - q.y * 1.1 + t * 1.57) * 1.1);
     // three incommensurate, rotated samples so the tile never shows
@@ -64,7 +69,10 @@ const WATER_PARS = /* glsl */`
     vec3 d1 = texture2D(uDetail, p * 0.0031 + vec2(t * 0.004, t * 0.0021)).rgb - 0.5;
     vec3 d2 = texture2D(uDetail, rot * p * 0.0113 - vec2(t * 0.0032, t * 0.0051)).rgb - 0.5;
     vec3 d3 = texture2D(uDetail, rot * rot * p * 0.0417 + vec2(t * 0.012, -t * 0.009)).rgb - 0.5;
-    g += (d1.xy * 2.2 + d2.xy * 2.0 + d3.xy * 1.4);
+    // Fade subpixel wave trains as they approach the horizon. The noise
+    // samples have their own mipmaps, the analytic waves do not.
+    g *= 0.48 * (1.0 - smoothstep(0.25, 1.6, max(fwidth(q.x), fwidth(q.y))));
+    g += (d1.xy * 5.2 + d2.xy * 4.1 + d3.xy * 3.2);
     return normalize(vec3(-g.x * amp, 1.0, -g.y * amp));
   }
 `;
@@ -110,19 +118,32 @@ export function buildOcean(field, uniforms, { inner = false } = {}) {
         float detail = 1.0 - smoothstep(900.0, 7000.0, dist);
         vec4 isl = islandAt(vWorld.xz);
         float depth = isl.r * 120.0;
+        vec2 shoals = (vWorld.xz - vec2(661.,1017.)) / vec2(280.,123.);
+        float wreckBed = smoothstep(.34,1.2,length(shoals)+.18*sin(vWorld.z*.044));
+        depth=mix(11.+8.*sin(vWorld.x*.082)*cos(vWorld.z*.072),depth,wreckBed);
         /* Deep water runs in long slow swells; over a reef the same wind
            makes short steep chop. One scale for the whole ocean is what
            made it read as a single sheet of textured plastic. */
         float shoal = 1.0 - smoothstep(4.0, 70.0, depth);
         vec3 n = waterNormal(vWorld.xz, uTime, mix(0.030, 0.085, shoal),
-                             mix(0.0028, mix(0.011, 0.020, shoal), detail));
+                             mix(0.012, mix(0.054, 0.058, shoal), detail));
 
         /* Depth is the whole story of tropical water: navy out past the
            shelf, turquoise over the sand, nearly white where it is ankle
            deep. Three steps, because two of them read as a gradient and
            three read as a reef. */
-        float shallow = 1.0 - smoothstep(1.0, 46.0, depth);
-        vec3 body = mix(uDeep, uShallow, shallow * shallow);
+        float reefNoise = texture2D(uDetail,vWorld.xz*0.0017).b;
+        float shallow = 1.0 - smoothstep(1.0, 54.0 + 43.0*reefNoise, depth);
+        vec2 flow = vWorld.xz * 0.0012 + n.xz * 0.28;
+        float reef = texture2D(uDetail, flow).g * texture2D(uDetail, flow * 2.7).r;
+        vec3 body = mix(uDeep, uShallow, shallow * (0.65 + 0.35 * shallow));
+        body *= 0.85 + reef * 0.75;
+        if (uTextured && shallow > 0.0) {
+          // Refract the seabed with the same wave normals as the reflection.
+          vec2 bed = vWorld.xz / 410.0 + n.xz * min(depth,36.0) * 0.002;
+          vec3 coral = surfaceTile(bed,vec2(1.,0.));
+          body = mix(body,coral * coral * vec3(0.45,0.90,0.88),shallow*0.86);
+        }
         body = mix(body, uShallow * 1.35 + uFoam * 0.10, (1.0 - smoothstep(0.0, 16.0, depth)) * 0.72);
         body = mix(body, uShallow * 1.1 + uFoam * 0.40, (1.0 - smoothstep(0.0, 4.5, depth)) * 0.65);
 
@@ -130,7 +151,7 @@ export function buildOcean(field, uniforms, { inner = false } = {}) {
         vec3 refl = reflect(-viewDir, n);
         float toSun = max(0.0, dot(refl, uSunDir));
         vec3 sky = skyAt(normalize(vec3(refl.x, abs(refl.y) + 0.02, refl.z))) * 0.88;
-        vec3 color = mix(body, sky, clamp(fres * 0.9 + 0.05, 0.0, 1.0));
+        vec3 color = mix(body, sky, clamp(fres * 0.58 + 0.025, 0.0, 1.0));
         // the glitter path, broad then tight
         /* The glitter path. Three widths again: the hard specks, the broad
            sheen they sit in, and a wide wash that only shows when the line
@@ -139,6 +160,22 @@ export function buildOcean(field, uniforms, { inner = false } = {}) {
         color += uSunColor * pow(toSun, 42.0) * 0.55 * detail;
         color += uSunHaze * pow(toSun, 9.0) * 0.14;
 
+        if(uEnvMap){
+          // Reflect the warm western sky on the swell. Sample a patch of open
+          // water for small ripples below the resolution of the wave mesh.
+          vec2 p=vWorld.xz / vec2(815.,555.)+n.xz*.31+vec2(.002*uTime,0.);
+          vec2 ripple=1.-abs(mod(p,2.)-1.);
+          vec3 openSea=texture2D(uEnvironment,vec2(.773,.704)+ripple*vec2(.191,.116)).rgb;
+          float shine=pow(max(0.,dot(normalize(refl.xz+.00001),vec2(-.625,-.781))),26.);
+          float water=1.-smoothstep(12500.,35000.,dist);
+          vec3 foamLight=vec3(1.,.47,.21)*shine*pow(1.-clamp(dot(viewDir,n),0.,1.),2.);
+          color=mix(color,openSea*(.72+.78*reef)+.12*sky+.08*vec3(.034,.09,.14),water*(1.-shallow)*.71);
+          color+=foamLight*water*(.26+4.15*openSea.g);
+          color+=smoothstep(.118,.23,openSea.g)*detail*vec3(.31,.32,.29);
+        }
+        color*=.54+.46*sunlight(vWorld,n);
+        float caveGlow=1.-smoothstep(1.,97.,distance(vWorld.xz,vec2(-350.,1275.)));
+        color+=vec3(0.,.56,.76)*caveGlow*caveGlow*(.26+3.8*reef);
         // surf: a band on the waterline, lines rolling in, spray on rock
         if (depth < 56.0) {
         // two sets of rollers at different spacings, so the surf comes in in
@@ -153,7 +190,9 @@ export function buildOcean(field, uniforms, { inner = false } = {}) {
         float cliff = isl.g * (1.0 - smoothstep(0.0, 30.0, depth));
         float foam = clamp(band * 0.9 + edge * 0.85 + cliff * 1.8, 0.0, 1.0);
         foam *= 0.55 + 0.45 * texture2D(uDetail, vWorld.xz * 0.012 + vec2(uTime * 0.01, 0.0)).g * 2.0;
-        color = mix(color, uFoam, clamp(foam, 0.0, 0.94));
+        float spray = texture2D(uDetail, vWorld.xz * 0.032 - uTime * vec2(0.018,0.012)).b;
+        foam *= smoothstep(0.08,0.78,spray + 0.22*waveline);
+        color = mix(color, uFoam, clamp(foam * (1.-caveGlow), 0.0, 0.94));
         }
 
         color = applyAtmos(color, vWorld, -viewDir);
@@ -161,7 +200,7 @@ export function buildOcean(field, uniforms, { inner = false } = {}) {
         // meet in a band. Aerial perspective alone does not get there: it
         // converges on the fog colour, which is not what the dome is drawing
         // a pixel above the waterline.
-        color = mix(color, skyAt(normalize(-viewDir)), smoothstep(7000.0, 30000.0, dist));
+        color = mix(color, skyAt(normalize(-viewDir)), smoothstep(11500.0, 43500.0, dist));
         gl_FragColor = vec4(color * uExposure, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -383,6 +422,21 @@ export function buildFalls(field, uniforms) {
       prev = { L, R };
     }
   }
+  // Each stream hugs the sampled cliff, speeding up and spreading as
+  // it descends. A short runout carries the spray into the valley.
+  for (const f of CASCADES) {
+    let prev;
+    for (let k=0;k<=40;k++) {
+      const t=k/40;
+      const z=f.z+242*t;
+      const x=f.x+9*Math.sin(5*t)+3*Math.sin(13*t);
+      const w=f.w*(0.74+0.35*t+0.16*Math.cos(t*15));
+      const y=groundAt(field,x,z)+5+Math.sin(t*Math.PI)*12;
+      const L=push(x-w,y,z,0,1-t), R=push(x+w,y,z,1,1-t);
+      if (prev) idx.push(prev.L,L,R,prev.L,R,prev.R);
+      prev={L,R};
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
@@ -418,7 +472,8 @@ export function buildFalls(field, uniforms) {
         alpha *= mix(0.78, 0.20, (1.0 - smoothstep(0.0, 0.5, v)));   // breaks into spray
         alpha *= (1.0 - smoothstep(0.86, 1.02, v));                  // and fades in at the lip
         vec3 color = mix(vec3(0.72, 0.82, 0.86), vec3(1.0), clamp(lip * 0.8 + shelf * 0.7 + 0.2, 0.0, 1.0));
-        color *= 0.45 + 0.75 * uSunColor;
+        color *= 0.42 + 0.34 * uSunColor;
+        alpha *= 0.65 + 0.35*threads;
         vec3 viewDir = normalize(cameraPosition - vWorld);
         color = applyAtmos(color, vWorld, -viewDir);
         gl_FragColor = vec4(color * uExposure, alpha * 0.80);

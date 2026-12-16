@@ -59,8 +59,8 @@ Last updated: 2026-11-06 (iPhone app version 1.3)
 - The web app at https://bookmarker.lol/ works like the iPhone app: the same
   library, the same filing dial, import, and keyboard shortcuts. Signed out,
   you can look around a sample library.
-- Library Island (https://bookmarker.lol/palace/) renders a library as a 3D
-  island, one zone per topic.
+- Bookmark Bay (https://bookmarker.lol/palace/) turns saved links into an island map
+  with daily quests and topic rankings for saves, revisits and organization.
 
 ## What it deliberately does not do
 

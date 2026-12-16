@@ -6,7 +6,8 @@
    picking, and the quality ladder used outside capture mode. */
 import * as THREE from "three";
 import { buildField, buildTerrain, detailTexture, groundAt, sampleGrid, SUN_AZ, SUN_EL } from "./island-terrain.js";
-import { buildStacks, buildTemple, buildBoulders, buildWreck } from "./island-props.js";
+import { buildStacks, buildTemple, buildBoulders } from "./island-props.js";
+import { buildLandmarks } from "./island-landmarks.js";
 import { buildFlora, setFloraDensity } from "./island-flora.js";
 import { buildOcean, buildInland, buildFalls, depthTexture } from "./island-water.js";
 import { buildSky, buildMist, buildSmoke, buildSpray } from "./island-sky.js";
@@ -29,6 +30,21 @@ export function initialTier() {
   if (cores <= 4 || memory <= 4 || (small && touch)) return "low";
   if (cores <= 8 || small || touch || window.devicePixelRatio > 1.5) return "mid";
   return "high";
+}
+
+// Share decoded images, never WebGL textures. Keep procedural fallbacks
+// available independently, including when opening the site offline.
+const sources = new Map();
+export async function loadSurface() {
+  await Promise.all(["ground", "leaves", "sky", "bay"].map(async (name) => {
+    if (sources.has(name)) return;
+    const img = new Image();
+    img.src = new URL("art/" + name + ".webp", import.meta.url).href;
+    try {
+      await img.decode();
+      sources.set(name, img);
+    } catch { /* Optional detail. */ }
+  }));
 }
 
 export class IslandScene {
@@ -69,29 +85,51 @@ export class IslandScene {
     this.sun = sun;
 
     this.detail = detailTexture(256);
-    /* Golden hour, keyed hard: a hot low sun, a cool sky fill that owns the
+    const texture = (name) => {
+      if (!sources.has(name)) return null;
+      const tex = new THREE.Texture(sources.get(name));
+      tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      if (name === "sky" || name === "bay") tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    };
+    this.environment = texture("bay");
+    this.surface = texture("ground");
+    this.skyMap = texture("sky");
+    this.leaves = texture("leaves");
+    /* Afternoon light: warm highlights, a cool sky fill that owns the
        shadows, and a horizon haze that is nearly the colour of the sun. The
        separation between those two is the whole look — a single grey fill
        for both is what made this read as an overcast afternoon. */
     this.uniforms = {
       uSunDir: { value: sun },
-      uSunColor: { value: lin("#ffd3a0", 2.45) },
+      uSunColor: { value: lin("#ffdb9d", 2.25) },
       uSunDeep: { value: lin("#ff9a4e", 1.0) },
-      uSkyColor: { value: lin("#74a6d8", 0.66) },
-      uSkyMid: { value: lin("#86b4d8", 1.0) },
-      uZenith: { value: lin("#0d2f58", 1.0) },
+      uSkyColor: { value: lin("#92b7cd", 0.96) },
+      uSkyMid: { value: lin("#89adc1", 1.0) },
+      uZenith: { value: lin("#325479", 1.0) },
       uGroundColor: { value: lin("#4a3c22", 0.30) },
-      uFogColor: { value: lin("#8ba3ad", 1.0) },
-      uHazeColor: { value: lin("#f4dcb8", 1.0) },
+      uFogColor: { value: lin("#89a7b7", 1.0) },
+      uHazeColor: { value: lin("#ffd9b5", 1.0) },
       uSunHaze: { value: lin("#ffb468", 1.0) },
-      uFogDensity: { value: 0.000074 },
+      uFogDensity: { value: 0.000046 },
       uFogHeight: { value: 340 },
       uTime: { value: 0 },
-      uExposure: { value: 0.70 },
+      uExposure: { value: 0.93 },
       uDetail: { value: this.detail },
+      uSurface: { value: this.surface || this.detail },
+      uTextured: { value: !!this.surface },
+      uEnvironment: {value:this.environment || this.detail},
+      uEnvMap: {value:!!this.environment},
+      uShadowTransform: {value:new THREE.Matrix4()},
+      uOcclusion: {value:this.detail},
+      uHasShadow: {value:false},
+      uClouds: { value: this.skyMap || this.detail },
+      uSkyMap: { value: !!this.skyMap },
+      uLeaves: { value: this.leaves },
       uHalf: { value: TERRAIN_HALF },
-      uDeep: { value: lin("#031420", 1) },
-      uShallow: { value: lin("#2ec6b4", 1) },
+      uDeep: { value: lin("#032d42", 1) },
+      uShallow: { value: lin("#18aca6", 1) },
       uFoam: { value: lin("#eef4ee", 1) },
       uSway: { value: 1.0 },
       uDepth: { value: null },
@@ -120,7 +158,8 @@ export class IslandScene {
     this.boulders = buildBoulders(field, this.layout, u);
     const templeZone = zoneBySite(this.layout, "temple");
     this.temple = buildTemple(field, u, templeZone || { x: 150, z: 450 });
-    this.wreck = buildWreck(u);
+    this.temple.userData.site = "temple";
+    this.landmarks = buildLandmarks(field, u);
     this.flora = buildFlora(field, this.layout, u, this.stacks.userData.list);
     this.oceanFar = buildOcean(field, u, { inner: false });
     this.oceanNear = buildOcean(field, u, { inner: true });
@@ -135,9 +174,11 @@ export class IslandScene {
     this.birds = buildBirds(field, this.layout, u);
 
     for (const o of [this.sky, this.oceanFar, this.oceanNear, this.terrain, this.stacks, this.boulders,
-      this.temple, this.wreck, this.flora, this.inland, this.falls, this.markers, this.selectRing,
+      this.temple, this.landmarks, this.flora, this.inland, this.falls, this.markers, this.selectRing,
       this.birds, this.mist, this.spray, this.smoke]) root.add(o);
     this.scene.add(root);
+    if (!this.capture) setFloraDensity(this.flora, {low:.4,mid:.67,high:1}[initialTier()]);
+    this.bakeShadows();
 
     this.stats = {
       buildMs: Math.round(performance.now() - t0),
@@ -150,6 +191,42 @@ export class IslandScene {
       drawn: this.layout.markers.length,
       total: this.layout.total,
     };
+  }
+
+  // A static sun means one depth pass at build time, including the canopy,
+  // all the structures and the rock spires. Reuse it for every camera pose.
+  bakeShadows() {
+    if (!this.renderer.capabilities.isWebGL2) return;
+    const size = this.capture || initialTier() === "high" ? 3072 : 2048;
+    const buffer = new THREE.WebGLRenderTarget(size,size);
+    buffer.depthTexture = new THREE.DepthTexture(size,size,THREE.UnsignedIntType);
+    const camera = new THREE.OrthographicCamera(-1760,1760,1280,-1280,20,6300);
+    camera.position.copy(this.sun).multiplyScalar(3260);
+    camera.position.y+=212;
+    camera.lookAt(0,212,0);
+    camera.updateMatrixWorld();
+    const { scene, renderer, uniforms }=this;
+    const hidden=[this.mist,this.spray,this.smoke,this.sky,this.birds,this.markers,
+      this.selectRing,this.falls,this.oceanFar,this.oceanNear,this.inland,
+      ...this.landmarks.children.filter(m=>!m.userData.site || m.userData.site==="balloon")];
+    const restore=hidden.map(o=>o.visible);
+    const depth = new THREE.MeshDepthMaterial({side:THREE.DoubleSide});
+    const prev=renderer.getRenderTarget();
+    try {
+      hidden.forEach(o=>o.visible=false);
+      scene.overrideMaterial=depth;
+      renderer.setRenderTarget(buffer);
+      renderer.render(scene,camera);
+      uniforms.uShadowTransform.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      uniforms.uOcclusion.value=buffer.depthTexture;
+      uniforms.uHasShadow.value=true;
+      this.disposables.push(buffer);
+    } finally {
+      renderer.setRenderTarget(prev);
+      scene.overrideMaterial=null;
+      hidden.forEach((o,i)=>o.visible=restore[i]);
+      depth.dispose();
+    }
   }
 
   dispose() {
@@ -168,6 +245,10 @@ export class IslandScene {
 
   destroy() {
     this.dispose();
+    this.environment?.dispose();
+    this.surface?.dispose();
+    this.skyMap?.dispose();
+    this.leaves?.dispose();
     this.detail?.dispose();
     this.post?.dispose();
     this.renderer?.dispose();
@@ -178,7 +259,10 @@ export class IslandScene {
     this.clearLabels();
     if (!this.labelHost) return;
     for (const zone of this.layout.zones) {
-      const el = document.createElement("div");
+      const el = document.createElement("button");
+      el.type = "button";
+      el.addEventListener("pointerdown", e => e.stopPropagation());
+      el.addEventListener("pointerup", e => e.stopPropagation());
       el.className = "zone-label";
       el.dataset.zone = zone.id;
       const name = document.createElement("span");
@@ -206,28 +290,53 @@ export class IslandScene {
     // biggest zones place first; a label that would collide steps aside
     const order = [...this.labels].sort((a, b) => b.zone.total - a.zone.total);
     const taken = [];
+    const small = this.width < 680 && this.labelHost?.id === 'orbit-labels';
     for (const l of order) {
       p.copy(l.pos).project(cam);
       const behind = p.z > 1;
-      const x = (p.x * 0.5 + 0.5) * this.width;
-      const y = (-p.y * 0.5 + 0.5) * this.height;
+      let x = (p.x * 0.5 + 0.5) * this.width;
+      let y = (-p.y * 0.5 + 0.5) * this.height;
       const dist = l.pos.distanceTo(cam.position);
-      const inside = x > 40 && x < this.width - 40 && y > 30 && y < this.height - 30;
-      let show = !behind && inside && dist < 6800 && this.showLabels !== false
+      const inside = x > (small ? -12 : 40) && x < this.width - (small ? -12 : 40) && y > 30 && y < this.height - 30;
+      let show = !behind && inside && dist < (small ? 9800 : 6800) && this.showLabels !== false
         && (this.onlyZone == null || this.onlyZone === l.zone.index);
       // measure before deciding: an element hidden with display:none reports
       // zero, so the collision test would fall back to a guess on the first
       // frame and to the real box on the second
-      const w = Math.max(96, l.el.offsetWidth), h = Math.max(26, l.el.offsetHeight);
+      const w = Math.max(small ? 54 : 96, l.el.offsetWidth), h = Math.max(26, l.el.offsetHeight);
       if (show) {
+        const px=x, py=y;
+        x=clamp(x, w/2+7, this.width-w/2-7);
         const box = { x0: x - w / 2, x1: x + w / 2, y0: y - h, y1: y + 4 };
         const hits = (o) => !(box.x1 < o.x0 - 6 || box.x0 > o.x1 + 6 || box.y1 < o.y0 - 4 || box.y0 > o.y1 + 4);
-        if (taken.some(hits)) show = false; else taken.push(box);
+        // On portrait screens spread nearby labels into adjacent rows.
+        if(small){
+          const sign = py>this.height*.5?1:-1;
+          const fits=()=>box.y0>112 && box.y1<this.height-136 && !taken.some(hits);
+          const portrait=this.centered && this.height>this.width*1.5 && this.height>690;
+          const slot=portrait && {volcano:[.46,.28],highland:[.16,.36],falls:[.16,.48],
+            swamp:[.18,.72],temple:[.49,.52],river:[.41,.41],lagoon:[.72,.74],karst:[.81,.37],crater:[.76,.28]}[l.zone.siteId];
+          if(slot){
+            x=clamp(this.width*slot[0],w/2+6,this.width-w/2-6);
+            box.x0=x-w/2;box.x1=x+w/2;
+          }
+          for(const row of [0,1,-1,2,-2,3,-3,4,-4]){
+            y=(slot?slot[1]*this.height:py)+sign*(h+12)*row;
+            box.y0=y-h;box.y1=y+4;
+            if(fits())break;
+          }
+          if(!fits())show=false;
+          const dx=px-x,dy=py-y+(y>py?h:0);
+          l.el.style.setProperty("--leader",Math.hypot(dx,dy)+"px");
+          l.el.style.setProperty("--angle",Math.atan2(-dx,dy)+"rad");
+          l.el.style.setProperty("--tip",y>py?"0%":"100%");
+        }else if(taken.some(hits)) show=false;
+        if(show)taken.push(box);
       }
       // visibility, not display: the box stays measurable
       l.el.classList.toggle("is-off", !show);
       if (!show) continue;
-      const fade = clamp(1 - (dist - 3400) / 2600, 0.15, 1) * clamp((dist - 90) / 160, 0, 1);
+      const fade = clamp(1 - (dist - 4100) / 2600, 0.75, 1) * clamp((dist - 90) / 160, 0, 1);
       l.el.style.transform = `translate(-50%, -100%) translate(${Math.round(x)}px, ${Math.round(y)}px)`;
       l.el.style.opacity = fade.toFixed(3);
       l.el.classList.toggle("is-focus", this.focusZone === l.zone.index);
@@ -296,6 +405,44 @@ export class IslandScene {
     return true;
   }
 
+  // Intersect the actual structures first. Reject hits through a ridge.
+  pickSite(px, py) {
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera({x: 2 * px / this.width - 1, y: 1 - 2 * py / this.height}, this.camera);
+    const hits = ray.intersectObjects([this.temple, ...this.landmarks.children], false);
+    for (const {object, point} of hits) {
+      if (!object.userData.site || point.y < -2) continue;
+      if (this.visible({x:point.x, z:point.z, worldY:point.y})) return object.userData.site;
+    }
+    // A thin plank or cable is smaller than a finger at the wide framing.
+    // Widen only the walkable paths, preserving the terrain occlusion test.
+    for(const [x,y,z,sag,dx,dy,dz,site] of [
+      [-1050,224,268,55,485,-25,0,"falls"],[1390,371,140,83,310,-154,290,"karst"]]){
+      for(let j=0;j<=26;j++){
+        const u=j/26;
+        const p=new THREE.Vector3(x+u*dx,y+u*dy-4*sag*u*(1-u),z+u*dz);
+        if(ray.ray.distanceToPoint(p)<24 && this.visible({x:p.x,z:p.z,worldY:p.y}))return site;
+      }
+    }
+    return null;
+  }
+
+  // Terrain targets only require a short ray march over the existing grid.
+  // This also makes the caldera, cascades and open jungle clickable.
+  surfacePoint(x, y) {
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera({x:x*2/this.width-1, y:1-y*2/this.height},this.camera);
+    const p = new THREE.Vector3();
+    for(let d=32;d<10500;d+=16){
+      ray.ray.at(d,p);
+      if(p.y < -16)break;
+      if(p.y>960 || Math.abs(p.z)>1530 || Math.abs(p.x)>1530)continue;
+      const h = this.groundAt(p.x,p.z);
+      if(p.y<=h+2 && h>0)return p;
+    }
+    return null;
+  }
+
   pick(px, py, radius = 26) {
     let best = null, bestD = radius;
     for (const m of this.layout.markers) {
@@ -339,8 +486,8 @@ export class IslandScene {
     // and dropping them costs far less of the look than dropping the jungle
     const tiers = {
       high: { pixelRatio: Math.min(window.devicePixelRatio || 1, 2), flora: 1, particles: 1, post: 1 },
-      mid: { pixelRatio: 1, flora: 0.55, particles: 0.5, post: 0.5 },
-      low: { pixelRatio: 0.8, flora: 0.3, particles: 0, post: 0 },
+      mid: { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), flora: 0.67, particles: 0.5, post: 0.5 },
+      low: { pixelRatio: 1, flora: 0.4, particles: 0, post: 0 },
     };
     if (!tiers[tier]) tier = "high";
     const q = tiers[tier];
@@ -360,7 +507,7 @@ export class IslandScene {
     // the low banks are the ones doing the work; the mid and high layers are
     // the first thing a slow GPU can afford to lose
     for (const m of this.mist?.children || []) m.visible = level > 0 && (hi || m.name === "mist-low");
-    if (this.smoke) this.smoke.visible = level > 0;
+    if (this.smoke) this.smoke.visible = true;
     if (this.spray) this.spray.visible = hi;
   }
 
@@ -372,7 +519,7 @@ export class IslandScene {
     this.camera.updateProjectionMatrix();
   }
 
-  setTime(t) { this.uniforms.uTime.value = t; }
+  setTime(t) { this.uniforms.uTime.value = t; this.landmarks.userData.update(t); }
 
   /* Where the sun lands on screen, so the overlay bloom can sit on it. */
   sunScreen() {

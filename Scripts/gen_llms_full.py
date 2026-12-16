@@ -35,7 +35,7 @@ PAGES = [
     ("/how-to-organize-instagram-saved-posts", "how-to-organize-instagram-saved-posts.html", "Guide"),
     ("/how-to-search-tiktok-favorites", "how-to-search-tiktok-favorites.html", "Guide"),
     ("/lifetime", "lifetime.html", "Founding-member reservation"),
-    ("/palace/", "palace/index.html", "Library Island"),
+    ("/palace/", "palace/index.html", "Bookmark Bay"),
     ("/press/", "press/index.html", "Press kit"),
     ("/privacy", "privacy.html", "Privacy policy"),
     ("/terms", "terms.html", "Terms of use"),
