@@ -13,13 +13,28 @@ const m21 = read("0021_post_content.sql");
 let checks = 0;
 const ok = (fn) => { fn(); checks++; };
 
-/* The rule, once: may `next` replace the stored `stored` body text? */
-function truncationReplaces(stored, next) {
-  if (!stored) return !!next;                       // empty: plain fill, as before
-  if (typeof next !== "string") return false;
-  const stem = stored.endsWith("…") ? stored.slice(0, -1) : stored.endsWith("...") ? stored.slice(0, -3) : null;
-  return stem !== null && [...next].length > [...stored].length && next.startsWith(stem);
+/* The rule, once, mirroring bookmark_text_norm() and bookmark_body_completes()
+   in 0021. */
+const APOS = "'";
+function norm(t) {
+  return String(t ?? "")
+    .replaceAll("&quot;", '"').replaceAll("&#39;", APOS).replaceAll("&#x27;", APOS).replaceAll("&apos;", APOS)
+    .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&nbsp;", " ").replaceAll("&amp;", "&")
+    .replace(/[“”„‟″]/g, '"').replace(/[‘’‚‛′]/g, APOS).replace(/ /g, " ")
+    .replace(/https?:\/\/\S+/gi, "<link>")
+    .replace(/\s+/g, " ").trim();
 }
+const len = (t) => [...t].length;
+function bodyCompletes(stored, next) {
+  if (stored == null || next == null) return false;
+  const cut = stored.replace(/(\s*(https?:\/\/t\.co\/\S*|(https?:\/\/)?pic\.(twitter|x)\.com\/\S*))+\s*$/i, "").replace(/\s+$/, "");
+  const raw = cut.endsWith("…") ? cut.slice(0, -1) : cut.endsWith("...") ? cut.slice(0, -3) : null;
+  if (raw === null) return false;
+  const stem = norm(raw), whole = norm(next);
+  return len(stem) >= 40 && len(whole) > len(norm(cut)) && whole.startsWith(stem);
+}
+/* What apply_bookmark_preview does with body_text. */
+const truncationReplaces = (stored, next) => (!stored ? !!next : bodyCompletes(stored, next || null));
 
 // ── Static: no other migration redefines the function; same header and grants
 ok(() => {
@@ -43,24 +58,45 @@ ok(() => {
   assert.match(m21, /posted_at = coalesce\(posted_at,/);
   assert.match(m21, /avatar_url = coalesce\(avatar_url, nullif\(p_preview->>'avatar_url',''\)\)/);
   assert.match(m21, /when nullif\(body_text,''\) is null then nullif\(p_preview->>'body_text',''\)/);
-  assert.match(m21, /right\(body_text,1\) = '…' or right\(body_text,3\) = '\.\.\.'/);
+  assert.match(m21, /when public\.bookmark_body_completes\(body_text, nullif\(p_preview->>'body_text',''\)\)/);
+  for (const f of ["bookmark_text_norm(text)", "bookmark_body_completes(text,text)"]) {
+    assert.ok(m21.includes(`revoke all on function public.${f} from public;`));
+    assert.ok(m21.includes(`grant execute on function public.${f} to authenticated;`));
+  }
   assert.match(m21, /add column if not exists summary_source text check \(summary_source in \('post','ai'\)\)/);
   for (const c of ["posted_at timestamptz", "avatar_url text", "summary text"]) assert.ok(m21.includes(`add column if not exists ${c}`));
 });
 
 // ── The rule in JS
+const LEAD = "Three things I learned planting a tiny orchard on a city roof";   // 62 characters
+const OEMBED = `${LEAD}:\n\n"Soil depth matters more than pot size, wind is…  https://t.co/demoAbc12 pic.twitter.com/demoXyz34`;
+const FULL = `${LEAD}:\n\n"Soil depth matters more than pot size, wind is the real enemy, and dwarf apples don't mind the cold."`;
 const CASES = [
   // stored, next, replaces?
-  [null, "Fresh text", true],
+  [null, "Fresh text", true],                                              // empty: filled as before
   ["", "Fresh text", true],
-  ["Three things I learned…", "Three things I learned planting a roof orchard", true],
-  ["Three things I learned...", "Three things I learned planting a roof orchard", true],
-  ["Three things I learned…", "Three things I learned", false],             // not longer
-  ["Three things I learned…", "Something else entirely, and much longer", false],
-  ["Three things I learned", "Three things I learned planting a roof orchard", false], // not cut
-  ["My own note about this…", null, false],
-  ["Three things I learned…", "Three things I learned…", false],
-  ["Short… but whole", "Short… but whole, and more", false],                // ellipsis not at the end
+  [`${LEAD}…`, `${LEAD} and what the wind did to it`, true],
+  [`${LEAD}...`, `${LEAD} and what the wind did to it`, true],
+  [`${LEAD}…`, LEAD, false],                                               // not longer
+  [`${LEAD}…`, "Something else entirely, and much much longer than the stored text was", false],
+  [LEAD, `${LEAD} and what the wind did to it`, false],                    // does not look cut
+  [`${LEAD}…`, null, false],
+  [`${LEAD}…`, `${LEAD}…`, false],
+  [`Short… but ${LEAD}`, `Short… but ${LEAD}, and more`, false],          // ellipsis not at the end
+  // iPhone-stored oEmbed text: t.co and pic.twitter.com tokens after the ellipsis
+  [OEMBED, FULL, true],
+  [OEMBED, FULL.replace(/\n/g, " "), true],                                // whitespace collapsed by the web
+  [`${LEAD}:\n\n"Soil depth matters more than pot size, wind is… https://t.co/demoAbc12`, FULL, true],  // one trailing link
+  [`${LEAD}… pic.x.com/demoXyz34`, `${LEAD} and more`, true],
+  [`${LEAD} https://t.co/demoAbc12 pic.twitter.com/demoXyz34`, FULL, false],  // ends in links, no ellipsis
+  [OEMBED, `Another post entirely: ${FULL}`, false],                       // prefix does not match
+  [`${LEAD.slice(0, 30)}… https://t.co/demoAbc12`, `${LEAD} and more`, false],  // under the 40-character floor
+  [`${LEAD.slice(0, 39)}…`, `${LEAD} and more`, false],                     // 39: still under
+  [`${LEAD.slice(0, 40)}…`, `${LEAD} and more`, true],                      // 40: enough
+  // Tolerated: the same words rendered differently by oEmbed and the page
+  [`${LEAD}: &quot;soil &amp; wind…`, `${LEAD}: "soil & wind are the enemies"`, true],
+  [`${LEAD}: “soil’s depth…`, `${LEAD}: "soil's depth matters"`, true],
+  [`${LEAD}: see https://t.co/demoMid1 for…`, `${LEAD}: see https://example.com/guide for the guide`, true],
 ];
 ok(() => { for (const [s, n, want] of CASES) assert.equal(truncationReplaces(s, n), want, JSON.stringify([s, n])); });
 
