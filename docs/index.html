@@ -126,6 +126,8 @@
   /* "Get the app" is the secondary pill beside the coral one: white, hairline, ink. */
   .nav-app { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hairline); }
   @media (min-width: 761px) and (max-width: 1279px) { .nav-app { display: none; } }
+  /* Room for the whole "Search your bookmarks" where the bar has it. */
+  @media (min-width: 1380px) { .nav-search { min-width: 220px; } }
   @media (min-width: 761px) and (max-width: 1099px) { .nav-add kbd { display: none; } .nav-add { padding: 0 15px 0 12px; } }
   @media (min-width: 761px) and (max-width: 919px) {
     .nav-add { width: 38px; padding: 0; } .nav-add .nav-add-label { display: none; } .nav-add-plus { margin: -2px 0 0; }
@@ -1017,7 +1019,7 @@
     "Quick File: after each save, a dial of the seven likeliest topics with the best guess in the middle; one tap files it",
     "Signed in, an AI model reads the caption of every save you make and suggests a topic and subtopic",
     "50 topics and 612 subtopics, plus topics and subtopics of your own",
-    "Sort your borks: anything unfiled or uncertain, one card at a time",
+    "Sort your bookmarks: anything unfiled or uncertain, one card at a time",
     "Browse by topic or by the app a save came from",
     "Search titles, accounts, post text, tags, notes, topics and links",
     "Dated notes on any save, and a count of how often you reopen it",
@@ -1078,7 +1080,7 @@
       "name": "What is bookmarker?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "bookmarker is a free bookmark manager for iPhone and the web. It collects everything you save on Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files each save into a topic and subtopic automatically, and lets you search it later. A saved item is called a bork."
+        "text": "bookmarker is a free bookmark manager for iPhone and the web. It collects everything you save on Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files each save into a topic and subtopic automatically, and lets you search it later."
       }
     },
     {
@@ -1165,7 +1167,7 @@
     <a class="brand auth-card-brand" href="/app"><img src="/img/mark-192.png" alt=""><span>bookmarker</span></a>
     <div id="auth-choose">
       <h2>Every save.<br>One library.</h2>
-      <p>Sign in and your borks follow you — phone, laptop, everywhere.</p>
+      <p>Sign in and your bookmarks follow you — phone, laptop, everywhere.</p>
       <p class="hint" style="margin-bottom:16px">Sign in to use your web library. Try your first 20 saves on iPhone without an account; sign in for unlimited saves and backup. No payment required.</p>
       <button class="btn g-btn" id="google-btn" hidden>
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
@@ -1214,7 +1216,7 @@
       posts across several apps and can never find any of them again.</p>
     <p>Every app keeps its own saved list. None of them talk to each other, almost nothing in them has a title
       worth reading, and there is no subject to browse by — so you end up with five separate piles of things you
-      meant to come back to. bookmarker is the layer above all of them. A saved item is a <strong>bork</strong>.</p>
+      meant to come back to. bookmarker is the layer above all of them.</p>
 
     <h2>What it does</h2>
     <div class="about-grid">
@@ -1225,7 +1227,7 @@
       </div>
       <div>
         <h3>It files itself, in one tap</h3>
-        <p>Every bork lands in a topic and subtopic — Fitness &rsaquo; Mobility, Recipes &rsaquo; Meal prep. The
+        <p>Every bookmark lands in a topic and subtopic — Fitness &rsaquo; Mobility, Recipes &rsaquo; Meal prep. The
           moment you save, a dial offers the seven likeliest topics with the best guess in the middle: one tap
           files it, or leave it and the guess stands. Signed in, an AI model reads the caption and suggests the
           topic and subtopic too. Fifty topics, 612 subtopics, and your own on top.</p>
@@ -1250,7 +1252,7 @@
         <h3>Bring what you already saved</h3>
         <p>Import your browser bookmarks, or the data export from Instagram, TikTok, X, YouTube or Pinterest —
           drop the whole .zip in — and thousands of old saves become one searchable library in one step. Anything
-          that needs a topic waits in <em>Sort your borks</em>, one card at a time.</p>
+          that needs a topic waits in <em>Sort your bookmarks</em>, one card at a time.</p>
       </div>
     </div>
 
@@ -1259,7 +1261,7 @@
       <li><strong>Share.</strong> In Instagram, TikTok or YouTube, tap Share and pick bookmarker. On X, tap Share
         and then “Share via…”. Pin bookmarker to the front of the share sheet once and it is the first icon from
         then on.</li>
-      <li><strong>Bork.</strong> The link, the title, the account and a thumbnail are recorded on the spot.
+      <li><strong>Save.</strong> The link, the title, the account and a thumbnail are recorded on the spot.
         Saving is one tap; organising is optional and can happen later.</li>
       <li><strong>Filed.</strong> It lands in a topic and subtopic, ready to browse, search, annotate and open —
         straight back to the original post in the app it came from.</li>
@@ -1348,9 +1350,9 @@
         <button class="nav-tab" data-tab-link="help">Help</button>
         <a class="nav-tab" href="/palace/?mine" style="text-decoration: none;">Bookmark Bay</a>
       </nav>
-      <input type="search" class="nav-search" id="search-desktop" placeholder="Search your borks" autocomplete="off" aria-label="Search your borks">
+      <input type="search" class="nav-search" id="search-desktop" placeholder="Search your bookmarks" autocomplete="off" aria-label="Search your bookmarks">
       <span class="spacer"></span>
-      <button class="btn-sm btn-coral nav-add" id="add-desktop" title="Bork a link (N)" aria-label="Bork a link" aria-keyshortcuts="N"><span class="nav-add-plus" aria-hidden="true">+</span><span class="nav-add-label">Bork a link</span><kbd aria-hidden="true">N</kbd></button>
+      <button class="btn-sm btn-coral nav-add" id="add-desktop" title="Bookmark a link (N)" aria-label="Bookmark a link" aria-keyshortcuts="N"><span class="nav-add-plus" aria-hidden="true">+</span><span class="nav-add-label">Bookmark a link</span><kbd aria-hidden="true">N</kbd></button>
       <a class="btn-sm btn-coral nav-app" href="/app">Get the app</a>
       <button class="avatar" id="avatar-btn" data-tab-link="you" title="You" aria-label="You">?</button>
     </div>
@@ -1376,7 +1378,7 @@
 
     <section id="view-browse" hidden>
       <div class="screen-head" id="browse-title"><h2 class="screen-title">Browse</h2></div>
-      <input type="search" class="field" id="search-mobile" placeholder="Search everything you've borked" autocomplete="off" aria-label="Search everything you've borked">
+      <input type="search" class="field" id="search-mobile" placeholder="Search all your bookmarks" autocomplete="off" aria-label="Search all your bookmarks">
       <!-- Two browse axes that cross, plus what you're working on — the app's
            BrowseView segmented control. The search field stays above it. -->
       <div id="browse-home">
@@ -1402,7 +1404,7 @@
         <div class="hero" id="browse-hero"></div>
         <div id="topic-refinements"></div>
         <div class="grid" id="grid-topic"></div>
-        <p class="state" id="empty-topic" hidden>No borks match these filters.</p>
+        <p class="state" id="empty-topic" hidden>No bookmarks match these filters.</p>
       </div>
       <div id="browse-search" hidden>
         <!-- Search scope. Nothing pressed searches everything, as it always has;
@@ -1432,7 +1434,7 @@
     <section id="view-collections" hidden>
       <button class="backlink" data-tab-link="you">← You</button>
       <div class="h-row"><h2 class="section-title" style="margin:0">Your shared collections</h2></div>
-      <p class="hint" style="margin:0 0 16px;max-width:760px">Each one is a link. Whoever has it sees the borks you picked — those, and nothing else in your library. Turn a link off and the page goes dark within a minute.</p>
+      <p class="hint" style="margin:0 0 16px;max-width:760px">Each one is a link. Whoever has it sees the bookmarks you picked — those, and nothing else in your library. Turn a link off and the page goes dark within a minute.</p>
       <div class="coll-list" id="collections-list"></div>
       <div class="state" id="collections-empty" hidden></div>
     </section>
@@ -1450,14 +1452,14 @@
               </div>
             </div>
             <div class="stats">
-              <div class="stat"><b id="stat-borks">0</b><span>borks</span></div>
+              <div class="stat"><b id="stat-borks">0</b><span>bookmarks</span></div>
               <div class="stat"><b id="stat-topics">0</b><span>topics</span></div>
               <div class="stat"><b id="stat-week">0</b><span>this week</span></div>
             </div>
           </div>
           <a class="you-card you-pro" href="/pro?from=web-you">
             <img src="/img/hero-bookmark.jpg" alt="" loading="lazy">
-            <span class="you-pro-text"><b>bookmarker Pro</b><span>Unlimited saves, for people who bork a lot.</span></span>
+            <span class="you-pro-text"><b>bookmarker Pro</b><span>Unlimited saves, for people who save a lot.</span></span>
             <span class="go">See plans<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></span>
           </a>
           <div class="you-card">
@@ -1486,7 +1488,7 @@
             <button class="btn ghost" data-act="sign-out">Sign out</button>
             <details><summary>Account deletion</summary>
             <button class="danger-link" data-act="delete-account">Delete account</button>
-            <p class="hint" style="margin-top:12px">Deleting your account removes everything backed up on our servers. Borks on your iPhone stay on your iPhone.</p>
+            <p class="hint" style="margin-top:12px">Deleting your account removes everything backed up on our servers. Bookmarks on your iPhone stay on your iPhone.</p>
             </details>
           </div>
           <p class="hint account-links">
@@ -1521,11 +1523,11 @@
           <div class="you-card">
             <h2 class="section-title" style="margin-top:0">How bookmarker works</h2>
             <ol class="help-steps">
-              <li><b>Bork it.</b> Share from Instagram, X, TikTok or YouTube to bookmarker on your iPhone, or tap + here and paste a link. Saving is instant — nothing to fill in.</li>
+              <li><b>Save it.</b> Share from Instagram, X, TikTok or YouTube to bookmarker on your iPhone, or tap + here and paste a link. Saving is instant — nothing to fill in.</li>
               <li><b>Make bookmarker easy to reach.</b> In the iOS share sheet, scroll the app row to <b>More → Edit</b>, add <b>bookmarker</b> to Favorites and move it near the front. Each app controls its own sharing menu: in Instagram or X you may need <b>Share to…</b> or <b>Share via…</b> before the iOS sheet appears. We cannot place bookmarker in another app's custom first row.</li>
-              <li><b>It files itself.</b> Every bork lands in a topic, and usually a subtopic, on its own. Open a bork to change where it lives, add tags or a note.</li>
-              <li><b>Find it in seconds.</b> Browse by topic or by source, or search every word you've ever borked — titles, captions, notes, tags.</li>
-              <li><b>Side quests.</b> Group borks around something you're actually doing — run a faster 10k, pick a van — and tick off the steps.</li>
+              <li><b>It files itself.</b> Every bookmark lands in a topic, and usually a subtopic, on its own. Open a bookmark to change where it lives, add tags or a note.</li>
+              <li><b>Find it in seconds.</b> Browse by topic or by source, or search every word you've ever saved — titles, captions, notes, tags.</li>
+              <li><b>Side quests.</b> Group bookmarks around something you're actually doing — run a faster 10k, pick a van — and tick off the steps.</li>
               <li><b>It's yours.</b> Sign in with a one-time code, no password. Your library syncs between the iPhone app and this site, and you can delete everything from the You tab.</li>
             </ol>
           </div>
@@ -1545,7 +1547,7 @@
     <button class="tab" data-tab-link="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.6L6 20V5a1 1 0 0 1 1-1z"/></svg>Library</button>
     <button class="tab" data-tab-link="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>Browse</button>
     <!-- region:nav -->
-    <span class="fab-slot"><button class="fab-mobile" id="add-mobile" aria-label="Bork a link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
+    <span class="fab-slot"><button class="fab-mobile" id="add-mobile" aria-label="Bookmark a link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
     <!-- /region:nav -->
     <!-- Help is a form you use once; Revisit is a habit. Help moved to a link
          on the You page, and keeps its place in the desktop header. -->
@@ -1557,7 +1559,7 @@
 <!-- region:add -->
 <!-- Add -->
 <dialog id="add-dialog" aria-labelledby="add-h">
-  <h2 id="add-h">Bork a link</h2>
+  <h2 id="add-h">Bookmark a link</h2>
   <!-- Tap 1 is the save: a paste, Enter or "Bork it" (or ⌘V and a dropped
        link anywhere on the page). A typed link waits for Enter, so half a link
        is never saved. -->
@@ -1649,7 +1651,7 @@
         <div class="dupe-filed" id="dupe-filed"></div>
       </div>
     </article>
-    <p class="hint" style="margin:10px 0 0">Open it to change where it's filed, or save it again — either way it stays one bork.</p>
+    <p class="hint" style="margin:10px 0 0">Open it to change where it's filed, or save it again — either way it stays one bookmark.</p>
     <div class="dupe-actions">
       <button type="button" class="btn" data-act="dupe-open">Open it</button>
       <button type="button" class="btn ghost" data-act="dupe-save">Save again anyway</button>
@@ -1659,7 +1661,7 @@
   <p class="err" id="add-err" role="alert"></p>
   <div class="dialog-row">
     <button class="btn ghost" id="add-cancel" data-act="close-add">Not now</button>
-    <button class="btn" id="add-save" data-act="save-add">Bork it</button>
+    <button class="btn" id="add-save" data-act="save-add">Save</button>
     <button type="button" class="btn ghost" id="add-remove" hidden>Remove</button>
     <button type="button" class="btn" id="add-done" hidden>Done</button>
   </div>
@@ -1669,7 +1671,7 @@
 <div id="drop-overlay" hidden aria-hidden="true">
   <div class="drop-card">
     <img src="/img/quests/rabbit.jpg" alt="" width="176" height="176" loading="lazy" decoding="async">
-    <b>Drop to bork it</b>
+    <b>Drop to bookmark it</b>
     <span>Let go and it's saved. One more tap files it.</span>
   </div>
 </div>
@@ -1731,7 +1733,7 @@
 <dialog id="edit-dialog" aria-labelledby="edit-title">
   <h2 id="edit-title" style="overflow-wrap:anywhere"></h2>
   <p style="margin:0 0 4px"><a id="edit-open" target="_blank" rel="noopener">Open original ↗</a></p>
-  <button class="linkish" data-act="single-share">Share this bork →</button>
+  <button class="linkish" data-act="single-share">Share →</button>
   <button class="linkish" data-act="refresh-preview">Refresh missing content &amp; preview</button>
   <p class="hint" id="edit-preview-status" role="status"></p>
   <section class="sorted">
@@ -1757,7 +1759,7 @@
     <div class="note-when"><label for="edit-note-date">Note date</label><input type="date" id="edit-note-date"></div>
   </div>
 
-  <button class="danger-link" data-act="delete-bork">Delete this bork</button>
+  <button class="danger-link" data-act="delete-bork">Delete bookmark</button>
   <div class="dialog-row">
     <button class="btn ghost" data-act="close-edit">Cancel</button>
     <button class="btn" data-act="save-edit">Save</button>
@@ -1779,7 +1781,7 @@
 </dialog>
 
 <dialog id="single-share-dialog" aria-labelledby="single-share-h">
-  <h2 id="single-share-h">Share this bork</h2>
+  <h2 id="single-share-h">Share</h2>
   <p class="hint">This is what you'll send. The link opens the original post; recipients don't need bookmarker.</p>
   <pre id="single-share-preview" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:var(--paper);padding:18px;border-radius:18px"></pre>
   <label id="single-share-note-row"><input type="checkbox" id="single-share-note"> Include my note</label>
@@ -1812,9 +1814,9 @@
     <input class="field" id="quest-new-todo" placeholder="Add a step…" autocomplete="off" style="flex:1">
     <button class="btn ghost" data-act="quest-add-todo" style="width:auto;padding:0 18px">Add</button>
   </div>
-  <label class="field-label">Borks on this quest</label>
+  <label class="field-label">Bookmarks on this quest</label>
   <div id="quest-borks"></div>
-  <label class="field-label" for="quest-search">Find borks to add</label>
+  <label class="field-label" for="quest-search">Find bookmarks to add</label>
   <input class="field" type="search" id="quest-search" placeholder="Search your saved posts, notes or tags">
   <label class="hint"><input type="checkbox" id="quest-all-topics"> Search across all topics</label>
   <div id="quest-suggest"></div>
@@ -1864,7 +1866,7 @@
   <div id="import-done" hidden>
     <div class="import-count">
       <b id="import-done-n">0</b>
-      <span><i>borks imported</i><em>sorted into topics already</em></span>
+      <span><i>bookmarks imported</i><em>sorted into topics already</em></span>
     </div>
     <p class="hint" style="margin:0">Titles and thumbnails keep filling in while you browse. They're on your iPhone too, next time you open the app.</p>
   </div>
@@ -3187,7 +3189,7 @@ const CHEVRON_RIGHT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5
 function insightHTML(all) {
   const recent = all.filter(r => Date.parse(r.saved_at) >= Date.now() - 7 * 86400000);
   const top = topicCounts(recent)[0];
-  return `<div class="rv-insight"><img src="/img/quests/scroll.jpg" alt="" data-fb="art"><div><b>What are you finding interesting?</b><p>${top ? `${esc(topicFor(top[0]).name)} is your most-saved topic this week. ` : "Your interests, collected in one place. "}${recent.length ? `You saved ${plural(recent.length, "bork")} in the last 7 days.` : "Save something worth coming back to."}</p></div></div>`;
+  return `<div class="rv-insight"><img src="/img/quests/scroll.jpg" alt="" data-fb="art"><div><b>What are you finding interesting?</b><p>${top ? `${esc(topicFor(top[0]).name)} is your most-saved topic this week. ` : "Your interests, collected in one place. "}${recent.length ? `You saved ${plural(recent.length, "bookmark")} in the last 7 days.` : "Save something worth coming back to."}</p></div></div>`;
 }
 /* A quest wears its topic's clay: the tint behind its words, the deep for its line. */
 const questLook = (categoryID) => { const t = topicFor(categoryID), p = pal(t ? t.hue : null); return `--quest-tint:${p.tint};--quest-deep:${p.deep}`; };
@@ -3195,7 +3197,7 @@ function questCardHTML(m) {
   const done = (m.todos || []).filter(t => t.done).length;
   const total = (m.todos || []).length;
   const meta = [total ? `${done} of ${total} done` : null,
-                m.bookmark_ids?.length ? plural(m.bookmark_ids.length, "bork") : null]
+                m.bookmark_ids?.length ? plural(m.bookmark_ids.length, "bookmark") : null]
                 .filter(Boolean).join(" · ") || "just started";
   return `<button class="quest-card" data-quest="${esc(m.id)}" style="${questLook(m.category_id)}">
     <img class="quest-art" src="${questArt(m.category_id, m.title)}" alt="" data-fb="art">
@@ -3275,7 +3277,7 @@ function questPhrase(label) {
 }
 // The title names the quest; this line is why you should start it.
 function questBlurb(count, topic, samples) {
-  const n = plural(count, "bork");
+  const n = plural(count, "bookmark");
   const blob = [...samples, topic].filter(Boolean).join(" ").toLowerCase();
   if (/rabbit|conspirac|unsolved/.test(blob)) return `You're already ${n} deep. Keep the thread in one place.`;
   if (/market|social|hook|audience/.test(blob)) return `You've already saved the playbook — ${n} on hooks and timing. Don't leave them in a pile.`;
@@ -3416,7 +3418,7 @@ function renderLibrary(all, s) {
     const questCards = quests.map(m => questCardHTML(m)).join("");
     const suggested = seeds.map(seed => `<button class="quest-card" data-seed="${esc(seed.id)}" style="${questLook(seed.category_id)}">
       <img class="quest-art" src="${questArt(seed.category_id, seed.title, seed.subcategory)}" alt="" data-fb="art">
-      <span><span class="quest-t">${esc(seed.title)}</span><span class="quest-m">Suggested · ${plural(seed.bookmark_ids.length, "bork")}</span></span></button>`).join("");
+      <span><span class="quest-t">${esc(seed.title)}</span><span class="quest-m">Suggested · ${plural(seed.bookmark_ids.length, "bookmark")}</span></span></button>`).join("");
     const questBody = `<div class="h-row"><h2 class="h-title">Your side quests</h2><button class="h-more" data-act="library-quests">See all</button></div>
       ${quests.length || seeds.length ? `<div class="quests">${questCards}${suggested}<button class="quest-new" data-quest="">+ Start a side quest</button></div>` : questStarterHTML()}`;
     questStrip = `<section class="feed-quests" aria-label="Your side quests">${questBody}</section>`;
@@ -3424,11 +3426,11 @@ function renderLibrary(all, s) {
     if (memo.get("home-sections") !== key + `|${sort.unfiled}|${sort.guesses}`) {
       memo.set("home-sections", key + `|${sort.unfiled}|${sort.guesses}`);
       refineSeedTitles(seeds);
-      const stats = `${plural(all.length, "bork")} · ${plural(new Set(all.map(r => r.platform)).size, "app")} · ${plural(topTopics.length, "topic")}`;
+      const stats = `${plural(all.length, "bookmark")} · ${plural(new Set(all.map(r => r.platform)).size, "app")} · ${plural(topTopics.length, "topic")}`;
       // The title, the count, search, and at most one slim action row (the
       // sort row; the insight moved to Revisit). The rail's sections follow.
       home.innerHTML = `<div class="lib-intro"><div class="lib-hello"><h1>Your library</h1><p>${stats}</p></div>
-        <button class="library-search" data-act="library-search">${SEARCH_ICON}<span>Search everything you've borked</span></button></div>
+        <button class="library-search" data-act="library-search">${SEARCH_ICON}<span>Search all your bookmarks</span></button></div>
         ${sortCardHTML(sort)}
         <section class="lib-quests" aria-label="Your side quests">${questBody}</section>
         ${topTopics.length ? `<section class="lib-topics" aria-label="Top topics"><div class="h-row"><h2 class="h-title">Top topics</h2><button class="h-more" data-tab-link="browse">Browse</button></div>
@@ -3442,7 +3444,7 @@ function renderLibrary(all, s) {
   $("platform-chips").hidden = skeleton || !all.length;
   if (!skeleton) renderChips($("platform-chips"), platformItems(all), platformFilter, "data-platform");
   $("library-tools").hidden = !all.length;
-  $("library-tools").innerHTML = `<h2 class="h-title">Your borks</h2><div class="feed-actions">${selectButtonHTML()}<div class="density" role="group" aria-label="Feed layout">
+  $("library-tools").innerHTML = `<h2 class="h-title">Your bookmarks</h2><div class="feed-actions">${selectButtonHTML()}<div class="density" role="group" aria-label="Feed layout">
     ${DENSITIES.map(([k, label, icon]) => `<button data-density="${k}" aria-pressed="${feedDensity === k}" aria-label="${label}" title="${label}">${icon}<span>${label}</span></button>`).join("")}</div></div>`;
   // Cross-posts fold into one card, except while picking: every save is its own pick.
   renderGrid($("grid-library"), rows, `library|${platformFilter || "all"}|${demoMode}`,
@@ -3464,11 +3466,11 @@ function renderLibrary(all, s) {
             <p>Instagram, TikTok, X, YouTube, Pinterest and every browser let you download your saves. Drop that file in and your library starts full instead of empty.</p>
             <button class="btn" data-act="import" style="max-width:300px">Import your saves</button>
           </div>
-          <button class="btn" data-act="empty-add" style="max-width:280px">+ Bork your first link</button>
+          <button class="btn" data-act="empty-add" style="max-width:280px">+ Bookmark your first link</button>
           <button class="linkish" data-act="peek-demo-signedout">See what a full library looks like →</button>
         </div>`;
     } else {
-      $("empty-library").textContent = "No borks from that source yet.";
+      $("empty-library").textContent = "No bookmarks from that source yet.";
     }
   }
   proNudge(all);
@@ -3488,7 +3490,7 @@ function proNudge(all) {
   proNudge.shown = true;
   lsSet("bm.pro-nudge", "done");
   track("pro_nudge_shown", { borks: all.length });
-  toast(`That's ${all.length} borks. Pro is coming: unlimited saves.`, "See plans", () => { location.href = "/pro?from=web-milestone"; });
+  toast(`That's ${all.length} bookmarks. Pro is coming: unlimited saves.`, "See plans", () => { location.href = "/pro?from=web-milestone"; });
 }
 
 function renderBrowse(all) {
@@ -3611,7 +3613,7 @@ function questEntries() {
 function topicTileHTML(t, n) {
   return `<button class="topic-tile" data-topic="${esc(t.id)}" style="--pm:${pal(t.hue).mid}">
       <span class="tt-art">${artImg(t, "")}</span>
-      <span class="tt-text"><b>${esc(t.name)}</b><span><i class="tt-dot"></i>${plural(n, "bork")}</span></span></button>`;
+      <span class="tt-text"><b>${esc(t.name)}</b><span><i class="tt-dot"></i>${plural(n, "bookmark")}</span></span></button>`;
 }
 function renderTopicTiles(all) {
   const tiles = browseTiles(all);
@@ -3621,7 +3623,7 @@ function renderTopicTiles(all) {
   if (memo.get("topics-grid") !== key) {
     memo.set("topics-grid", key);
     $("topics-grid").innerHTML = `<button class="topic-tile tile-new" data-act="new-topic"><span class="tn-plus"><i aria-hidden="true">+</i></span><span class="tt-text"><b>New topic</b><span>Anything you like</span></span></button>`
-      + (unfiled ? `<button class="topic-tile tile-unfiled" data-triage="unfiled" style="--pm:${pal(null).mid}"><span class="tt-art">${artImg(null, "")}</span><span class="tt-text"><b>Not filed yet</b><span><i class="tt-dot"></i>${plural(unfiled, "bork")} · Sort them</span></span></button>` : "")
+      + (unfiled ? `<button class="topic-tile tile-unfiled" data-triage="unfiled" style="--pm:${pal(null).mid}"><span class="tt-art">${artImg(null, "")}</span><span class="tt-text"><b>Not filed yet</b><span><i class="tt-dot"></i>${plural(unfiled, "bookmark")} · Sort them</span></span></button>` : "")
       + tiles.map(([id, n]) => topicTileHTML(topicFor(id), n)).join("");
   }
   $("topics-hint").hidden = tiles.length > 0;
@@ -3636,7 +3638,7 @@ function renderSources(all) {
   $("sources-list").innerHTML = items.map(i =>
     `<button class="source-row" data-platform-row="${esc(i.id)}">
       <span class="source-badge">${glyph(i.id)}</span><b>${esc(i.name)}</b>
-      <span>${i.count}</span></button>`).join("") || `<p class="hint">Sources appear as you bork.</p>`;
+      <span>${i.count}</span></button>`).join("") || `<p class="hint">Sources appear as you save.</p>`;
 }
 function renderBrowseQuests() {
   const byID = new Map(liveMissions().map(m => [m.id, m]));
@@ -3651,7 +3653,7 @@ function renderBrowseQuests() {
 /* ── region:quest-guide ── */
 function questGuideHTML(empty) {
   const steps = `<ol><li><b>Choose something you want to do.</b><p>Get better at running, decide on a van, learn pottery.</p></li>
-    <li><b>Add the borks that help.</b><p>Bring posts from different apps together around that goal.</p></li>
+    <li><b>Add the bookmarks that help.</b><p>Bring posts from different apps together around that goal.</p></li>
     <li><b>Turn a save into a next step.</b><p>Write a small action, try it, then come back and tick it off.</p></li></ol>`;
   return empty ? `<section class="quest-guide"><img src="/img/quests/rabbit.jpg" alt=""><div><h1>What are you working on?</h1><p>A topic files what something is. A side quest is what you want to do with it.</p>${steps}<button class="btn-sm btn-coral" data-quest="">Start a side quest</button></div></section>`
     : `<details class="quest-guide-more"><summary>How side quests work</summary>${steps}</details>`;
@@ -3680,7 +3682,7 @@ function renderTopicHero(t, rows) {
   if (!t) {
     if (memo.get("browse-hero") === "none") return;
     memo.set("browse-hero", "none");
-    $("browse-hero").innerHTML = `<span class="hero-art">${artImg(null, "", false)}</span><div class="hero-text"><span><b>Topic</b><small>${plural(rows.length, "bork")}</small></span></div>`;
+    $("browse-hero").innerHTML = `<span class="hero-art">${artImg(null, "", false)}</span><div class="hero-text"><span><b>Topic</b><small>${plural(rows.length, "bookmark")}</small></span></div>`;
     return;
   }
   const src = topicArtSrc(t);
@@ -3693,7 +3695,7 @@ function renderTopicHero(t, rows) {
   // stray "F") is gone: a scene that fails becomes the compass, nothing else.
   $("browse-hero").innerHTML =
     `<span class="hero-art"><img src="${esc(src || COMPASS_ART)}" alt="" crossorigin="anonymous" data-fb="art"></span>
-    <div class="hero-text"><span><b>${esc(t.name)}</b><small>${plural(rows.length, "bork")}</small></span>
+    <div class="hero-text"><span><b>${esc(t.name)}</b><small>${plural(rows.length, "bookmark")}</small></span>
     <span style="position:relative;flex:0 0 auto"><button class="hero-share" data-act="share-topic" aria-haspopup="true" aria-expanded="${shareMenuOpen}" aria-label="Share this topic">${SHARE_ICON}Share</button>${
       shareMenuOpen ? `<div class="share-menu" id="share-menu" role="menu">
         <button role="menuitem" data-act="share-collection">${collectIconHTML()}Share as a link</button>
@@ -3947,7 +3949,7 @@ function searchMeta(n, q, scopes) {
   const where = !on.length ? `for “${q}”`
     : on.length === 1 ? `${on[0].one} “${q}”`
     : `in ${on.map(s => s.many).join(", ")} for “${q}”`;
-  return `${plural(n, "bork")} ${where}`;
+  return `${plural(n, "bookmark")} ${where}`;
 }
 function renderSearch(all) {
   const terms = fold(query).split(/\s+/).filter(Boolean);
@@ -3968,7 +3970,7 @@ function renderSearch(all) {
   if (!rows.length) {
     $("empty-search").innerHTML = searchScopes.size
       ? `Nothing with “${esc(query)}” in those fields.<br><button class="btn-sm btn-plain" data-act="clear-scopes">Clear scopes</button>`
-      : "No borks match. Different search?";
+      : "No bookmarks match. Different search?";
   }
   lastSearchCount = matched.length;
 }
@@ -3987,7 +3989,7 @@ function revisitHTML(d, all = []) {
   if (d.week) {
     const split = d.week.platforms.map(p => `${p.n} ${PLATFORM[p.key]?.name || p.key}`).join(" · ");
     out.push(rvSection("Saved this week",
-      `<p class="rv-line"><b>${plural(d.week.n, "bork")}</b>${split ? ` · ${esc(split)}` : ""}</p>` +
+      `<p class="rv-line"><b>${plural(d.week.n, "bookmark")}</b>${split ? ` · ${esc(split)}` : ""}</p>` +
       (d.week.rising.length ? `<p class="rv-line">Up on last week</p>${rvTopicChips(d.week.rising, i => `+${i.delta}`)}` : "")));
   }
   if (d.repeat) {
@@ -4019,7 +4021,7 @@ function revisitHTML(d, all = []) {
     return out[0] + rvSection("Revisit",
       `<div class="quest-starter rv-thin"><div><b>Nothing to revisit yet.</b>
         <p>Save ten things and this fills in — what you keep coming back to, what you saved and never opened, what a month ago looked like.</p></div></div>
-       <p class="hint">${plural(d.total, "bork")} so far.</p>`);
+       <p class="hint">${plural(d.total, "bookmark")} so far.</p>`);
   }
   return out.join("");
 }
@@ -4289,7 +4291,7 @@ function adoptSession(d, emailHint, method) {
   loading = true;
   clearInterval(resendTimer);
   render(); pushRoute();
-  toast(brandNew ? "Welcome. Your library starts here." : "You're in. Pulling your borks…");
+  toast(brandNew ? "Welcome. Your library starts here." : "You're in. Pulling your bookmarks…");
   loadProfile();
   pull().catch(e => toast(humanError(e), "Retry", () => pull().catch(() => {})));
   // Someone who parsed a file before signing up shouldn't have to find it again.
@@ -4324,14 +4326,14 @@ function signOut(msg) {
 async function deleteAccount() {
   const ok = await confirmDlg({
     title: "Delete your account?",
-    body: "This permanently removes your account and every bork backed up on our servers. Borks on your iPhone stay there. This can't be undone.",
+    body: "This permanently removes your account and every bookmark backed up on our servers. Bookmarks on your iPhone stay there. This can't be undone.",
     ok: "Delete everything", danger: true,
   });
   if (!ok) return;
   try {
     await api("/functions/v1/delete-account", { method: "POST", body: {} });
     track("account_deleted");
-    signOut("Account deleted. Your iPhone keeps its local borks.");
+    signOut("Account deleted. Your iPhone keeps its local bookmarks.");
   } catch (e) { toast(humanError(e)); }
 }
 
@@ -4427,7 +4429,7 @@ function addTopicRowHTML(needle) {
   }
   return `<div class="tp-add-open">
     <div class="tp-new"><input class="field" id="tp-new-topic" placeholder="New topic" maxlength="40" autocomplete="off" autocapitalize="sentences" aria-label="New topic name"><button class="chip on" data-tp-new-go>Add</button></div>
-    <p class="hint tp-new-hint">A topic is the top-level file — like Fitness or Cars. After you add it you can give it subtopics, or just use the topic. It shows up in Browse once a bork is filed under it.</p>
+    <p class="hint tp-new-hint">A topic is the top-level file — like Fitness or Cars. After you add it you can give it subtopics, or just use the topic. It shows up in Browse once a bookmark is filed under it.</p>
   </div>`;
 }
 /* The app's makeYourOwnCard and nothingCalledCard. Nothing typed: the
@@ -4757,7 +4759,7 @@ function renderAdd() {
   const url = saved ? qf.url : parsedURL($("add-url").value);
   const twin = !saved && addDupe && borks.get(addDupe);
   const chosen = !saved && picks.add.source === "user" && topicFor(picks.add.topic);
-  $("add-h").textContent = saved ? "Saved. Where does it go?" : "Bork a link";
+  $("add-h").textContent = saved ? "Saved. Where does it go?" : "Bookmark a link";
   $("add-link").hidden = saved;
   $("add-paste-hint").hidden = !!url;
   $("add-paste-hint").textContent = chosen
@@ -5619,7 +5621,7 @@ async function deleteBork() {
   const gone = { ...r, deleted_at: new Date().toISOString() };
   track("bork_deleted", { platform: r.platform });
   commit(gone, r);
-  toast("Bork deleted.", "Undo", () => { justAdded.add(r.id); commit({ ...r, deleted_at: null }, gone); toast("Back where it was."); });
+  toast("Bookmark deleted.", "Undo", () => { justAdded.add(r.id); commit({ ...r, deleted_at: null }, gone); toast("Back where it was."); });
 }
 /* ── /region:edit ── */
 
@@ -5762,7 +5764,7 @@ function renderImportReview() {
     + `<h3 class="import-h3">Filed into ${plural(named.length, "topic")}</h3><div class="import-rows">${topicHTML}</div>`
     + (st.already ? `<p class="hint" style="margin:0 0 10px">Already in your library: ${st.already} — left exactly as they are. Nothing doubles up and nothing you removed comes back.</p>` : "");
 
-  $("import-filing").textContent = "How we file: every link's title and address is matched against 50 topics and about 700 subtopics, offline in this browser. Nothing is sent to a model. Open any bork afterwards to move it.";
+  $("import-filing").textContent = "How we file: every link's title and address is matched against 50 topics and about 700 subtopics, offline in this browser. Nothing is sent to a model. Open any bookmark afterwards to move it.";
 
   $("import-sample").innerHTML = `<h3 class="import-h3">A sample</h3>`
     + rows.slice(0, 8).map(r =>
@@ -5771,7 +5773,7 @@ function renderImportReview() {
     + (rows.length > 8 ? `<p class="hint" style="margin:10px 0 0">…and ${rows.length - 8} more</p>` : "");
 
   $("import-go").textContent = (!store.session || demoMode)
-    ? "Sign up to import" : rows.length ? `Import ${plural(rows.length, "bork")}` : "Nothing new to import";
+    ? "Sign up to import" : rows.length ? `Import ${plural(rows.length, "bookmark")}` : "Nothing new to import";
   $("import-go").disabled = !!store.session && !demoMode && !rows.length;
 }
 
@@ -5783,7 +5785,7 @@ async function runImport() {
   if (!rows.length) { renderImportReview(); return; }
   importBusy = true;
   importStage("working");
-  $("import-working-msg").textContent = `Filing ${plural(rows.length, "bork")}…`;
+  $("import-working-msg").textContent = `Filing ${plural(rows.length, "bookmark")}…`;
   $("import-working-sub").textContent = "Titles and thumbnails fill in afterwards.";
   setImportBar(0);
   let saved = 0;
@@ -5798,7 +5800,7 @@ async function runImport() {
   } catch (e) {
     importStage("review");
     $("import-review-err").textContent = humanError(e)
-      + (saved ? ` ${plural(saved, "bork")} did land — Import again for the rest.` : "");
+      + (saved ? ` ${plural(saved, "bookmark")} did land — Import again for the rest.` : "");
     track("import_failed", { stage: "save", count: rows.length, saved });
     render();
     return;
@@ -5882,14 +5884,14 @@ function renderQuestLists() {
     </div>`).join("") || `<p class="hint" style="margin:4px 0">Break it into a few steps — or don't.</p>`;
   const attached = (questDraft.bookmark_ids || []).map(id => borks.get(id)).filter(r => r && !r.deleted_at);
   $("quest-borks").innerHTML = attached.map(r =>
-    `<div class="qb-row"><b>${esc(displayFields(r).title)}</b><button class="qb-x" data-qb-x="${esc(r.id)}" title="Remove" aria-label="Remove bork">✕</button></div>`
-  ).join("") || `<p class="hint" style="margin:4px 0">No borks attached yet.</p>`;
+    `<div class="qb-row"><b>${esc(displayFields(r).title)}</b><button class="qb-x" data-qb-x="${esc(r.id)}" title="Remove" aria-label="Remove bookmark">✕</button></div>`
+  ).join("") || `<p class="hint" style="margin:4px 0">No bookmarks attached yet.</p>`;
   const topic = $("quest-all-topics").checked ? null : $("quest-topic").value;
   const pool = QuestPresentation.candidates(live(), questDraft.bookmark_ids || [], topic, $("quest-search").value, fold);
   $("quest-suggest").innerHTML = pool.length
     ? `<p class="hint" style="margin:8px 0 2px">${pool.length} available${pool.length > 40 ? " · showing first 40; search to narrow" : ""}</p>` + pool.slice(0, 40).map(r =>
       `<div class="qb-row"><div><b>${esc(displayFields(r).title)}</b><div class="hint">${esc(SavedContent.breadcrumb(topicFor(r.category_id)?.name, r.subcategory) || "Unfiled")}</div></div><button class="qb-add" data-qb-add="${esc(r.id)}" aria-label="Add ${esc(displayFields(r).title)}">+ Add</button></div>`).join("")
-    : '<p class="hint">No matching borks. Try another search or all topics.</p>';
+    : '<p class="hint">No matching bookmarks. Try another search or all topics.</p>';
 }
 async function saveQuest() {
   if ($("quest-save").disabled) return;
@@ -6089,7 +6091,7 @@ document.addEventListener("click", (e) => {
   if (act === "delete-bork") deleteBork();
   if (act === "browse-back") { topicFilter = null; render(); pushRoute(); }
   if (act === "save-profile") saveProfile();
-  if (act === "sign-out") confirmDlg({ title: "Sign out on this browser?", body: "Your borks stay backed up. Sign back in any time with a code.", ok: "Sign out" }).then(ok => { if (ok) signOut(); });
+  if (act === "sign-out") confirmDlg({ title: "Sign out on this browser?", body: "Your bookmarks stay backed up. Sign back in any time with a code.", ok: "Sign out" }).then(ok => { if (ok) signOut(); });
   if (act === "delete-account") deleteAccount();
   if (act === "send-feedback") sendFeedback();
   if (act === "confirm-no") closeDlg($("confirm-dialog"));
@@ -6109,7 +6111,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (act === "share-topic") {
-    if (demoMode) { toast("These are demo borks — sign up and share your own.", "Sign up", exitDemoToSignup); return; }
+    if (demoMode) { toast("These are demo bookmarks — sign up and share your own.", "Sign up", exitDemoToSignup); return; }
     shareMenuOpen = !shareMenuOpen; render(); return;
   }
   if (act === "share-links") { shareTopicLinks(); return; }
@@ -6157,7 +6159,7 @@ document.addEventListener("click", (e) => {
   if (pill) { goTopic(pill.dataset.topicGo); return; }
   const card = e.target.closest(".card, .recent-card");
   if (card) {
-    if (demoMode) { toast("That's a demo bork — sign up and start saving your own.", "Sign up", exitDemoToSignup); return; }
+    if (demoMode) { toast("That's a demo bookmark — sign up and start saving your own.", "Sign up", exitDemoToSignup); return; }
     openEdit(card.dataset.id);
   }
 });
@@ -6554,7 +6556,7 @@ function renderSelection() {
   if (!s.on) { if (bar) bar.remove(); return; }
   if (!bar) {
     document.body.insertAdjacentHTML("beforeend",
-      `<div id="select-bar" role="toolbar" aria-label="Picked borks">
+      `<div id="select-bar" role="toolbar" aria-label="Picked bookmarks">
         <span id="select-count"></span>
         <button class="btn-sm btn-coral" id="select-share" data-act="select-share">Share</button>
         <button class="bar-x" data-act="select-cancel">Cancel</button>
@@ -6562,10 +6564,10 @@ function renderSelection() {
     bar = $("select-bar");
   }
   const n = s.ids.size;
-  $("select-count").textContent = n ? `${n} picked` : "Tap borks to pick them";
+  $("select-count").textContent = n ? `${n} picked` : "Tap bookmarks to pick them";
   const b = $("select-share");
   b.disabled = !n;
-  b.textContent = n ? `Share ${plural(n, "bork")}` : "Share";
+  b.textContent = n ? `Share ${plural(n, "bookmark")}` : "Share";
 }
 
 /* ── The share sheet ────────────────────────────────────────────────────── */
@@ -6578,7 +6580,7 @@ function collectSummary(rows) {
   const counts = new Map();
   for (const r of rows) counts.set(r.platform, (counts.get(r.platform) || 0) + 1);
   const parts = Object.keys(PLATFORM).filter(k => counts.get(k)).map(k => `${counts.get(k)} ${PLATFORM[k].name}`);
-  return [plural(rows.length, "bork"), ...parts].join(" · ");
+  return [plural(rows.length, "bookmark"), ...parts].join(" · ");
 }
 /* A name you could send as-is: the topic when it is one topic, both when it
    is two, an honest count otherwise. The field is focused and selected, so
@@ -6588,7 +6590,7 @@ function collectName(rows) {
   const topics = [...new Set(rows.map(r => r.category_id).filter(Boolean))].map(topicFor).filter(Boolean);
   if (topics.length === 1 && rows.every(r => r.category_id)) return topics[0].name;
   if (topics.length === 2) return `${topics[0].name} & ${topics[1].name}`;
-  return `${plural(rows.length, "bork")} for you`;
+  return `${plural(rows.length, "bookmark")} for you`;
 }
 /* The first few covers, the way the Add sheet shows the one it is about. */
 function collectStripHTML(rows) {
@@ -6611,10 +6613,10 @@ function setCollectExpiry(v) {
   $("collect-expiry-hint").textContent = EXPIRY_HINT[v] || EXPIRY_HINT[""];
 }
 function openCollect() {
-  if (demoMode || !store.session) { toast("Sign in to share your own borks.", "Sign in", exitDemoToSignup); return; }
+  if (demoMode || !store.session) { toast("Sign in to share your own bookmarks.", "Sign in", exitDemoToSignup); return; }
   const rows = selectedRows();
   if (!rows.length) return;
-  if (rows.length > COLL_MAX) { toast(`A link holds up to ${COLL_MAX} borks — untick ${rows.length - COLL_MAX}.`); return; }
+  if (rows.length > COLL_MAX) { toast(`A link holds up to ${COLL_MAX} bookmarks — untick ${rows.length - COLL_MAX}.`); return; }
   $("collect-form").hidden = false; $("collect-done").hidden = true;
   $("collect-err").textContent = "";
   $("collect-strip").innerHTML = collectStripHTML(rows);
@@ -6694,7 +6696,7 @@ function showCollectDone(res, picked) {
   const missed = picked - (res.added ?? picked);
   $("collect-done-hint").textContent =
     (res.expires_at ? `Open until ${fmtUntil(res.expires_at)}.` : "Open until you turn it off.") +
-    (missed > 0 ? ` ${plural(missed, "bork")} hadn't reached the server yet and ${missed === 1 ? "isn't" : "aren't"} on the page.` : "");
+    (missed > 0 ? ` ${plural(missed, "bookmark")} hadn't reached the server yet and ${missed === 1 ? "isn't" : "aren't"} on the page.` : "");
   $("collect-share-btn").hidden = !navigator.share;
 }
 async function copyCollectionLink(url, where) {
@@ -6763,7 +6765,7 @@ function collRowHTML(c) {
   const seg = (v, label) =>
     `<button type="button" class="${win === v ? "on" : ""}" aria-pressed="${win === v}" data-expiry="${v}">${label}</button>`;
   return `<article class="coll ${state}" data-coll="${esc(c.id)}">
-    <div class="coll-head"><span class="coll-name">${esc(c.name)}</span><span class="coll-n">${plural(n, "bork")}</span></div>
+    <div class="coll-head"><span class="coll-name">${esc(c.name)}</span><span class="coll-n">${plural(n, "bookmark")}</span></div>
     ${c.note ? `<p class="coll-note">${esc(c.note)}</p>` : ""}
     <div class="coll-status"><span class="dot" aria-hidden="true"></span>${esc(status)}</div>
     <div class="coll-url">${esc(url.replace(/^https:\/\//, ""))}</div>
@@ -6801,8 +6803,8 @@ function renderCollections() {
     <div style="max-width:480px;margin:0 auto">
       <img src="/img/quests/scroll.jpg" alt="" width="96" height="96" style="display:block;margin:0 auto 14px;border-radius:18px;background:var(--clay-ground)">
       <h2 style="font:700 19px/24px var(--font-head);color:var(--ink);margin:0 0 6px">No links yet</h2>
-      <p style="margin:0 0 18px">Pick a few borks in your Library with <b>Select</b>, or open a topic and choose <b>Share as a link</b>. Whoever gets the link sees those borks and nothing else.</p>
-      <button class="btn" style="max-width:260px;margin:0 auto" data-act="coll-pick">Pick some borks</button>
+      <p style="margin:0 0 18px">Pick a few bookmarks in your Library with <b>Select</b>, or open a topic and choose <b>Share as a link</b>. Whoever gets the link sees those bookmarks and nothing else.</p>
+      <button class="btn" style="max-width:260px;margin:0 auto" data-act="coll-pick">Pick some bookmarks</button>
     </div>`;
 }
 const collById = (el) => collections?.find(c => c.id === el.closest("[data-coll]")?.dataset.coll) || null;
@@ -6818,7 +6820,7 @@ async function collPatch(c, body, event, props, msg) {
 async function collDelete(c) {
   const ok = await confirmDlg({
     title: "Delete this collection?",
-    body: "The link stops working for good. The borks stay in your library.",
+    body: "The link stops working for good. The bookmarks stay in your library.",
     ok: "Delete", danger: true,
   });
   if (!ok) return;
@@ -6858,7 +6860,7 @@ async function runPendingSave() {
     if (!r) { toast("That link isn't open any more — nothing was saved."); return; }
     const n = r.added || 0, k = r.skipped || 0;
     if (!n) { toast(k === 1 ? "You already had that one." : `You already had all ${k}.`); return; }
-    toast(`Saved ${plural(n, "bork")} to your library.${k ? ` You already had ${k}.` : ""}`);
+    toast(`Saved ${plural(n, "bookmark")} to your library.${k ? ` You already had ${k}.` : ""}`);
     platformFilter = null; setTab("library");
     pull().catch(() => {});
   } catch (e) {
@@ -6945,7 +6947,7 @@ $("collect-name").addEventListener("keydown", (e) => { if (e.key === "Enter") { 
 /* Boot: a `#save=` in the address is why this tab was opened. */
 if (stashPendingSave()) {
   if (store.session) runPendingSave();
-  else toast("Sign in or sign up, and those borks are yours.");
+  else toast("Sign in or sign up, and those bookmarks are yours.");
 } else if (store.session) {
   runPendingSave();   // one left waiting from last time
 }

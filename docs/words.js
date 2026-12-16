@@ -1,3 +1,44 @@
 "use strict";
-/* The web app's shared words: Words.noun(n) ("1 bookmark" / "10 bookmarks") and the strings every page and sheet uses (DESIGN.md rule 6). */
-const Words = {};
+/* The web app's words, in one place. A saved link is a "bookmark"; the
+   action is "Bookmark a link"; the button that saves is "Save". No visible
+   "bork" (release/web-upscale DESIGN.md rule 6; Scripts/test_ui_words.mjs
+   holds the pages to it). Flat on purpose: strings, and functions of a count,
+   a tag or a topic path. The brand "bookmarker" and "Bookmark Bay" stay. */
+const Words = Object.freeze({
+  /** "1 bookmark", "10 bookmarks", "0 bookmarks". */
+  noun: (n) => `${n} bookmark${n === 1 ? "" : "s"}`,
+
+  // Creating a bookmark (DESIGN.md §2).
+  create: "Bookmark a link",
+  submit: "Save",
+  search: "Search your bookmarks",
+  pastePlaceholder: "Paste a link to bookmark it",
+  pasteButton: "Bookmark",
+  pasteButtonNarrow: "Add",
+
+  // The save sheet (§5).
+  done: "Done",
+  statusGuess: "✨ Our guess for this post",
+  statusYours: "Your pick",
+  statusFiledByYou: "Filed by you",
+  statusNotFiled: "Not filed yet. Turn the wheel to pick a topic.",
+  tagPlaceholder: "Find or add a tag",
+  /** The tag field's three answers to Enter or Add. */
+  tagAdded: (tag) => `Added #${tag}`,
+  tagSwitchedOn: (tag) => `#${tag} is one of your tags. Switched on.`,
+  tagAlreadyOn: (tag) => `#${tag} is already on this save.`,
+  notePlaceholder: "Why did you keep this?",
+  /** Done's toast: "Saved to AI › Agents". */
+  savedTo: (path) => `Saved to ${path}`,
+
+  // Side quests (§6).
+  sideQuestLine: "A side quest is a goal you're collecting bookmarks for, like “Run a faster 10k”.",
+  sideQuestWhy: "Topics say what a bookmark is. A side quest says why you kept it.",
+  sideQuestHint: "A goal this helps with. Optional.",
+  /** The three steps of "How side quests work": [heading, line]. */
+  sideQuestSteps: Object.freeze([
+    Object.freeze(["Choose something you want to do.", "Get better at running, decide on a van, learn pottery."]),
+    Object.freeze(["Add the bookmarks that help.", "Bring posts from different apps together around that goal."]),
+    Object.freeze(["Turn a save into a next step.", "Write a small action, try it, then come back and tick it off."]),
+  ]),
+});
