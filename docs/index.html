@@ -5906,7 +5906,12 @@ function sheetWrite(id, patch) {
 }
 SaveSheet.use({
   row: (id) => borks.get(id) || null,
-  title: (r) => PostContent.titleFor(r) || displayFields(r).title,
+  // What the TITLE field opens with: "" when the card's title is only a byline.
+  title: (r) => {
+    const t = PostContent.titleFor(r);
+    if (r.title_edited !== true && t && t === PostContent.byline(r)) return "";
+    return t || displayFields(r).title;
+  },
   panelOptions: (r) => sheetPanelOptions(r),
   quests: sheetQuests,
   write: sheetWrite,
