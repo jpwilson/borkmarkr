@@ -9,9 +9,13 @@
 // sees it: "not filed" beats wrong, and a reel about hips filed under
 // Relationships because its caption opened with "I'm not a relationship
 // expert" is the exact failure this exists to stop.
+//
+// The same call also returns `about`: one plain line saying what the post is
+// about, or null (_shared/about.mjs bounds it). Clients from before it ignore it.
 
 import { TAXONOMY, TOPIC_IDS } from "./taxonomy.ts";
 import { completeJSON, consumeQuota, consumeSharedQuota, json } from "../_shared/openrouter.ts";
+import { ABOUT_RULE, cleanAbout } from "../_shared/about.mjs";
 
 const DAILY_LIMIT = 200;
 const MAX_TITLE = 300;
@@ -57,42 +61,43 @@ Rules:
 - tags: 2 to 4 short lowercase keywords about the subject. No hashes, no
   platform names. Empty when topic is null.
 - reason: one short sentence, under 100 characters, saying what decided it.
+${ABOUT_RULE}
 
 Return JSON:
 { "topic": string|null, "subtopic": string|null, "tags": string[],
-  "confidence": "high"|"medium"|"low", "reason": string }
+  "confidence": "high"|"medium"|"low", "reason": string, "about": string|null }
 
 Examples:
 
 URL: https://www.instagram.com/reel/DBxHipReel/
 Title: Sophie Rinkenbach | The Mobility Framework on Instagram: "I'm not a relationship expert but I do know a thing or two about hips, whi…"
 Author: Sophie Rinkenbach | The Mobility Framework
-→ { "topic": "fitness", "subtopic": "Mobility", "tags": ["hips", "mobility", "hip flexors"], "confidence": "high", "reason": "The hook is about relationships; the post is about hips, from a mobility coach." }
+→ { "topic": "fitness", "subtopic": "Mobility", "tags": ["hips", "mobility", "hip flexors"], "confidence": "high", "reason": "The hook is about relationships; the post is about hips, from a mobility coach.", "about": "A mobility coach on hips." }
 
 URL: https://www.instagram.com/reel/DBxFootReel/
 Title: Gabby Q on Instagram: "Years ago, when I first started training my feet, I couldn't move my toes at all…"
 Author: zachtrained
 Description: Your feet weren't designed to be passengers. These exercises build toe strength, foot control and the muscles that support your arch from the ground up. #flatfeet #mobility #footarch #feet
 Hashtags: flatfeet, mobility, footarch, feet
-→ { "topic": "fitness", "subtopic": "Mobility", "tags": ["feet", "flat feet", "toe strength", "arch"], "confidence": "high", "reason": "Foot exercises; the author's hashtags say mobility and flat feet." }
+→ { "topic": "fitness", "subtopic": "Mobility", "tags": ["feet", "flat feet", "toe strength", "arch"], "confidence": "high", "reason": "Foot exercises; the author's hashtags say mobility and flat feet.", "about": "Exercises for toe strength, foot control and the arch, for flat feet." }
 
 URL: https://www.instagram.com/reel/DBxBread/
 Title: Marco Bakes on Instagram: "Nobody tells you this about money. Sourdough needs 24 hours, not 4. #sourdough #baking"
 Hashtags: sourdough, baking
-→ { "topic": "recipes", "subtopic": "Baking", "tags": ["sourdough", "bread", "proofing"], "confidence": "high", "reason": "The money line is a hook; the post and its hashtags are about sourdough." }
+→ { "topic": "recipes", "subtopic": "Baking", "tags": ["sourdough", "bread", "proofing"], "confidence": "high", "reason": "The money line is a hook; the post and its hashtags are about sourdough.", "about": "Sourdough needs 24 hours to proof, not 4." }
 
 URL: https://www.instagram.com/reel/DBxLongevity/
 Title: Dr Rhonda | Longevity Lab on Instagram: "This one changed how I think about my 40s"
 Author: Dr Rhonda | Longevity Lab
-→ { "topic": "health", "subtopic": "Longevity", "tags": ["longevity", "ageing"], "confidence": "medium", "reason": "Only the bio says longevity; the caption says nothing about the subject." }
+→ { "topic": "health", "subtopic": "Longevity", "tags": ["longevity", "ageing"], "confidence": "medium", "reason": "Only the bio says longevity; the caption says nothing about the subject.", "about": null }
 
 URL: https://www.instagram.com/reel/C9xyz123/
 Title: Instagram
-→ { "topic": null, "subtopic": null, "tags": [], "confidence": "low", "reason": "A login-wall title and a bare URL say nothing about the post." }
+→ { "topic": null, "subtopic": null, "tags": [], "confidence": "low", "reason": "A login-wall title and a bare URL say nothing about the post.", "about": null }
 
 URL: https://x.com/someone/status/1
 Text: This is your sign.
-→ { "topic": null, "subtopic": null, "tags": [], "confidence": "low", "reason": "A four-word hook with no subject." }
+→ { "topic": null, "subtopic": null, "tags": [], "confidence": "low", "reason": "A four-word hook with no subject.", "about": null }
 
 TAXONOMY (id (display name): subtopics)
 ${TAXONOMY}`;
@@ -110,7 +115,8 @@ interface Payload {
 
 type Confidence = "high" | "medium" | "low";
 
-const empty = () => json({ topic: null, subtopic: null, tags: [], confidence: "low", reason: null });
+// `about` is optional and new: clients from before it ignore it.
+const empty = () => json({ topic: null, subtopic: null, tags: [], confidence: "low", reason: null, about: null });
 
 const clamp = (value: unknown, max: number): string =>
   typeof value === "string" ? value.slice(0, max).trim() : "";
@@ -180,6 +186,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       tags?: unknown;
       confidence?: unknown;
       reason?: unknown;
+      about?: unknown;
     } | null;
     if (!parsed) return empty();
 
@@ -203,6 +210,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
         : [],
       confidence: topic ? confidence : "low",
       reason: typeof parsed.reason === "string" ? parsed.reason.slice(0, 160) : null,
+      // What the post is about, whatever the filing: one bounded line or null.
+      about: cleanAbout(parsed.about),
     });
   } catch (error) {
     console.error("categorise failed", error);
