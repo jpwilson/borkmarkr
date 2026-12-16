@@ -169,11 +169,20 @@ const SaveCard = (() => {
   }
 
   /* ── Covers ── */
-  function wordsPanel(m, also, fb) {
+  /* A Grid words cover sets a short post larger, like a quote card, so it
+     fills the cover: up to about 90 characters "l", up to 180 "m", else the
+     base size (sizes in save-card.css). */
+  const wordsSize = (words) => words.length <= 90 ? "sc-size-l" : words.length <= 180 ? "sc-size-m" : "";
+  function wordsPanel(m, also, fb, sized = false) {
     const handle = m.who.name && m.who.handle ? `<span class="sc-handle">@${esc(m.who.handle)}</span>` : "";
+    // In the Grid, paragraphs are their own blocks, so a blank line between
+    // them is half a line of space at any size, not a whole empty line.
+    const text = sized
+      ? `<div class="sc-text ${wordsSize(m.words)} ph-no-capture">${m.words.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join("")}</div>`
+      : `<div class="sc-text ph-no-capture">${esc(m.words)}</div>`;
     return `<div class="sc-words">
       <div class="sc-who"><span class="sc-badges">${badges(m, also)}</span>${avatar(m, fb)}<span class="sc-name"><b>${esc(whoName(m))}</b>${handle}</span></div>
-      <div class="sc-text ph-no-capture">${esc(m.words)}</div></div>`;
+      ${text}</div>`;
   }
   function cover(m, also, o) {
     const fb = o.triage ? "tri" : "remove";
@@ -184,7 +193,7 @@ const SaveCard = (() => {
       const dur = fmtDuration(m.row.duration_seconds);
       return `<div class="${cls}">${pictureImg(m, fb)}${marks}<span class="sc-play" aria-hidden="true"></span>${dur ? `<span class="dur-chip">${dur}</span>` : ""}</div>`;
     }
-    if (m.face === "words") return `<div class="${cls}">${wordsPanel(m, also, fb)}</div>`;
+    if (m.face === "words") return `<div class="${cls}">${wordsPanel(m, also, fb, !o.strip && !o.triage)}</div>`;
     return `<div class="${cls}"><img class="cv-art" src="${esc(artSrc(m.topic))}" alt="" loading="lazy" data-fb="art">${marks}<span class="sc-pill">${esc(pillText(m))}</span></div>`;
   }
 

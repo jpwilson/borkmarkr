@@ -80,6 +80,12 @@
    exactly what the body does not use. The card is a size container so the
    cover can be 75cqi (4:3 of its own width) plus that. */
 .sc-grid:not(.sc-tri) { container-type: inline-size; }
+/* Short posts in larger type, like a quote card (Grid only; SaveCard picks
+   the class by the words' length). Paragraphs sit half a line apart. */
+.sc-text p { margin: 0; }
+.sc-text p + p { margin-top: .5lh; }
+.sc-grid .sc-text.sc-size-l { font-size: 21px; line-height: 28px; }
+.sc-grid .sc-text.sc-size-m { font-size: 18px; line-height: 25px; }
 .sc-grid.sc-face-words:not(.sc-tri) .cover { aspect-ratio: auto; height: calc(75cqi + var(--sc-grow, 0px)); }
 .sc-fit-0 { --sc-grow: 66px; }   /* no title: title 40 + grey 18 + two gaps 8 */
 .sc-fit-1 { --sc-grow: 42px; }   /* one-line title (or a strip's line): 20 + 18 + 4 */
@@ -170,6 +176,8 @@
 @media (max-width: 760px) {
   .sc-grid:not(.sc-tri):not(.sc-strip) .sc-words { padding: 9px 10px 0; gap: 6px; }
   .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text { font-size: 14px; line-height: 19px; }
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text.sc-size-l { font-size: 18px; line-height: 24px; }
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text.sc-size-m { font-size: 16px; line-height: 22px; }
   .sc-grid:not(.sc-tri) .sc-handle { display: none; }
   .sc .card-body { padding: 8px 10px 10px; }
 }

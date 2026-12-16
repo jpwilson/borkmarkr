@@ -70,7 +70,7 @@ for (const id of ["fixture-60", "fixture-62", "fixture-63", "fixture-64"]) {
   const start = PostContent.words(r).split("\n")[0].slice(0, 30).replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
   ok(cover.includes(start), `${id}: the cover starts with the post's words`);
   ok(!/\/img\/topics\/|\/img\/quests\//.test(cover), `${id}: no clay art in a words cover`);
-  ok(/class="sc-text ph-no-capture"/.test(cover), `${id}: the words are kept out of recordings`);
+  ok(/class="sc-text[^"]*ph-no-capture"/.test(cover), `${id}: the words are kept out of recordings`);
   ok(/class="sc-medal"[^>]*><img src="\/img\/topics\/ai\.jpg"/.test(html), `${id}: the topic's medallion on the filing line`);
 }
 // The avatar is drawn for the text post whose only picture is one.
@@ -111,6 +111,15 @@ for (const r of rows) {
   const lines = [/class="card-title[^"]*">([^<]*)</, /class="sc-lead[^"]*">([^<]*)</, /class="card-author">[\s\S]*?<\/span><\/span><span>([^<]*)</]
     .map(re => (re.exec(html) || [])[1]).filter(Boolean);
   ok(new Set(lines).size === lines.length, `${r.id}: list lines differ`);
+}
+
+// Short posts are set large in the Grid; long ones keep the base size; compact never changes.
+{
+  const short = byId("fixture-63"), long = byId("fixture-60");
+  ok(PostContent.words(short).length <= 90 && /class="sc-text sc-size-l /.test(SaveCard.html(short)), "a short post gets the large type");
+  ok(PostContent.words(long).length > 180 && /class="sc-text  ph-no-capture"|class="sc-text ph-no-capture"/.test(SaveCard.html(long)) && !/sc-size-/.test(SaveCard.html(long)), "a long post keeps the base size");
+  ok(!/sc-size-/.test(SaveCard.html(short, { density: "compact" })), "compact tiles are unchanged");
+  ok((SaveCard.html(short).match(/<p>/g) || []).length === 2, "paragraphs are their own blocks");
 }
 
 /* 3. A bare face has the topic's art and says what it is; picture and video keep theirs. */
