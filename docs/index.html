@@ -692,15 +692,13 @@
   dialog h2, .tp-head h2 { display: flex; align-items: center; min-height: 36px; margin: 0 0 8px;
     font: 600 17px/22px var(--font-body); letter-spacing: 0; color: var(--ink); }
   /* ── region:edit ── */
-  /* A long caption is a title, not a paragraph: three lines, then an ellipsis. */
-  #edit-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-top: 7px; }
+  /* (The detail view's styles are docs/save-sheet.css.) */
   /* ── /region:edit ── */
   dialog textarea { border: 1px solid var(--hairline); border-radius: var(--r-search); background: var(--surface);
     width: 100%; padding: 12px 14px; min-height: 68px; resize: vertical; outline: none; font-weight: 500; }
   dialog select { height: 48px; width: 100%; border: 1px solid var(--hairline); border-radius: var(--r-search);
     background: var(--surface); padding: 0 12px; font-weight: 500; }
   /* ── region:edit ── */
-  #edit-open { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
   /* ── /region:edit ── */
   .dialog-row { display: flex; gap: 10px; margin-top: 18px; }
   .dialog-row .btn { margin: 0; }
@@ -1830,42 +1828,16 @@
 </dialog>
 
 <!-- region:edit -->
-<!-- Detail / edit -->
-<dialog id="edit-dialog" aria-labelledby="edit-title">
-  <h2 id="edit-title" style="overflow-wrap:anywhere"></h2>
-  <p style="margin:0 0 4px"><a id="edit-open" target="_blank" rel="noopener">Open original ↗</a></p>
-  <button class="linkish" data-act="single-share">Share →</button>
-  <button class="linkish" data-act="refresh-preview">Refresh missing content &amp; preview</button>
-  <p class="hint" id="edit-preview-status" role="status"></p>
-  <section class="sorted">
-    <div class="sorted-h"><svg class="qf-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z"/><path d="M18.5 15.5v4M16.5 17.5h4"/></svg>Filed under</div>
-    <button type="button" class="topic-trigger" id="edit-topic" data-act="pick-topic" data-for="edit" aria-haspopup="dialog"></button>
-    <div class="tag-row" id="edit-tag-chips"></div>
-    <div class="tag-add">
-      <input id="edit-tag" placeholder="+ tag" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" aria-label="Add a tag">
-      <button type="button" class="tag-go" data-tag-go="edit" disabled>Add</button>
-    </div>
-    <div class="tag-row" id="edit-tag-sugs"></div>
-  </section>
-
-  <button type="button" class="sheet-toggle" id="edit-title-edit" data-title-edit="edit">✎ Edit title</button>
-  <div class="title-box" id="edit-title-box" hidden>
-    <div class="mini-h">Title</div>
-    <textarea id="edit-title-input" rows="2" placeholder="What is this?" aria-label="Title"></textarea>
-  </div>
-
-  <label class="sheet-check"><input type="checkbox" id="edit-note-on">Add a note</label>
-  <div class="note-box" id="edit-note-box" hidden>
-    <textarea id="edit-note" placeholder="Why does this matter?" aria-label="Note"></textarea>
-    <div class="note-when"><label for="edit-note-date">Note date</label><input type="date" id="edit-note-date"></div>
-  </div>
-
-  <button class="danger-link" data-act="delete-bork">Delete bookmark</button>
-  <div class="dialog-row">
-    <button class="btn ghost" data-act="close-edit">Cancel</button>
-    <button class="btn" data-act="save-edit">Save</button>
-  </div>
-</dialog>
+<!-- Opening a bookmark is the save sheet (docs/save-sheet.js, in #save-sheet-root).
+     These hidden stand-ins remain only because code outside this region still
+     names them: the topic list writes its pick into #edit-topic (renderTrigger,
+     used by the sheet's "All topics" and by triage), and the shared tag/note
+     wiring binds #edit-tag, [data-tag-go="edit"] and #edit-note-on at load. -->
+<div id="edit-legacy" hidden aria-hidden="true">
+  <button type="button" id="edit-topic" tabindex="-1"></button>
+  <input id="edit-tag" tabindex="-1" aria-hidden="true"><button type="button" data-tag-go="edit" tabindex="-1" disabled></button>
+  <input type="checkbox" id="edit-note-on" tabindex="-1" aria-hidden="true">
+</div>
 <!-- /region:edit -->
 
 <!-- Topic picker: the app's "Pick a topic" sheet, opened over Add or Edit -->
@@ -4908,6 +4880,7 @@ function useTag(which, tag) {
    Not the library's global greatest hits: a Marketing › Ads save should offer
    the tags you put on Marketing › Ads. */
 function renderTags(which) {
+  if (which !== "add") return;   // the save sheet draws its own tags (docs/filing-panel.js)
   const p = picks[which];
   $(`${which}-tag-chips`).innerHTML = sheetTags[which].map(t =>
     `<button type="button" class="tag-chip on" data-drop-tag="${esc(t)}" data-for="${which}" aria-label="Remove tag ${esc(t)}">#${esc(t)}<span class="x" aria-hidden="true">✕</span></button>`).join("");
@@ -5865,57 +5838,118 @@ async function sendSingleShare() {
     else { await navigator.clipboard.writeText(text); $("single-share-status").textContent="Copied. Paste it into your message."; }
   } catch (e) { if (e.name !== "AbortError") $("single-share-status").textContent="Sharing wasn't available. Select and copy the preview above."; }
 }
+/* Opening a bookmark: the save sheet (docs/save-sheet.js) in its open mode.
+   Every caller (cards, search, Revisit, side-quest pages, the add flow's
+   duplicate card, the keyboard) comes through openEdit(id). */
 let editing = null;
 function openEdit(id) {
   const r = borks.get(id);
-  if (!r) return;
+  if (!r || r.deleted_at) return;
   editing = id;
-  $("edit-title").textContent = displayFields(r).title;
-  const open = $("edit-open");
-  if (/^https?:/i.test(r.url)) open.href = r.url; else open.removeAttribute("href");
-  // Say where it goes, as the app does ("Open in TikTok").
-  open.textContent = `${OPEN_LABEL[r.platform] || "Open original"} ↗`;
-  picks.edit = { topic: topicFor(r.category_id) ? r.category_id : null, sub: r.subcategory || null, source: null };
-  sheetTags.edit = (r.tags || []).map(cleanTag).filter(Boolean);
-  $("edit-tag").value = ""; syncTagGo("edit");
-  $("edit-title-input").value = r.title || "";
-  $("edit-title-box").hidden = true; $("edit-title-edit").hidden = false;
-  const hasNote = !!(r.note_text || "").trim();
-  $("edit-note-on").checked = hasNote;
-  $("edit-note").value = r.note_text || "";
-  $("edit-note-date").value = r.note_date || todayISO();
-  $("edit-note-box").hidden = !hasNote;
-  renderTrigger("edit");   // topic chip, tag chips, suggestions
-  openDlg($("edit-dialog"));
+  SaveSheet.open(r, { mode: "open" });
   track("bork_opened", { platform: r.platform });
 }
-function saveEdit() {
-  const r = borks.get(editing);
-  if (!r) return;
-  commitTag("edit");
-  const note = $("edit-note-on").checked ? $("edit-note").value.trim() : "";
-  const next = { ...r,
-    filing_source: "user", tags_edited: true,
-    title_edited: $("edit-title-input").value.trim() !== r.title || r.title_edited === true,
-    title: $("edit-title-input").value.trim() || r.title,
-    category_id: picks.edit.topic,
-    subcategory: picks.edit.topic ? picks.edit.sub : null,
-    tags: sheetTags.edit.slice(),
-    note_text: note || null,
-    note_date: note ? ($("edit-note-date").value || todayISO()) : null,
+/* What the filing panel needs about this save and the library around it
+   (release/web-upscale reports/B2.md has the table). */
+const sheetQuests = () => liveMissions().map(m => ({ id: m.id, title: m.title || "" }));
+function sheetPanelOptions(r) {
+  const input = { url: r.url, title: r.title || "", text: PostContent.words(r) || null, description: null, author: r.author || null, ocrText: null };
+  const others = live().filter(x => x.id !== r.id);
+  let ranking = null;
+  try { ranking = FilingSuggest.rank(input, filingMemory(), { ai: null, pinned: null, taxonomyOrder: filingOrder(), now: Date.now() }); } catch { ranking = null; }
+  return {
+    input, ranking, memory: filingMemory(), order: filingOrder(),
+    topics: [...TAXONOMY, ...myTopics().filter(t => !BUILTIN_IDS.has(t.id))].map(t => ({ id: t.id, name: t.name })),
+    topic: quickFileTopic,
+    catalog: {
+      subs: (id) => allSubs(id),
+      // The save's own subtopic leads its topic's chips, so the filing is always in view.
+      used: (id) => { const u = quickFileUsedSubs({ id: r.id }, id); return id === r.category_id && r.subcategory ? [r.subcategory, ...u.filter(x => x !== r.subcategory)] : u; },
+      recentTags: (id, sub) => id ? TagRecency.suggestions(
+        others.map(x => ({ categoryID: x.category_id, subcategory: x.subcategory, tags: x.tags || [], at: x.updated_at })),
+        { categoryID: id, subcategory: sub, limit: 12 }) : [],
+    },
+    libraryTags: FilingOrder.tagLibrary(live().map(x => x.tags || [])),
+    postTags: Filer.hashtagsIn([r.title, r.body_text]),
+    guesserTags: {},
+    quests: sheetQuests(),
+    questIDs: liveMissions().filter(m => (m.bookmark_ids || []).includes(r.id)).map(m => m.id),
+    fallbackTitle: (url) => Filer.fallbackTitle(url),
+    onNewSubtopic: (topicID, name) => {
+      if (!addedSubs.has(topicID)) addedSubs.set(topicID, new Set());
+      addedSubs.get(topicID).add(name);
+      taxonomySync.put("subtopics", { id: topicID + "|" + name.toLowerCase(), category_id: topicID, name });
+      track("subtopic_added");
+    },
   };
-  closeDlg($("edit-dialog"));
-  const changed = ["title", "category_id", "subcategory", "note_text", "note_date"]
-    .some(k => (next[k] ?? null) !== (r[k] ?? null)) || next.tags.join() !== (r.tags || []).join();
-  if (!changed) return;
-  track("bork_edited", { note: !!next.note_text, tags: next.tags.length });
-  commit(next, r);
-  askTopicArt([next.category_id].filter(Boolean));   // moved into a topic of yours: same moment
 }
-async function deleteBork() {
-  const r = borks.get(editing);
+/* One change from the sheet, through the app's own write path: commit() for
+   the row (optimistic, synced, a failed write toasts with Retry), and
+   commitMission() for side quests that gain or lose it. */
+function sheetWrite(id, patch) {
+  const prev = borks.get(id);
+  if (!prev || prev.deleted_at) return;
+  const { quest_ids, tags_removed, ...cols } = patch;
+  const next = { ...prev, ...cols };
+  if (Object.keys(cols).some(k => JSON.stringify(next[k] ?? null) !== JSON.stringify(prev[k] ?? null))) {
+    commit(next, prev);
+    if ("category_id" in cols && next.category_id) askTopicArt([next.category_id]);   // moved into a topic of yours
+  }
+  if (Array.isArray(quest_ids)) {
+    const want = new Set(quest_ids);
+    for (const m of liveMissions()) {
+      const ids = m.bookmark_ids || [], has = ids.includes(id);
+      if (has === want.has(m.id)) continue;
+      commitMission({ ...m, bookmark_ids: has ? ids.filter(x => x !== id) : [...ids, id] });
+    }
+  }
+}
+SaveSheet.use({
+  row: (id) => borks.get(id) || null,
+  title: (r) => PostContent.titleFor(r) || displayFields(r).title,
+  panelOptions: (r) => sheetPanelOptions(r),
+  quests: sheetQuests,
+  write: sheetWrite,
+  topic: (id) => topicFor(id),
+  art: (t) => artFor(t),
+  palette: (hue) => pal(hue),
+  glyph: (k) => glyph(k),
+  platformName: (k) => PLATFORM[k]?.name || (k === "web" || !k ? "Web" : ""),
+  openLabel: (k) => OPEN_LABEL[k] || "Open page",
+  isBad: (u) => badImg.has(u),
+  rememberBad: (u) => rememberBadImg(u),
+  // "All topics" on the wheel: the app's topic list over the sheet, as it works today.
+  allTopics: ({ topicID, subtopic }, done) => {
+    picks.edit = { topic: topicID || null, sub: subtopic || null, source: null };
+    $("topic-dialog").addEventListener("close", () => {
+      const p = picks.edit;
+      done(p.source === "user" && p.topic ? { topic: p.topic, sub: p.sub || null } : null);
+    }, { once: true });
+    openPicker("edit");
+  },
+  // "+ New side quest": the quest dialog over the sheet; the new quest holds this save.
+  newQuest: (done) => {
+    const before = new Set(liveMissions().map(m => m.id));
+    $("quest-dialog").addEventListener("close", () => done(liveMissions().find(m => !before.has(m.id))?.id || null), { once: true });
+    questFromAdd = false;
+    openQuest(null);
+  },
+  share: (id) => openSingleShare(id),
+  remove: (id) => deleteBork(id),
+  copy: (url) => navigator.clipboard.writeText(url),
+  opened: (id) => { track("bork_original_opened"); bumpOpen(id); },
+  // "Read the post again": the background queue's own read and write, forced
+  // for this one row (it ignores the due rule and never counts against the budget).
+  readAgain: (id) => enrichmentQueue.run({ id, force: true }),
+  toast: (msg, label, fn) => toast(msg, label, fn),
+  track: (name, props) => track(name, props),
+  openDialog: (d) => openDlg(d),
+  closeDialog: (d) => closeDlg(d),
+  toastEl: () => $("toast"),
+});
+async function deleteBork(id = editing) {
+  const r = borks.get(id);
   if (!r) return;
-  closeDlg($("edit-dialog"));
   await animateOut(r.id);
   const gone = { ...r, deleted_at: new Date().toISOString() };
   track("bork_deleted", { platform: r.platform });
@@ -6299,16 +6333,9 @@ document.addEventListener("click", (e) => {
   if (act === "send-single-share") { sendSingleShare(); return; }
   if (act === "close-single-share") { closeDlg($("single-share-dialog")); return; }
   /* ── region:edit ── */
-  if (act === "refresh-preview") {
-    $("edit-preview-status").textContent = "Refreshing… Some sources do not provide text or images.";
-    enrichmentQueue.run({id:editing,force:true}).then(status => { $("edit-preview-status").textContent = status.busy ? "Another preview batch is running. Try again shortly."
-      : status.failed ? "Couldn't refresh the preview. Your save is unchanged; please retry."
-      : status.updated ? "Fetched available metadata. Some sources provide no text or images. Your notes and filing were left alone."
-      : "This save changed during the check. Your latest edits were kept; retry to refresh."; });
-    return;
-  }
+  /* (The old dialog's "Refresh missing content" is the sheet's ⋯ › Read the post again.) */
   /* ── /region:edit ── */
-  const density = e.target.closest("[data-density]")?.dataset.density;
+  const density = e.target.closest("button[data-density]")?.dataset.density;
   if (density) { feedDensity = density; lsSet("bm.feed-density", density); render(); return; }
   const refinement = e.target.closest("[data-refine]");
   if (refinement) {
