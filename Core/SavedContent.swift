@@ -14,15 +14,18 @@ enum SavedContent {
 
     static func title(_ raw: String, body: String?, platform: String) -> String {
         let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        for marker in [" on Instagram:", " on X:", " on X (formerly Twitter):", " on Threads:"] {
-            if let range = clean.range(of: marker, options: .caseInsensitive),
-               let caption = excerpt(String(clean[range.upperBound...])
-                .trimmingCharacters(in: CharacterSet(charactersIn: " \"“”"))) {
-                return String(caption.prefix(180))
-            }
+        // `Name on X: "first\n\nsecond"`: the post's line breaks may sit
+        // anywhere, including between the colon and the opening quote, so
+        // the caption is everything after the marker, quotes and all
+        // whitespace (newlines too) trimmed from both ends.
+        if let marker = clean.range(of: #"\s+on (Instagram|X( \(formerly Twitter\))?|Threads):"#,
+                                    options: [.regularExpression, .caseInsensitive]),
+           let caption = excerpt(String(clean[marker.upperBound...])
+            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"“”")))) {
+            return String(caption.prefix(180))
         }
         let generic = clean.isEmpty || clean.hasPrefix("http")
-            || clean.range(of: #" on (X|Instagram|Threads)( \(formerly Twitter\))?$"#,
+            || clean.range(of: #"\s+on (X|Instagram|Threads)( \(formerly Twitter\))?:?[\s"“”]*$"#,
                            options: [.regularExpression, .caseInsensitive]) != nil
             || ["status", "reel", "post", "instagram", "x"].contains(clean.lowercased())
         if generic, let body = excerpt(body) { return String(body.prefix(180)) }
