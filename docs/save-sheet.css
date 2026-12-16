@@ -82,6 +82,15 @@ dialog.ss .ss-h { min-height: 0; margin: 0 0 0 4px; font: 600 15px/20px var(--fo
 .ss-text > :not(:first-child) { margin-top: 14px; }
 .ss-text > .ss-cut { margin-top: 8px; }
 .ss-words { max-width: 60ch; margin: 0; font: 500 16px/24px var(--font-body); color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.ss-words.is-short { font-size: 24px; line-height: 32px; }
+.ss-words.is-mid { font-size: 19px; line-height: 28px; }
+.ss-para { margin: 0; }
+.ss-para + .ss-para { margin-top: 12px; margin-top: .5lh; }
+/* The person's own fields, after the post */
+.ss-yours { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.ss-yours-h { margin: 0 0 12px; font: 700 11px/14px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--meta); }
+.ss-yours > .ss-slot + .ss-slot { margin-top: 18px; }
+.ss-left > .ss-yours:first-child { margin-top: 0; }
 .ss-link, .ss-rest, .ss-quoted a { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-decoration-color: rgba(174,53,18,.35);
   text-underline-offset: 3px; }
 .ss-link:hover, .ss-rest:hover { text-decoration-color: currentColor; }
@@ -145,6 +154,10 @@ dialog.ss #toast { bottom: 96px; }
   .ss-right .ss-title-slot + .ss-note-slot { margin-top: 18px; }
   .ss-cover { max-height: 220px; }
   .ss-cover.is-tall { height: 220px; }
+  .ss-words.is-short { font-size: 20px; line-height: 27px; }
+  .ss-words.is-mid { font-size: 17px; line-height: 25px; }
+  .ss-right > .ss-yours { margin-top: 20px; padding-top: 0; border-top: 0; }
+  .ss-right .ss-yours-h { display: none; }
   .ss-words:not(.is-open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
   .ss-bare { gap: 14px; padding: 12px; }
   .ss-bare-medal { flex-basis: 96px; width: 96px; height: 96px; }
@@ -157,3 +170,6 @@ dialog.ss #toast { bottom: 96px; }
 @media (max-width: 420px) {
   .ss-open { max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* An empty title field asks, quietly; it never reads like a title. */
+dialog.ss .fp-title::placeholder { color: var(--meta); font: 500 16px/24px var(--font-body); letter-spacing: 0; }

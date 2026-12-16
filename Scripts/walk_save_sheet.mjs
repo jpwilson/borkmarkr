@@ -10,7 +10,7 @@
  * the same driver as Scripts/capture_web_review.mjs. Skips (exit 0) when
  * Chrome is missing. Fails on any failed check, page exception or console
  * error. With --shots, writes release/web-upscale step C1's screenshots at
- * 1440 × 900 and 390 × 844 into the folder.
+ * 1440 × 900 and 390 × 844 into the folder; --only=a,b takes just those.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 if (typeof WebSocket === "undefined") { console.error("walk_save_sheet needs Node 22+ (global WebSocket)."); process.exit(2); }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHOTS = (process.argv.find((a) => a.startsWith("--shots=")) || "").slice(8) || null;
+const ONLY = ((process.argv.find((a) => a.startsWith("--only=")) || "").slice(7) || "").split(",").filter(Boolean);
+const wanted = (name) => !ONLY.length || ONLY.includes(name);
 const PORT = Number(process.env.PORT) || 4931, CDP = Number(process.env.CDP_PORT) || PORT + 4448;
 const O = `http://127.0.0.1:${PORT}`;
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -137,6 +139,13 @@ try {
     noCapture:d.querySelector(".ss-words").classList.contains("ph-no-capture"), header:t(".ss-h"), open:t(".ss-open")}})()`);
   check("the post's words, author and posted date are on screen; no topic art in the left pane", left,
     { words: true, author: "Mira Okafor", handle: "@miraships", when: left && left.when && left.when.startsWith("Posted 28 Nov 2026 · Saved") ? left.when : "Posted 28 Nov 2026 · Saved …", art: false, cut: true, noCapture: true, header: "Saved from X", open: "Open on X ↗" });
+  check("the post comes first: its words sit above Title and Note, under a YOURS line",
+    await ev(`(()=>{const d=document.querySelector("dialog.ss[open]");const w=d.querySelector(".ss-words"),t=d.querySelector(".fp-title"),n=d.querySelector(".fp-note");
+      return [!!(w.compareDocumentPosition(t)&4), !!(t.compareDocumentPosition(n)&4), d.querySelector(".ss-yours-h").textContent]})()`), [true, true, "Yours"]);
+  check("a byline is not offered as a title: the field is empty, with a placeholder",
+    await ev(`(()=>{const t=document.querySelector("dialog.ss .fp-title");return [t.value,t.placeholder]})()`), ["", "Add your own title"]);
+  check("…and opening wrote nothing", (await rowOf("fixture-60")).title, "Mira Okafor on X");
+  check("a short post is set large, a long one at 16/24", await ev(`document.querySelector("dialog.ss .ss-words").className.includes("is-mid")`), true);
   check("the status says Filed by you (a save the person filed)", await ev(`document.querySelector("dialog.ss .fp-status-main").textContent`), "Filed by you");
   await click('dialog.ss .fp-tags [data-tag="agents"]');
   check("click an on tag → off, no ✓, still in the row", await tagChip("agents"), { pressed: "false", check: false, hidden: false });
@@ -149,6 +158,29 @@ try {
   await click("#toast-act");
   await sleep(300);
   check("Undo puts the tag back", (await rowOf("fixture-60")).tags, ["agents"]);
+
+  // A typed title is the person's; Undo puts the row back.
+  await openCard("fixture-60");
+  await click("dialog.ss .fp-title");
+  await type("Agents need handover notes");
+  await click("dialog.ss .ss-done"); await sleep(500);
+  check("a typed title is stored as the person's", await rowOf("fixture-60").then((r) => [r.title, r.title_edited]), ["Agents need handover notes", true]);
+  await click("#toast-act"); await sleep(300);
+  check("Undo restores the title as it was", await rowOf("fixture-60").then((r) => [r.title, r.title_edited]), ["Mira Okafor on X", null]);
+  // Typed, then emptied again: the row as it was.
+  await openCard("fixture-60");
+  await click("dialog.ss .fp-title");
+  await type("x"); await sleep(600);
+  await ev(`(()=>{const t=document.querySelector("dialog.ss .fp-title");t.value="";t.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"deleteContentBackward"}));return true})()`);
+  await sleep(600);
+  check("emptying the title again goes back to how the row was", await rowOf("fixture-60").then((r) => [r.title, r.title_edited]), ["Mira Okafor on X", null]);
+  await click("dialog.ss .ss-done"); await sleep(400);
+  await ev(`document.getElementById("toast").classList.remove("show")`);
+  // A real title shows as it is.
+  await openCard("fixture-66");
+  check("a web page keeps its real title", await ev(`document.querySelector("dialog.ss .fp-title").value`), "Small models, big context: a field guide");
+  check("a short post is set large", await ev(`document.querySelector("dialog.ss .ss-words").className.includes("is-mid")||document.querySelector("dialog.ss .ss-words").className.includes("is-short")`), true);
+  await press("Escape"); await sleep(400);
 
   // A guess stays a guess when only its tags change (today's dialog made it the person's).
   await openCard("fixture-62");
@@ -252,6 +284,7 @@ try {
       await fetch(O + "/fixture-api/__rollback", { method: "POST" });
       await library();
       const shotOf = async (rid, name, js = null) => {
+        if (!wanted(name)) return;
         await openCard(rid);
         if (js) { await ev(js); await sleep(500); }
         await shot(name + sfx);
@@ -266,6 +299,7 @@ try {
       await shotOf("fixture-60", "c1-tags-filtered", `(()=>{const i=document.querySelector("dialog.ss .fp-tagfield input");i.scrollIntoView({block:"center"});i.focus();i.value="mor";i.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:"o"}));return true})()`);
       await shotOf("fixture-60", "c1-wheel-unfolded", `(()=>{const b=document.querySelector("dialog.ss .fp-change");b.click();return true})()`);
       await shotOf("fixture-60", "c1-menu", `(()=>{document.querySelector("dialog.ss .ss-more").click();return true})()`);
+      if (ONLY.length && !wanted("c1-toast-after-done")) continue;
       // The toast after Done.
       await openCard("fixture-60");
       await click("dialog.ss .ss-done"); await sleep(500);

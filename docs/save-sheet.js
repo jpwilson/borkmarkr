@@ -109,6 +109,8 @@ const SaveSheet = (() => {
     quoted: "Quoted",
     showAll: "Show all",
     showLess: "Show less",
+    yours: "Yours",
+    titlePlaceholder: "Add your own title",
     playVideo: (p) => `Play the video on ${p}`,
     openPicture: (p) => `Open the post on ${p}`,
     posted: (d) => `Posted ${d}`,
@@ -265,10 +267,12 @@ const SaveSheet = (() => {
 
     const left = el("div", { class: "ss-left" });
     const top = el("div", { class: "ss-top" });
-    const titleSlot = el("div", { class: "ss-slot ss-title-slot" });
     const text = el("div", { class: "ss-text" });
+    // The person's own fields come after the post: "YOURS", Title, Note.
+    const titleSlot = el("div", { class: "ss-slot ss-title-slot" });
     const noteSlot = el("div", { class: "ss-slot ss-note-slot" });
-    left.append(top, titleSlot, text, noteSlot);
+    const yours = el("div", { class: "ss-yours" }, el("p", { class: "ss-yours-h", "aria-hidden": "true", text: COPY.yours }), titleSlot, noteSlot);
+    left.append(top, text, yours);
 
     const right = el("div", { class: "ss-right" });
     const filing = el("div", { class: "ss-filing" });
@@ -284,7 +288,7 @@ const SaveSheet = (() => {
     d.append(head, body, foot);
 
     c.dlg = d;
-    c.els = { head, h, open, share, moreBtn, menu, x, left, top, titleSlot, text, noteSlot, right, filing, slots, questSlot, body, msg, done, foot };
+    c.els = { head, h, open, share, moreBtn, menu, x, left, top, titleSlot, text, noteSlot, yours, right, filing, slots, questSlot, body, msg, done, foot };
   }
 
   /* ── The header ── */
@@ -345,13 +349,20 @@ const SaveSheet = (() => {
     return a;
   }
 
+  /* The words set by length, as the cards are: a short post fills the pane. */
+  const wordsSize = (words) => (words.length <= 120 ? "is-short" : words.length <= 320 ? "is-mid" : "is-long");
   function wordsBlock(row, words) {
-    const p = el("div", { class: "ss-words ph-no-capture" });
-    for (const piece of linkify(words)) {
-      if (piece.href) p.append(extLink(piece.href, { class: "ss-link" }, piece.label));
-      else p.append(document.createTextNode(piece.text));
+    const box = el("div", { class: `ss-words ph-no-capture ${wordsSize(words)}` });
+    // Paragraphs (a blank line) half a line apart; a single line break stays one.
+    for (const para of words.split(/\n\s*\n/)) {
+      const p = el("p", { class: "ss-para" });
+      for (const piece of linkify(para)) {
+        if (piece.href) p.append(extLink(piece.href, { class: "ss-link" }, piece.label));
+        else p.append(document.createTextNode(piece.text));
+      }
+      box.append(p);
     }
-    return p;
+    return box;
   }
 
   function renderLeft(c) {
@@ -424,9 +435,8 @@ const SaveSheet = (() => {
     const narrow = !(typeof matchMedia === "function" && matchMedia(DESKTOP).matches);
     const changed = c.narrow !== narrow;
     c.narrow = narrow;
-    const { left, text, titleSlot, noteSlot, filing } = c.els;
-    if (narrow) { filing.after(titleSlot); titleSlot.after(noteSlot); }
-    else { left.querySelector(".ss-top").after(titleSlot); text.after(noteSlot); }
+    const { left, yours, filing } = c.els;
+    if (narrow) filing.after(yours); else left.append(yours);
     c.dlg.classList.toggle("is-narrow", narrow);
     if (changed && c.els.text.childNodes.length) renderLeft(c);
   }
@@ -435,8 +445,8 @@ const SaveSheet = (() => {
   function zones(c) {
     const e = c.els;
     return c.narrow
-      ? [e.head, e.top, e.text, e.filing, e.titleSlot, e.noteSlot, e.questSlot, e.foot]
-      : [e.head, e.top, e.filing, e.titleSlot, e.text, e.noteSlot, e.questSlot, e.foot];
+      ? [e.head, e.top, e.text, e.filing, e.yours, e.questSlot, e.foot]
+      : [e.head, e.top, e.text, e.filing, e.yours, e.questSlot, e.foot];
   }
   const FOCUSABLE = "a[href], button, input, textarea, select, [tabindex]";
   function tabbables(c) {
@@ -547,16 +557,26 @@ const SaveSheet = (() => {
 
     // The filing panel: the host's options, the mode's, and the sheet's own wiring.
     let creating = true;
-    const shown = { ...row, title: host.title(row) };
+    // A byline ("Mira Okafor on X") is never offered as a title: the field opens empty.
+    const shownTitle = host.title(row);
+    const shown = { ...row, title: shownTitle };
     const panelOpts = {
       ...host.panelOptions(row, mode),
       ...spec.panel(ctxOf(c)),
       row: shown,
       onWrite: (patch) => {
         if (creating || c.closed) return;   // opening only tidies: nothing the person did
+        if ("title" in patch) {
+          // Typed: the person's own title. Emptied again: the row as it was.
+          const typed = String(patch.title ?? "").trim();
+          if (!typed || typed === c.original.title) { patch.title = c.original.title ?? null; patch.title_edited = c.original.title_edited ?? null; }
+          else patch.title_edited = true;
+        } else if ("title_edited" in patch) delete patch.title_edited;
         for (const k of Object.keys(patch)) c.touched.add(k);
-        host.write(row.id, patch);
+        if (Object.keys(patch).length) host.write(row.id, patch);
       },
+      // An emptied field falls back to the stored title, never to a made-up one.
+      fallbackTitle: () => row.title || "",
       onAllTopics: (now) => host.allTopics(now, (p) => { if (p && p.topic && cur === c) c.panel.pick(p.topic, p.sub || null); }),
       onNewQuest: () => host.newQuest((id) => {
         if (!id || cur !== c) return;
@@ -574,6 +594,8 @@ const SaveSheet = (() => {
     c.panel.mount("tags", s.tags);
     c.panel.mount("sideQuest", c.els.questSlot);
     c.panel.mount("title", c.els.titleSlot);
+    const tin = c.els.titleSlot.querySelector("input");
+    if (tin) tin.placeholder = COPY.titlePlaceholder;
     c.panel.mount("note", c.els.noteSlot);
     if (spec.wheelOpen) c.panel.unfold(true);
 
