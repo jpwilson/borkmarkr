@@ -479,3 +479,14 @@ dialog.triage::backdrop { background: rgba(25,21,16,.5); }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(tri-fly), ::view-transition-old(tri-fly), ::view-transition-new(tri-fly) { animation-duration: .12s; }
 }
+
+/* ── Select mode: the filing panel's wheel (QuickFileDial.mount's `select`;
+   docs/filing-panel.js). 280 px, the lit slab is the selection, slabs show
+   the topic only, nothing under the dial but the one help line, and the
+   middle shows rather than files. Triage and today's Add sheet never set it. */
+.qf[data-select] { --qf-size: 280px; }
+.qf[data-select] .qf-reason, .qf[data-select] .qf-chips, .qf[data-select] .qf-also-row,
+.qf[data-select] .qf-hub-tip, .qf[data-select] .qf-hub-check, .qf[data-select] .qf-hub-done { display: none; }
+.qf[data-select] .qf-hub { cursor: default; }
+.qf[data-select] .qf-hub:active { transform: none; }
+.qf[data-select] .qf-help { margin-top: 10px; }

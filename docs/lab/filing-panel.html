@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<!-- The filing panel lab (release/web-upscale step B2). The real docs/filing-panel.js
+     and docs/quick-file.js on made-up data, in a mock of the save sheet. Not linked
+     from the app, noindex, not in sitemap.xml or Scripts/check-seo.mjs.
+     Switches: ?mode=new|open  &guess=none  &late=health:sleep (a late AI answer
+     after 2 s)  &touch=1 (pick a slab first, so the late answer becomes the chip)
+     &tags=150  &subs=18  &quests=0  &reduced=1 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Filing panel lab · bookmarker</title>
+<meta name="description" content="The filing panel on made-up data. A lab page, not part of the site.">
+<meta name="theme-color" content="#F6F3EE">
+<link rel="icon" href="../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../quick-file.css">
+<link rel="stylesheet" href="../filing-panel.css">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body { margin: 0; min-height: 100vh; background: #D9D2C6; color: var(--ink); font: 15px/1.5 var(--font-body); }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* The mock sheet: DESIGN.md §5, 1080 wide, header 56, footer 72. */
+.lab-sheet { width: min(1080px, calc(100vw - 48px)); height: min(860px, calc(100vh - 64px)); margin: 32px auto 0;
+  display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-sheet); overflow: hidden;
+  box-shadow: 0 24px 70px -20px rgba(25,21,16,.35); }
+.lab-head { flex: none; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 16px 0 24px; border-bottom: 1px solid var(--hairline); }
+.lab-badge { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--ink); color: #fff; font: 700 13px/1 var(--font-body); }
+.lab-head h2 { margin: 0; font: 600 15px/1 var(--font-body); }
+.lab-head .sp { flex: 1; }
+.lab-hbtn { height: 36px; padding: 0 14px; border: 1.5px solid var(--hairline); border-radius: 999px; background: var(--surface); font-weight: 600; font-size: 14px; }
+.lab-x { width: 36px; padding: 0; }
+.lab-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 24px 28px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 420px; column-gap: 40px; align-items: start;
+  grid-template-areas: "post filing" "words filing" ". quest"; grid-template-rows: min-content auto auto; align-content: start; }
+.lab-post { grid-area: post; }
+.lab-filing { grid-area: filing; }
+.lab-words { grid-area: words; margin-top: 24px; }
+.lab-quest { grid-area: quest; margin-top: 20px; }
+.lab-words > * + * { margin-top: 18px; }
+.lab-foot { flex: none; display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 24px; border-top: 1px solid var(--hairline); }
+.lab-foot .sp { flex: 1; }
+.lab-done { width: 160px; height: 48px; border: 0; border-radius: 999px; background: var(--coral); color: #fff; font: 700 16px/1 var(--font-body); cursor: pointer; }
+.lab-done:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* The post (synthetic) */
+.lab-author { display: flex; align-items: center; gap: 12px; }
+.lab-av { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #CFE0F5; color: #1E3A5F; font: 700 17px/1 var(--font-head); }
+.lab-author b { display: block; font-weight: 600; }
+.lab-author small { color: var(--meta); font-size: 13px; }
+.lab-words-post { max-width: 60ch; margin: 16px 0 0; font: 500 16px/24px var(--font-body); white-space: pre-line; }
+
+/* The log */
+.lab-log { width: min(1080px, calc(100vw - 48px)); margin: 16px auto 40px; padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,.7);
+  font: 500 12px/17px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-2); }
+.lab-log h3 { margin: 0 0 6px; font: 700 11px/14px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--meta); }
+.lab-log ol { margin: 0; padding-left: 18px; max-height: 180px; overflow: auto; }
+.lab-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center;
+  padding: 12px 18px; border-radius: 14px; background: var(--toast); color: #fff; font-weight: 600; box-shadow: var(--lift-toast); z-index: 5; }
+.lab-toast button { border: 0; background: none; color: #FFB199; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 899px) {
+  body { background: var(--surface); }
+  .lab-sheet { width: 100%; height: auto; min-height: 100vh; margin: 0; border-radius: 0; box-shadow: none; }
+  .lab-body { display: flex; flex-direction: column; align-items: stretch; padding: 16px; overflow: visible; }
+  .lab-body > * { min-width: 0; }
+  .lab-post .lab-words-post { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+  .lab-filing { margin-top: 18px; }
+  .lab-words, .lab-quest { margin-top: 20px; }
+  .lab-foot { position: sticky; bottom: 0; background: var(--surface); height: 76px; padding: 0 16px; }
+  .lab-done { width: 100%; }
+  .lab-log { width: auto; margin: 16px; }
+  .lab-hbtn:not(.lab-x) { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="lab-sheet" role="dialog" aria-modal="false" aria-labelledby="lab-h">
+  <header class="lab-head">
+    <span class="lab-badge" aria-hidden="true">X</span><h2 id="lab-h"></h2><span class="sp"></span>
+    <button type="button" class="lab-hbtn">Open on X ↗</button><button type="button" class="lab-hbtn">Share</button>
+    <button type="button" class="lab-hbtn lab-x" aria-label="Close">✕</button>
+  </header>
+  <div class="lab-body">
+    <article class="lab-post ph-no-capture">
+      <div class="lab-author"><span class="lab-av" aria-hidden="true">L</span><span><b>Lena Marsh</b><small>@lenamarsh · Posted 16 Dec 2026 · Saved 16 Dec</small></span></div>
+      <p class="lab-words-post">I gave three agents one shared to-do list and a rule: nobody merges their own work. A week later the repo is cleaner than when I worked alone.
+
+The trick is boring. Small tasks, a reviewer agent that only reads, and a human who says no twice a day. #agents #claude</p>
+    </article>
+    <div class="lab-filing">
+      <div id="s-status"></div>
+      <div id="s-wheel"></div>
+      <div id="s-readout"></div>
+      <div id="s-subtopics" style="margin-top:18px"></div>
+      <div id="s-tags" style="margin-top:20px"></div>
+    </div>
+    <div class="lab-words"><div id="s-title"></div><div id="s-note"></div></div>
+    <div class="lab-quest" id="s-sideQuest"></div>
+  </div>
+  <footer class="lab-foot"><span class="sp"></span><button type="button" class="lab-done" id="lab-done">Done</button></footer>
+</div>
+<section class="lab-log" aria-label="Log"><h3>onWrite and onStatus</h3><ol id="lab-log" reversed></ol></section>
+<div class="lab-toast" id="lab-toast" role="status" hidden><span></span><button type="button">Undo</button></div>
+
+<script src="../taxonomy.js"></script>
+<script src="../palette.js"></script>
+<script src="../words.js"></script>
+<script src="../filing-order.js"></script>
+<script src="../tag-ledger.js"></script>
+<script src="../quick-file.js"></script>
+<script src="../filing-panel.js"></script>
+<script>
+"use strict";
+(() => {
+  const q = new URLSearchParams(location.search);
+  const mode = q.get("mode") === "open" ? "open" : "new";
+  if (q.get("reduced") === "1") document.documentElement.classList.add("qf-reduced");
+  const NOW = Math.floor(Date.now() / 1000);
+
+  /* Topics: the shipped taxonomy, art from ../img/topics. ?subs=18 gives AI eighteen subtopics. */
+  const extraSubs = ["Benchmarks", "Evals", "Fine-tuning", "Hardware", "Open source", "Policy", "Robotics", "Voice", "Startups"];
+  const byID = new Map(TAXONOMY.map((t) => [t.id, t]));
+  const subsOf = (id) => {
+    const t = byID.get(id);
+    if (!t) return [];
+    const subs = (t.subs || []).slice();
+    if (id === "ai" && q.get("subs") === "18") for (const s of extraSubs) if (subs.length < 18 && !subs.includes(s)) subs.push(s);
+    return subs;
+  };
+  const topic = (id) => { const t = byID.get(id); return t ? { id, name: t.name, hue: t.hue, art: [`../img/topics/${id}.jpg`], subs: subsOf(id) } : null; };
+
+  /* Rankings by hand (the lab has no FilingSuggest): the title mentions "agents". */
+  const cand = (categoryID, subcategory, reasons, extra = {}) => ({ categoryID, subcategory, reasons, altSubs: [], score: 20, creator: null, creatorPicks: 0, matched: null, ...extra });
+  const guessRanking = { candidates: [cand("ai", "Agents", ["keyword"], { matched: "agents" }), cand("tech", "Software", ["keyword"], { matched: "repo" }), cand("career", null, ["habit"])], preselect: 0, evidence: "strong" };
+  const noRanking = { candidates: [cand("ai", null, ["habit"])], preselect: null, evidence: "none" };
+  const ranking = q.get("guess") === "none" ? noRanking : guessRanking;
+  const memory = { creators: {}, domains: {}, habits: [
+    { categoryID: "fitness", subcategory: "Mobility", recent: [NOW - 3600] },
+    { categoryID: "recipes", subcategory: "Baking", recent: [NOW - 7200] },
+    { categoryID: "marketing", subcategory: null, recent: [NOW - 86400] },
+    { categoryID: "travel", subcategory: "Itineraries", recent: [NOW - 2 * 86400] },
+    { categoryID: "money", subcategory: "Budgeting", recent: [NOW - 3 * 86400] },
+    { categoryID: "creator", subcategory: null, recent: [NOW - 4 * 86400] },
+  ] };
+
+  /* Tags: a small library, or ?tags=150. */
+  const baseTags = ["agents", "ai tools", "baking", "beginner", "budget", "claude", "content strategy", "crochet", "crossfit", "cycling", "deadlift", "desk", "form", "good",
+    "hips", "how-to", "japan", "kyoto", "magnesium", "orchestration", "pottery", "prompting", "running", "salary", "sleep", "slides", "sourdough",
+    "sunday", "thrift", "tokyo", "van", "warmup", "watercolour", "zone2"];
+  const extra = ["alpine", "brunch", "ceramics", "dashboards", "espresso", "focus", "garden", "habits", "interviews", "journaling", "knots", "lighting",
+    "maps", "notebooks", "olive oil", "podcasts", "quiet", "reading", "sketching", "tempo", "ukulele", "vinyl", "walking", "yoga"];
+  let library = baseTags.slice();
+  if (q.get("tags") === "150") {
+    const all = [...baseTags, ...extra];
+    for (let i = 0; library.length < 150; i++) {
+      const t = `${extra[i % extra.length]} ${Math.floor(i / extra.length) + 2}`;
+      if (!all.includes(t)) library.push(t);
+    }
+    library.push(...extra);
+    library = [...new Set(library)].slice(0, 150);
+  }
+  const quests = q.get("quests") === "0" ? [] : [
+    { id: "q-ship", title: "Ship a side project" }, { id: "q-10k", title: "Run a faster 10k" }, { id: "q-thai", title: "Learn to cook Thai" }];
+
+  const url = "https://x.com/lenamarsh/status/2133233238004957999";
+  const row = mode === "open"
+    ? { id: "lab-1", url, title: "Three agents, one to-do list", title_edited: true, category_id: "ai", subcategory: "Agents", filing_source: "user",
+        tags: ["agents", "orchestration"], tags_edited: true, note_text: "Try this on the next project.", note_date: "2026-12-14" }
+    : { id: "lab-1", url, title: "Lena Marsh on X", title_edited: false, category_id: ranking.preselect === 0 ? "ai" : null,
+        subcategory: ranking.preselect === 0 ? "Agents" : null, filing_source: "automatic", tags: ["claude"], tags_edited: true, note_text: null, note_date: null };
+  document.getElementById("lab-h").textContent = mode === "open" ? "Saved from X" : "✓ Saved to bookmarker";
+
+  const log = (line) => {
+    const li = document.createElement("li");
+    li.textContent = line;
+    const ol = document.getElementById("lab-log");
+    ol.prepend(li);
+    while (ol.children.length > 40) ol.lastChild.remove();
+  };
+  const panel = FilingPanel.create({
+    mode, row, createdHere: mode === "new",
+    input: { url, title: "Lena Marsh on X", text: "I gave three agents one shared to-do list… #agents #claude", description: null, author: "@lenamarsh", ocrText: null },
+    ranking, memory, topics: TAXONOMY.map((t) => ({ id: t.id, name: t.name })), topic,
+    catalog: { subs: subsOf, used: (id) => (id === "ai" ? ["Prompting"] : []), recentTags: (id) => (id === "ai" ? ["prompting", "how-to", "slides"] : id === "fitness" ? ["hips", "warmup"] : []) },
+    libraryTags: library, postTags: ["agents", "claude"], guesserTags: { ai: ["orchestration"], tech: ["devtools"] },
+    postSubtopics: { ai: ["Agents", "Coding with AI"] },
+    quests, questIDs: mode === "open" ? ["q-ship"] : [],
+    fallbackTitle: () => "Lena Marsh on X",
+    onWrite: (patch) => log(`write ${JSON.stringify(patch)}`),
+    onStatus: (s) => log(`status ${s.kind}: ${s.line}${s.reason ? " · " + s.reason : ""}${s.ai ? " | chip: " + s.ai.line : ""}`),
+    onAllTopics: () => { log("All topics (the sheet opens its topic list; the lab picks Health › Sleep)"); panel.pick("health", "Sleep"); },
+    onNewQuest: () => { const id = `q-${Date.now()}`; quests.push({ id, title: "Write a newsletter" }); panel.setQuests(quests, { on: id }); log("new side quest"); },
+    onNewSubtopic: (t, name) => log(`new subtopic ${t} › ${name}`),
+  });
+  window.labPanel = panel;
+  for (const name of FilingPanel.SECTIONS) panel.mount(name, document.getElementById(`s-${name}`));
+  const atOpen = panel.snapshot();
+  if (q.get("touch") === "1") panel.select(panel.entries[2] && panel.entries[2].topicID, "click");
+
+  const toast = document.getElementById("lab-toast");
+  const done = () => {
+    const line = panel.done();
+    log(`done → "${line}"`);
+    toast.querySelector("span").textContent = line;
+    toast.hidden = false;
+  };
+  document.getElementById("lab-done").addEventListener("click", done);
+  toast.querySelector("button").addEventListener("click", () => { panel.restore(atOpen); toast.hidden = true; log("undo → restored the opening values"); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); done(); }
+    if (e.key === "Escape" && !e.defaultPrevented) log("Esc reached the sheet (the sheet would close here, keeping what is shown)");
+  });
+
+  const late = q.get("late");
+  if (late) {
+    const [t, s] = late.split(":");
+    const sub = s ? s.charAt(0).toUpperCase() + s.slice(1) : null;
+    setTimeout(() => {
+      panel.applyLate({ ranking: { candidates: [cand(t, sub, ["ai"]), ...ranking.candidates], preselect: 0, evidence: "strong" },
+        ai: { topic: t, subtopic: sub, confidence: "high", tags: [s || t] } });
+      log(`late AI answer: ${t} › ${sub}`);
+    }, 2000);
+  }
+})();
+</script>
+</body>
+</html>
