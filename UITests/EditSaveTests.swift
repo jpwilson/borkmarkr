@@ -158,6 +158,25 @@ final class EditSaveTests: XCTestCase {
         }
     }
 
+    /// The final button, and every button that says what it says.
+    private func finish(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["Done"]
+    }
+
+    private func finishes(_ app: XCUIApplication) -> [XCUIElement] {
+        app.buttons.matching(NSPredicate(format: "label == 'Done'")).allElementsBoundByIndex
+    }
+
+    /// Never in reach while the keyboard is up (the keyboard's own return
+    /// key, which a title field calls "Done", aside).
+    private func assertNoFinish(_ app: XCUIApplication, _ when: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        let keys = app.keyboards.firstMatch
+        let top = keys.exists ? keys.frame.minY : app.frame.maxY
+        let inReach = finishes(app).filter { $0.isHittable && $0.frame.maxY <= top }
+        XCTAssertTrue(inReach.isEmpty, "The final button is in reach (\(when))", file: file, line: line)
+    }
+
     private func keyboardAbove(_ app: XCUIApplication, _ element: XCUIElement, _ what: String) {
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.waitForExistence(timeout: 3), "No keyboard (\(what))")
@@ -189,7 +208,7 @@ final class EditSaveTests: XCTestCase {
         let candidates = app.buttons.allElementsBoundByIndex
             .filter { section.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY))
                 && onScreen($0, app) && $0.isHittable && !$0.isSelected && !$0.label.isEmpty
-                && !$0.label.localizedCaseInsensitiveContains("subtopic") && $0.label != "Close search" }
+                && !$0.label.localizedCaseInsensitiveContains("subtopic") && $0.label != "Close keyboard" }
         guard let sub = candidates.first else {
             XCTFail("No subtopic chip in reach")
             return edits
@@ -231,22 +250,27 @@ final class EditSaveTests: XCTestCase {
         keyboardAbove(app, title, "Title field")
         app.typeText(" " + edits.titleMark)
         if shots { keep("04-title-typing") }
-        app.typeText("\n")
-        waitGone(app.keyboards.firstMatch, "Keyboard after the title")
 
-        // Note: a line added (or the first one).
+        // With the keyboard up: no final button, the page live above the
+        // dock, and the Note one tap away (the typing moves there).
+        assertNoFinish(app, "typing the title")
+        let dockTop = title.frame.minY - 30
+        XCTAssertTrue(any(app, "Tags section").exists, "No Tags section while typing")
+        XCTAssertLessThanOrEqual(any(app, "Tags section").frame.maxY, dockTop, "Tags under the dock")
         edits.noteMark = "Note \(Int.random(in: 100...999))"
         let noteButton = any(app, "Note")
-        reveal(app, noteButton)
+        XCTAssertTrue(noteButton.isHittable && noteButton.frame.maxY <= dockTop, "The Note isn't in reach while typing")
         noteButton.tap()
         let note = any(app, "Note field")
         XCTAssertTrue(note.waitForExistence(timeout: 5), "No note field")
+        waitGone(title, "The title field after moving to the Note")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went moving to the Note")
         keyboardAbove(app, note, "Note field")
         let existing = note.value as? String ?? ""
         let placeholder = existing.isEmpty || existing.hasPrefix("Why did you")
         app.typeText(placeholder ? edits.noteMark : "\n" + edits.noteMark)
         if shots { keep("05-note-typing") }
-        app.buttons["Hide keyboard"].tap()
+        app.buttons["Close keyboard"].tap()
         waitGone(app.keyboards.firstMatch, "Keyboard after the note")
         Thread.sleep(forTimeInterval: 0.6)
         return edits

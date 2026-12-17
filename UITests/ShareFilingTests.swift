@@ -98,6 +98,25 @@ final class ShareFilingTests: XCTestCase {
         }
     }
 
+    /// The final button, and every button that says what it says.
+    private func finish(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["Done"]
+    }
+
+    private func finishes(_ app: XCUIApplication) -> [XCUIElement] {
+        app.buttons.matching(NSPredicate(format: "label == 'Done'")).allElementsBoundByIndex
+    }
+
+    /// Never in reach while the keyboard is up (the keyboard's own return
+    /// key, which a title field calls "Done", aside).
+    private func assertNoFinish(_ app: XCUIApplication, _ when: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        let keys = app.keyboards.firstMatch
+        let top = keys.exists ? keys.frame.minY : app.frame.maxY
+        let inReach = finishes(app).filter { $0.isHittable && $0.frame.maxY <= top }
+        XCTAssertTrue(inReach.isEmpty, "The final button is in reach (\(when))", file: file, line: line)
+    }
+
     func testShareSheetWalk() throws {
         let fresh = "zz" + String((0..<5).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
         let link = "https://www.tiktok.com/@kaylawalks/video/73\(Int(Date().timeIntervalSince1970 * 1000))"
@@ -192,7 +211,7 @@ final class ShareFilingTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(subSearch.exists, "Return with no match closed the search")
         waitFor(any(app, "Readout"), labelContaining: "Fitness › \(name)")
-        app.buttons["Close search"].tap()
+        app.buttons["Close keyboard"].tap()
         waitGone(app.keyboards.firstMatch, "Keyboard after closing the subtopic search")
         Thread.sleep(forTimeInterval: 0.6)
 
@@ -219,18 +238,32 @@ final class ShareFilingTests: XCTestCase {
         settledAbove(app, message, "Added line")
         settledAbove(app, app.buttons["#\(fresh), tag"], "#\(fresh)")
         keep("07-tag-added")
-        app.typeText("\n")
-        waitGone(app.keyboards.firstMatch, "Keyboard after Return on empty")
-        Thread.sleep(forTimeInterval: 0.6)
 
-        // 6. Title and note.
-        let marker = "Zz share \(Int.random(in: 100...999))"
+        // With the keyboard up the page is there and live, and the final
+        // button is not: Subtopics above the dock, Title one tap away.
+        Thread.sleep(forTimeInterval: 0.6)
+        let dockTop = field.frame.minY
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went after adding a tag")
+        assertNoFinish(app, "the tag field open")
+        XCTAssertTrue(any(app, "Readout").isHittable, "No readout while typing")
+        XCTAssertLessThanOrEqual(any(app, "Subtopics section").frame.maxY, dockTop, "Subtopics under the dock")
         let titleButton = any(app, "Title")
-        reveal(app, titleButton)
+        if titleButton.frame.maxY > dockTop {
+            let start = any(app, "Tags section").coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -(titleButton.frame.maxY - dockTop + 24))),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(titleButton.isHittable, "Title isn't in reach while typing")
+
+        // 6. Title (the typing moves there in one tap) and note.
+        let marker = "Zz share \(Int.random(in: 100...999))"
         titleButton.tap()
         let title = any(app, "Title field")
         XCTAssertTrue(title.waitForExistence(timeout: 5), "No title field")
+        waitGone(field, "The tag field after moving to Title")
         settledAbove(app, title, "Title field")
+        assertNoFinish(app, "typing the title")
         let current = title.value as? String ?? ""
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
         typeSlowly(app, marker, keeping: title, "Title field")
@@ -247,8 +280,8 @@ final class ShareFilingTests: XCTestCase {
         settledAbove(app, note, "Note field")
         typeSlowly(app, "For later", keeping: note, "Note field")
         keep("09-note-typing")
-        app.buttons["Hide keyboard"].tap()
-        waitGone(app.keyboards.firstMatch, "Keyboard after Hide keyboard")
+        app.buttons["Close keyboard"].tap()
+        waitGone(app.keyboards.firstMatch, "Keyboard after Close keyboard")
         Thread.sleep(forTimeInterval: 0.6)
         keep("10-before-done")
 

@@ -247,8 +247,8 @@ final class FilingSectionsTests: XCTestCase {
             settledAbove(app, note, "Note field after line \(index + 1)")
         }
         keep("19-note-three-lines")
-        app.buttons["Hide keyboard"].tap()
-        waitGone(app.keyboards.firstMatch, "Keyboard after Hide keyboard")
+        app.buttons["Close keyboard"].tap()
+        waitGone(app.keyboards.firstMatch, "Keyboard after Close keyboard")
         XCTAssertTrue(app.buttons["Note"].waitForExistence(timeout: 3), "Note not back")
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 3), "No date control with a note")
         Thread.sleep(forTimeInterval: 0.8)
