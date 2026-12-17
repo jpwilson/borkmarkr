@@ -49,18 +49,25 @@ const coverOf = (html) => {
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
 
-/* 1. The six X posts filed under AI are six different cards. */
+/* 1. The six X posts filed under AI are six different cards. Their covers
+   may share the topic's art; the words on them differ. */
 const aiX = rows.filter((r) => r.platform === "x" && r.category_id === "ai");
 ok(aiX.length === 6, `six X posts under AI (got ${aiX.length})`);
-const covers = aiX.map((r) => coverOf(SaveCard.html(r)));
-ok(new Set(covers).size === covers.length, "no two AI X posts render the same cover");
+// A card without what only names it (its id), so two cards compare by what they show.
+const shown = (html) => html.replace(/ data-(id|also|n)="[^"]*"/g, "");
+const cards = aiX.map((r) => shown(SaveCard.html(r)));
+ok(new Set(cards).size === cards.length, "no two AI X posts render the same card");
 // After the reader has run, the one with nothing read gets its words too, and still differs.
 const read65 = { ...byId("fixture-65"), body_text: "Stop asking which automation tool is best. Ask which step of your week you would pay someone to never do again." };
 ok(PostContent.face(read65) === "words", "a read bare post becomes a words card");
-const coversAfter = aiX.map((r) => coverOf(SaveCard.html(r.id === "fixture-65" ? read65 : r)));
-ok(new Set(coversAfter).size === coversAfter.length, "after reading, still six different covers");
+const cardsAfter = aiX.map((r) => shown(SaveCard.html(r.id === "fixture-65" ? read65 : r)));
+ok(new Set(cardsAfter).size === cardsAfter.length, "after reading, still six different cards");
+const wordsOf = (cover) => (/<div class="sc-words">[\s\S]*$/.exec(cover) || [""])[0];
+const wordsCovers = aiX.filter((r) => PostContent.face(r) === "words").map((r) => wordsOf(coverOf(SaveCard.html(r))));
+ok(new Set(wordsCovers).size === wordsCovers.length, "…their words halves all differ");
 
-/* 2. A words face: the author and the start of the words, and no topic art in its cover. */
+/* 2. A words face (no picture): the topic's clay art on top, the author and
+   the start of the words below. Never words only. */
 for (const id of ["fixture-60", "fixture-62", "fixture-63", "fixture-64"]) {
   const r = byId(id);
   ok(PostContent.face(r) === "words", `${id} is a words card`);
@@ -69,9 +76,27 @@ for (const id of ["fixture-60", "fixture-62", "fixture-63", "fixture-64"]) {
   ok(cover.includes(who.name), `${id}: the cover names ${who.name}`);
   const start = PostContent.words(r).split("\n")[0].slice(0, 30).replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
   ok(cover.includes(start), `${id}: the cover starts with the post's words`);
-  ok(!/\/img\/topics\/|\/img\/quests\//.test(cover), `${id}: no clay art in a words cover`);
+  ok(/class="cover sc-split"><div class="sc-art"><img class="cv-art" src="\/img\/topics\/ai\.jpg"[^>]*data-fb="art">/.test(html), `${id}: the cover's top half is the topic's clay art`);
+  ok(/<div class="sc-art">[\s\S]*class="pbadge" data-p="x"[\s\S]*<\/div><div class="sc-words">/.test(cover), `${id}: the platform badge sits on the art`);
   ok(/class="sc-text[^"]*ph-no-capture"/.test(cover), `${id}: the words are kept out of recordings`);
   ok(/class="sc-medal"[^>]*><img src="\/img\/topics\/ai\.jpg"/.test(html), `${id}: the topic's medallion on the filing line`);
+}
+// No words card is words only, in any place a card is drawn.
+for (const r of rows.filter((x) => PostContent.face(x) === "words")) {
+  for (const o of [{}, { strip: true, meta: "opened 2×" }, { triage: true }]) {
+    const html = SaveCard.html(r, o);
+    const art = r.category_id ? `/img/topics/${r.category_id}.jpg` : "/img/quests/compass.jpg";
+    ok(html.includes(`<div class="sc-art"><img class="cv-art" src="${art}"`) && /<div class="sc-words">/.test(html), `${r.id} ${o.strip ? "strip" : o.triage ? "triage" : "grid"}: art and words`);
+  }
+  const tile = SaveCard.html(r, { density: "compact" });
+  ok(/<div class="cover"><img class="cv-art" src="\/img\/(topics|quests)\//.test(tile) && /class="tile-t sc-tile-words ph-no-capture">[^<]{20,}</.test(tile), `${r.id} compact: the art with the words as its caption`);
+  const row = SaveCard.html(r, { density: "list" });
+  ok(/<span class="feed-thumb art sc-thumb-art"><img class="cv-art" src="\/img\/(topics|quests)\//.test(row), `${r.id} list: the thumb is the topic's art`);
+}
+// An unfiled words post: the neutral art unfiled saves use.
+{
+  const r = { ...byId("fixture-60"), id: "unfiled-words", category_id: null, subcategory: null };
+  ok(SaveCard.html(r).includes('<div class="sc-art"><img class="cv-art" src="/img/quests/compass.jpg"'), "an unfiled words card has the compass art");
 }
 // The avatar is drawn for the text post whose only picture is one.
 ok(/class="sc-av"[^>]*><i>N<\/i><img src="[^"]*profile_images/.test(SaveCard.html(byId("fixture-62"))), "fixture-62: the avatar over its monogram");
@@ -113,10 +138,13 @@ for (const r of rows) {
   ok(new Set(lines).size === lines.length, `${r.id}: list lines differ`);
 }
 
-// Short posts are set large in the Grid; long ones keep the base size; compact never changes.
+// Short posts are set larger in the Grid (half a cover: up to 60 characters
+// large, up to 120 middle); long ones keep the base size; compact never changes.
 {
   const short = byId("fixture-63"), long = byId("fixture-60");
-  ok(PostContent.words(short).length <= 90 && /class="sc-text sc-size-l /.test(SaveCard.html(short)), "a short post gets the large type");
+  const tiny = { ...short, id: "tiny", body_text: "Cache the system prompt. That is the whole trick." };
+  ok(PostContent.words(tiny).length <= 60 && /class="sc-text sc-size-l /.test(SaveCard.html(tiny)), "a very short post gets the large type");
+  ok(PostContent.words(short).length > 60 && PostContent.words(short).length <= 120 && /class="sc-text sc-size-m /.test(SaveCard.html(short)), "a short post gets the middle type");
   ok(PostContent.words(long).length > 180 && /class="sc-text  ph-no-capture"|class="sc-text ph-no-capture"/.test(SaveCard.html(long)) && !/sc-size-/.test(SaveCard.html(long)), "a long post keeps the base size");
   ok(!/sc-size-/.test(SaveCard.html(short, { density: "compact" })), "compact tiles are unchanged");
   ok((SaveCard.html(short).match(/<p>/g) || []).length === 2, "paragraphs are their own blocks");
@@ -166,7 +194,8 @@ for (const r of rows) {
     if (density === "list") ok(/class="feed-row|\bfeed-row\b/.test(html) && /class="feed-thumb/.test(html), `${r.id}: a list row with its thumb`);
     if (density === "list" && !PostContent.picture(r)) {
       const thumb = /<span class="feed-thumb[\s\S]*?<\/span>/.exec(html)[0];
-      ok(!/\/img\/(topics|quests)\//.test(thumb), `${r.id}: a list thumb without a picture is never clay`);
+      const words = PostContent.face(r) === "words";
+      ok(/\/img\/(topics|quests)\//.test(thumb) === words, `${r.id}: a list thumb without a picture is clay ${words ? "(words)" : "only for words (bare: who posted it)"}`);
     }
     if (density === "compact") ok(/\btile\b/.test(html), `${r.id}: a compact tile`);
     if (!r.category_id) ok(html.includes('data-triage="one"') && html.includes("Unfiled · File it"), `${r.id} ${density}: unfiled keeps 'File it'`);

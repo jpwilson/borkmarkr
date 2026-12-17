@@ -156,9 +156,19 @@ try {
   const left = await ev(`(()=>{const d=document.querySelector("dialog.ss[open]");const t=s=>d.querySelector(s)?.textContent||"";return {
     words:t(".ss-words").startsWith("I gave three AI agents"), author:t(".ss-name"), handle:t(".ss-handle"), when:t(".ss-when"),
     art:!!d.querySelector(".ss-left .ss-bare, .ss-left img.ss-bare-art"), cut:t(".ss-cut").startsWith("X shares only the start"),
-    noCapture:d.querySelector(".ss-words").classList.contains("ph-no-capture"), header:t(".ss-h"), open:t(".ss-open")}})()`);
-  check("the post's words, author and posted date are on screen; no topic art in the left pane", left,
-    { words: true, author: "Mira Okafor", handle: "@miraships", when: left && left.when && left.when.startsWith("Posted 28 Nov 2026 · Saved") ? left.when : "Posted 28 Nov 2026 · Saved …", art: false, cut: true, noCapture: true, header: "Saved from X", open: "Open on X ↗" });
+    band:(()=>{const b=d.querySelector(".ss-left .ss-band");const i=b&&b.querySelector("img");return b?[Math.round(b.getBoundingClientRect().height),i.getAttribute("src"),!!(b.compareDocumentPosition(d.querySelector(".ss-words"))&4)]:null})(),
+    noCapture:d.querySelector(".ss-words").classList.contains("ph-no-capture"), header:t(".ss-h"), open:t(".ss-open"), done:t(".ss-done")}})()`);
+  check("the post's words, author and posted date are on screen; a post with no picture has its topic's clay band above the words (not the bare state)", left,
+    { words: true, author: "Mira Okafor", handle: "@miraships", when: left && left.when && left.when.startsWith("Posted 28 Nov 2026 · Saved") ? left.when : "Posted 28 Nov 2026 · Saved …", art: false, cut: true,
+      band: [140, "/img/topics/ai.jpg", true], noCapture: true, header: "Saved from X", open: "Open on X ↗", done: "Done" });
+  check("at 1440 the post takes a third (340–400 px), the filing the rest",
+    await ev(`(()=>{const d=document.querySelector("dialog.ss[open]");const l=d.querySelector(".ss-left").getBoundingClientRect().width,r=d.querySelector(".ss-right").getBoundingClientRect().width;return [l>=340&&l<=400, r/(l+r)>=0.6]})()`), [true, true]);
+  check("…with the wheel folded, the filing is one column (status, readout, Subtopics, Tags, Side quest)",
+    await ev(`(()=>{const d=document.querySelector("dialog.ss[open]");const x=s=>Math.round(d.querySelector(s).getBoundingClientRect().left);return x(".ss-ftopic")===x(".ss-subtopics-slot")&&x(".ss-subtopics-slot")===x(".ss-quest-slot")})()`), true);
+  await click("dialog.ss .fp-change");
+  check("…and with it unfolded, two columns: the wheel at the left, Subtopics, Tags and Side quest at the right",
+    await ev(`(()=>{const d=document.querySelector("dialog.ss[open]");const r=s=>d.querySelector(s).getBoundingClientRect();return [r(".fp-wheel").right<=r(".ss-subtopics-slot").left, r(".ss-subtopics-slot").left===r(".ss-tags-slot").left&&r(".ss-tags-slot").left===r(".ss-quest-slot").left, r(".ss-subtopics-slot").top<r(".fp-wheel").bottom]})()`), [true, true, true]);
+  await click("dialog.ss .fp-change");
   check("the post comes first: its words sit above Title and Note, under a YOURS line",
     await ev(`(()=>{const d=document.querySelector("dialog.ss[open]");const w=d.querySelector(".ss-words"),t=d.querySelector(".fp-title"),n=d.querySelector(".fp-note");
       return [!!(w.compareDocumentPosition(t)&4), !!(t.compareDocumentPosition(n)&4), d.querySelector(".ss-yours-h").textContent]})()`), [true, true, "Yours"]);
@@ -253,8 +263,8 @@ try {
   check("Tab never leaves the sheet", order.includes("OUT"), false);
   check("Tab reaches Open, Share, ⋯, ✕, Change topic, a subtopic, the tag field, a tag, Title, Note, a side quest, Done",
     ["ss-open", "ss-share", "ss-more", "ss-x", "fp-change", "fp-chip/", "INPUT", "fp-chip#", "fp-title", "fp-note", "fp-chip~", "ss-done"].filter((k) => at(k) < 0), []);
-  check("…in the visual order: header, topic, subtopics, tags, Title, Note, side quest, Done",
-    ["ss-x", "fp-change", "fp-chip/", "fp-chip#", "fp-title", "fp-note", "fp-chip~", "ss-done"].map(at).every((v, i, a) => i === 0 || a[i - 1] < v), true);
+  check("…in the visual order: header, the post's pane (Title, Note), then the filing (topic, subtopics, tags, side quest), Done",
+    ["ss-x", "fp-title", "fp-note", "fp-change", "fp-chip/", "fp-chip#", "fp-chip~", "ss-done"].map(at).every((v, i, a) => i === 0 || a[i - 1] < v), true);
   await click("dialog.ss .ss-x"); await sleep(400);
   check("✕ after a change closes with Undo", (await toastText()).endsWith("| Undo"), true);
   await click("#toast-act"); await sleep(300);
@@ -318,6 +328,24 @@ try {
   check("the read is written to the row (its words)", (await rowFor(L1)).body.startsWith("Agents don't need"), true);
   check("the card behind shows the post's words", await ev(`(()=>{const r=borks.get(stableID(${JSON.stringify(L1)}));const c=r&&document.querySelector('.card[data-id="'+r.id+'"]');return !!c&&c.textContent.includes("Agents don't need")})()`), true);
   check("a byline is not offered as a title", await ev(`document.querySelector("dialog.ss .fp-title").value`), "");
+  check("new mode's final button says Bookmark (same place and size)", await ev(`(()=>{const b=document.querySelector("dialog.ss .ss-done");const r=b.getBoundingClientRect();return [b.textContent,Math.round(r.width),Math.round(r.height),b.closest(".ss-foot")?true:false]})()`), ["Bookmark", 160, 48, true]);
+  check("the post has its topic's clay band (no picture), and the filing has two columns", await ev(`(()=>{const d=document.querySelector("dialog.ss[open]");const r=s=>d.querySelector(s).getBoundingClientRect();return [!!d.querySelector(".ss-left .ss-band img"), r(".fp-wheel").right<=r(".ss-subtopics-slot").left]})()`), [true, true]);
+  // 1440 × 900, a typical bookmark (12 subtopics, 3 tags on, the 54-tag
+  // library, 3 side quests): everything in the filing pane shows without scrolling.
+  for (let i = 0; i < 3; i++) await click("dialog.ss .fp-tags .fp-chip[data-tag]:not(.is-on):not([hidden])");
+  await ev(`(()=>{const p=SaveSheet.current().panel;p.setQuests([...liveMissions().map(m=>({id:m.id,title:m.title})),{id:"walk-q1",title:"Learn to cook dal"},{id:"walk-q2",title:"Ship the side project"}]);return true})()`);
+  await sleep(300);
+  check("…3 tags on, 3 side quests", await ev(`[document.querySelectorAll("dialog.ss .fp-tags .fp-chip.is-on").length, document.querySelectorAll("dialog.ss .fp-quest .fp-chip[data-quest]").length]`), [3, 3]);
+  check("at 1440 × 900 the filing pane does not scroll; the last tag row and the side-quest chips are inside it",
+    await ev(`(()=>{const d=document.querySelector("dialog.ss[open]");const pane=d.querySelector(".ss-right"),p=pane.getBoundingClientRect();
+      const vis=s=>[...d.querySelectorAll(s)].filter(e=>!e.hidden&&e.getClientRects().length);
+      const tags=vis(".fp-tags .fp-chip"),quests=vis(".fp-quest .fp-chip, .fp-quest .fp-chip-new"),subs=vis(".fp-subs .fp-chip, .fp-subs .fp-more");
+      const inside=e=>{const r=e.getBoundingClientRect();return r.top>=p.top&&r.bottom<=p.bottom-8};
+      const rows=new Set(tags.map(e=>Math.round(e.getBoundingClientRect().top))).size;
+      return {scrolls:pane.scrollHeight>pane.clientHeight+1,tagsIn:tags.length>0&&tags.every(inside),tagRows:rows,questsIn:quests.length>0&&quests.every(inside),subsIn:subs.every(inside),
+        expandIn:inside(d.querySelector(".fp-expand"))}})()`),
+    { scrolls: false, tagsIn: true, tagRows: 3, questsIn: true, subsIn: true, expandIn: true });
+  await ev(`(()=>{SaveSheet.current().panel.setQuests(liveMissions().map(m=>({id:m.id,title:m.title})));return true})()`);
   await clickSlab(2);
   await sleep(300);
   check("a slab click → Your pick", (await sheetState()).statusText.startsWith("Your pick"), true);

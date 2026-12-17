@@ -1,7 +1,8 @@
 /* Styles for docs/save-card.js: the one bookmark card (release/web-upscale
    DESIGN.md section 3). White, hairline, radius 18, no shadow. A 4:3 cover
-   flush to the top (the post's picture, its words on the topic's tint, or,
-   for a save with neither, the topic's clay art), then the title in two
+   flush to the top (the post's picture; with no picture, half the topic's
+   clay art and half its words on the topic's tint; for a save with neither,
+   the topic's clay art), then the title in two
    reserved lines, a lead in two reserved lines, and the filing line: a 20 px
    medallion of the topic's art, "Topic › Sub", the date at the right. Every
    card in a density is the same height. Each card carries --pt/--pd/--ps:
@@ -44,14 +45,18 @@
   border-radius: 999px; background: var(--surface); color: var(--ink); font: 600 12.5px/24px var(--font-body);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(25,21,16,.12); }
 
-/* Words: the post itself on the topic's tint: who wrote it, then the words. */
-/* The cover is a size container, so a narrow card drops the @handle before it cuts the name. */
+/* Words, when there is no picture: the cover splits. Its top half is the
+   topic's clay art (a bare cover's art, crop and badge); its bottom half is
+   the post on the topic's tint: who wrote it, then the words with a fade. */
+.cover.sc-split { display: flex; flex-direction: column; background: var(--pt, var(--sand)); }
+.sc-art { position: relative; flex: 0 0 45%; min-height: 0; overflow: hidden; background: var(--clay-ground); }
+.sc-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+/* The words half is a size container, so a narrow card drops the @handle before it cuts the name. */
 .sc-words { container-type: inline-size; }
 @container (max-width: 279px) { .sc-handle { display: none; } }
-.sc-words { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 0;
+.sc-words { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 9px 12px 0;
   background: var(--pt, var(--sand)); color: var(--ink); }
 .sc-who { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 0 0 auto; height: 24px; }
-.selecting .sc-who { padding-right: 34px; }
 .sc-av { position: relative; width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; overflow: hidden;
   background: var(--surface); color: var(--pd, var(--sand-ink)); display: grid; place-items: center; }
 .sc-av i { font: 700 12px/1 var(--font-body); font-style: normal; }
@@ -84,8 +89,8 @@
    the class by the words' length). Paragraphs sit half a line apart. */
 .sc-text p { margin: 0; }
 .sc-text p + p { margin-top: .5lh; }
-.sc-grid .sc-text.sc-size-l { font-size: 21px; line-height: 28px; }
-.sc-grid .sc-text.sc-size-m { font-size: 18px; line-height: 25px; }
+.sc-grid .sc-text.sc-size-l { font-size: 19px; line-height: 25px; }
+.sc-grid .sc-text.sc-size-m { font-size: 17px; line-height: 23px; }
 .sc-grid.sc-face-words:not(.sc-tri) .cover { aspect-ratio: auto; height: calc(75cqi + var(--sc-grow, 0px)); }
 .sc-fit-0 { --sc-grow: 66px; }   /* no title: title 40 + grey 18 + two gaps 8 */
 .sc-fit-1 { --sc-grow: 42px; }   /* one-line title (or a strip's line): 20 + 18 + 4 */
@@ -119,14 +124,10 @@
 .tile-t { flex: 1 1 auto; min-width: 0; font: 600 13px/17px var(--font-body); display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .tile-cap .sc-medal { box-shadow: 0 0 0 1.5px #fff; }
-.sc-compact .sc-words { padding: 9px 10px 0; gap: 6px; }
-.sc-compact .sc-text { flex: 0 1 auto; font: 500 13px/17px var(--font-body); -webkit-mask-image: none; mask-image: none;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
-.sc-compact .sc-handle { display: none; }
-.sc-tile-medal { position: absolute; right: 9px; bottom: 9px; z-index: 1; }
-.sc-tile-medal .sc-medal { box-shadow: 0 0 0 1.5px #fff; }
+/* A words tile: the topic's clay art, the post's words as the caption (three lines). */
+.sc-compact .tile-t.sc-tile-words { font-weight: 500; -webkit-line-clamp: 3; }
+.sc-compact.sc-face-words .tile-cap { padding-top: 44px; }
 .tile .file-it { position: absolute; right: 8px; top: 8px; z-index: 2; }
-.sc-compact.sc-face-words .file-it { top: auto; bottom: 8px; }
 .selecting .tile .file-it { display: none; }
 
 /* ── List: one row per bookmark. Title with the filing at its right, the
@@ -150,7 +151,9 @@
 .sc-list .card-author > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sc-list .card-author .pbadge { width: 18px; height: 18px; border-radius: 5px; }
 .sc-list .card-author .pbadge .pg { width: 10px; height: 10px; }
-/* A thumb is the picture, else the author's avatar (round), else a monogram on the tint. Never clay. */
+/* A thumb is the picture; else, for a post with words, the topic's clay art;
+   else the author's avatar (round), else a monogram on the tint. */
+.sc-thumb-art img { object-position: 50% 50%; }
 .sc-thumb-av, .sc-thumb-mono { border-radius: 50%; background: var(--pt, var(--sand)); color: var(--pd, var(--sand-ink));
   display: grid; place-items: center; }
 .sc-thumb-av i, .sc-thumb-mono i { font: 700 22px/1 var(--font-head); font-style: normal; grid-area: 1 / 1; }
@@ -170,14 +173,14 @@
 .sc-tri .card-body { padding: 12px 16px 14px; }
 .sc-tri .card-title { font-size: 16px; line-height: 21px; height: 42px; }
 .sc-tri .sc-text { font-size: 16px; line-height: 23px; }
-.sc-tri .sc-words { padding: 14px 16px 0; gap: 10px; }
+.sc-tri .sc-words { padding: 12px 16px 0; gap: 8px; }
 
 /* ── At 390 px: two columns of about 170 ── */
 @media (max-width: 760px) {
-  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-words { padding: 9px 10px 0; gap: 6px; }
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-words { padding: 8px 10px 0; gap: 5px; }
   .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text { font-size: 14px; line-height: 19px; }
-  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text.sc-size-l { font-size: 18px; line-height: 24px; }
-  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text.sc-size-m { font-size: 16px; line-height: 22px; }
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text.sc-size-l { font-size: 16px; line-height: 21px; }
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text.sc-size-m { font-size: 15px; line-height: 20px; }
   .sc-grid:not(.sc-tri) .sc-handle { display: none; }
   .sc .card-body { padding: 8px 10px 10px; }
 }

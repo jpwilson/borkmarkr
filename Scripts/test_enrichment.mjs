@@ -58,8 +58,6 @@ assert.equal(c.rules.order([{id:"x-pic-new",platform:"x",image_url:"a",saved_at:
   assert.deepEqual(JSON.parse(store.get("bm.enrich-budget")),{day:"2026-12-16",n:{owner:150}});
   // A forced "Read the post again" is never blocked and never counted.
   await q.run({id:"x3",force:true}); assert.equal(calls.full.at(-1),"x3"); assert.equal(budget.used("owner"),150);
-  // The add flow's shaping is not a queue call either.
-  c.rules.preview({title:"t"},{title:"A",description:"Some words here."},"f"); assert.equal(budget.used("owner"),150);
   // Another account has its own allowance.
   assert.equal(budget.left("other"),150);
   // A new local day resets it, and the row left alone is read.
@@ -83,9 +81,6 @@ assert.equal(c.rules.order([{id:"x-pic-new",platform:"x",image_url:"a",saved_at:
   }
 }
 const row={id:"one",title:"My title",title_edited:true,category_id:"health",tags:["mine"],updated_at:"one",note_text:"private"};
-const preview=c.rules.preview(row,{title:"Automatic title",description:"Captured text"},"a");
-assert.equal(preview.title,"My title"); assert.equal(preview.body_text,"Captured text");
-assert.ok(!Object.hasOwn(preview,"category_id")); assert.ok(!Object.hasOwn(preview,"note_text"));
 let saves=0, changed=0, rows=[row], release;
 const queue=new c.Queue({session:()=>({user_id:"owner"}),rows:()=>rows,preview:()=>new Promise(r=>release=r),save:async()=>{saves++;return [row]},changed:()=>changed++,clock:()=>9000000});
 const pending=queue.run(); row.updated_at="edited"; release({}); await pending; assert.equal(saves,0);

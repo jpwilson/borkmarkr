@@ -16,7 +16,8 @@
  * the fixture's two deliberately dead covers and the blocked PostHog, are
  * counted separately and do not fail the run.)
  *
- * Sizes: mobile 390×844 @2x with an iPhone UA, desktop 1440×900 @1x. File
+ * Sizes: mobile 390×844 @2x with an iPhone UA, desktop 1440×900 @1x (and,
+ * only when named in --only, desktop-1920 at 1920×1080, desktop-1180 at 1180×800). File
  * names match the 1.3 baseline (`current/web/NN-name-mobile.png`,
  * `-desktop.png`, and `-full-` for the long pages). Pass names (e.g.
  * `02-library 04-browse`) to shoot only those. CHROME= overrides the binary.
@@ -94,6 +95,9 @@ const PLAN = [
   // fixture-60 is the long X post, fixture-61 the one with a video.
   { name: "21-detail-x-long", path: "/", signedIn: true, js: openCard("fixture-60") },
   { name: "22-detail-x-video", path: "/", signedIn: true, js: openCard("fixture-61") },
+  // Open mode with "Change topic" pressed: the wheel unfolds in place.
+  { name: "c1-wheel-unfolded", path: "/", signedIn: true, after: 1200,
+    js: `(async()=>{${openCard("fixture-60")};await new Promise(r=>setTimeout(r,600));const b=document.querySelector("dialog.ss .fp-change");b&&b.click();return !!b})()` },
   // Adding a bookmark (step C2): the entry dialog's paste, then the save sheet
   // in its new mode. A made-up X link the fixture reads 1.5 s late: shot
   // while reading, then read; then the tag field filtering, and Enter adding.
@@ -151,6 +155,9 @@ try {
     desktop: { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false,
       ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
   };
+  // Other desktop sizes, only when asked for (--only=desktop-1920,desktop-1180).
+  VP["desktop-1920"] = { ...VP.desktop, width: 1920, height: 1080 };
+  VP["desktop-1180"] = { ...VP.desktop, width: 1180, height: 800 };
   const go = async (url, wait = 2500) => { await send("Page.navigate", { url }); await sleep(wait); };
   async function shot(name, full = false) {
     let p = { format: "png" };

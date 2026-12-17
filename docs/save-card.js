@@ -6,11 +6,14 @@
    Four faces, chosen by PostContent.face(row):
      picture  the post's own picture
      video    the picture, a play disc and the duration
-     words    no picture but words: the topic's tint, who wrote it, the words
+     words    no picture but words: half the topic's clay art (the platform
+              badge on it), half the words on the topic's tint with who wrote them
      bare     neither: the topic's clay art, "Post on X" or the host in a pill
    Three densities: "cards" (Grid), "compact" (square tiles), "list" (rows).
-   Clay art means a topic: a 20 px medallion on the filing line, and the cover
-   only of a bare save. It never stands in for a post that has words.
+   Clay art means a topic: a 20 px medallion on the filing line, the whole
+   cover of a bare save, and, when there is no picture, the half of a words
+   cover the words do not use (the compact tile's ground, the list's thumb),
+   so a post with no picture is never a wall of text. (Owner, 17 Dec 2026.)
 
    What a card says (face, words, lead, author, date, title) comes from
    PostContent; this file only lays it out.
@@ -169,11 +172,14 @@ const SaveCard = (() => {
   }
 
   /* ── Covers ── */
-  /* A Grid words cover sets a short post larger, like a quote card, so it
-     fills the cover: up to about 90 characters "l", up to 180 "m", else the
-     base size (sizes in save-card.css). */
-  const wordsSize = (words) => words.length <= 90 ? "sc-size-l" : words.length <= 180 ? "sc-size-m" : "";
-  function wordsPanel(m, also, fb, sized = false) {
+  /* A Grid words cover has half its height for the words, so a short post is
+     set larger, like a quote card, only while it still fits: up to about 60
+     characters "l" (2–3 lines), up to 120 "m" (3–4 lines), else the base
+     size (about 5 lines; sizes in save-card.css). */
+  const wordsSize = (words) => words.length <= 60 ? "sc-size-l" : words.length <= 120 ? "sc-size-m" : "";
+  /* The topic's clay art, as a bare cover draws it (an unfiled save: the compass). */
+  const artImg = (m) => `<img class="cv-art" src="${esc(artSrc(m.topic))}" alt="" loading="lazy" data-fb="art">`;
+  function wordsPanel(m, fb, sized = false) {
     const handle = m.who.name && m.who.handle ? `<span class="sc-handle">@${esc(m.who.handle)}</span>` : "";
     // In the Grid, paragraphs are their own blocks, so a blank line between
     // them is half a line of space at any size, not a whole empty line.
@@ -181,7 +187,7 @@ const SaveCard = (() => {
       ? `<div class="sc-text ${wordsSize(m.words)} ph-no-capture">${m.words.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join("")}</div>`
       : `<div class="sc-text ph-no-capture">${esc(m.words)}</div>`;
     return `<div class="sc-words">
-      <div class="sc-who"><span class="sc-badges">${badges(m, also)}</span>${avatar(m, fb)}<span class="sc-name"><b>${esc(whoName(m))}</b>${handle}</span></div>
+      <div class="sc-who">${avatar(m, fb)}<span class="sc-name"><b>${esc(whoName(m))}</b>${handle}</span></div>
       ${text}</div>`;
   }
   function cover(m, also, o) {
@@ -193,8 +199,10 @@ const SaveCard = (() => {
       const dur = fmtDuration(m.row.duration_seconds);
       return `<div class="${cls}">${pictureImg(m, fb)}${marks}<span class="sc-play" aria-hidden="true"></span>${dur ? `<span class="dur-chip">${dur}</span>` : ""}</div>`;
     }
-    if (m.face === "words") return `<div class="${cls}">${wordsPanel(m, also, fb, !o.strip && !o.triage)}</div>`;
-    return `<div class="${cls}"><img class="cv-art" src="${esc(artSrc(m.topic))}" alt="" loading="lazy" data-fb="art">${marks}<span class="sc-pill">${esc(pillText(m))}</span></div>`;
+    // No picture, but words: the topic's clay art on top with the platform
+    // badge, the words on the topic's tint below. Half and half.
+    if (m.face === "words") return `<div class="${cls} sc-split"><div class="sc-art">${artImg(m)}${marks}</div>${wordsPanel(m, fb, !o.strip && !o.triage)}</div>`;
+    return `<div class="${cls}">${artImg(m)}${marks}<span class="sc-pill">${esc(pillText(m))}</span></div>`;
   }
 
   /* The grey line under the title. Picture and video: the lead when the title
@@ -261,22 +269,23 @@ const SaveCard = (() => {
   function compact(m, o) {
     const also = o.also || [];
     const unfiled = m.topic ? "" : fileIt(m.row);
-    if (m.face === "words") {
-      return `<article ${rootAttrs(m, o, [...baseClasses(m, o), "tile", "sc-compact"])}>
-      <div class="cover">${wordsPanel(m, also, "remove")}</div>${m.topic ? `<span class="sc-tile-medal">${medal(m)}</span>` : unfiled}</article>`;
-    }
-    const pic = m.face === "bare"
-      ? `<img class="cv-art" src="${esc(artSrc(m.topic))}" alt="" loading="lazy" data-fb="art">`
-      : pictureImg(m, "remove");
+    // A words tile is the topic's clay art with the post's words as its
+    // caption over the scrim, as a picture tile carries its title.
+    const pic = m.face === "bare" || m.face === "words" ? artImg(m) : pictureImg(m, "remove");
+    const cap = m.face === "words"
+      ? `<span class="tile-t sc-tile-words ph-no-capture">${esc(m.words.replace(/\s+/g, " ").trim())}</span>`
+      : `<span class="tile-t${m.titleIsWords ? " ph-no-capture" : ""}">${esc(m.title)}</span>`;
     return `<article ${rootAttrs(m, o, [...baseClasses(m, o), "tile", "sc-compact"])}>
       <div class="cover">${pic}<span class="badges">${badges(m, also)}</span>${m.face === "video" ? `<span class="sc-play" aria-hidden="true"></span>` : ""}</div>${unfiled}
-      <div class="tile-cap"><span class="tile-t${m.titleIsWords ? " ph-no-capture" : ""}">${esc(m.title)}</span>${m.topic && m.face !== "bare" ? medal(m) : ""}</div></article>`;
+      <div class="tile-cap">${cap}${m.topic && m.face !== "bare" ? medal(m) : ""}</div></article>`;
   }
 
   function list(m, o) {
     const also = o.also || [];
     let thumb;
     if (m.pic) thumb = `<span class="feed-thumb">${pictureImg(m, "remove")}</span>`;
+    // No picture but words: the topic's clay art; who wrote it stays on the author line.
+    else if (m.face === "words") thumb = `<span class="feed-thumb art sc-thumb-art">${artImg(m)}</span>`;
     else if (m.who.avatar) thumb = `<span class="feed-thumb sc-thumb-av"><i>${esc(initial(m))}</i><img src="${esc(m.who.avatar)}" alt="" loading="lazy" data-fb="remove"></span>`;
     else thumb = `<span class="feed-thumb sc-thumb-mono" aria-hidden="true"><i>${esc(initial(m))}</i></span>`;
     const tags = (m.row.tags || []).slice(0, 3).map(t => "#" + t).join(" · ");

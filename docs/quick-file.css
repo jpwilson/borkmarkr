@@ -65,7 +65,6 @@
 .qf-lab.is-long .qf-disc { width: 8.6cqw; height: 8.6cqw; margin-bottom: 1.2cqw; }
 .qf-lab-more { color: var(--sand-ink, #5A4E38); }
 .qf-ico { flex: none; vertical-align: -0.2em; }
-#add-sorted-icon { display: inline-flex; }
 .qf-badge { position: absolute; top: -2px; right: 8%; font-style: normal; font-size: 12px; line-height: 1;
   filter: drop-shadow(0 1px 1px rgba(25,21,16,.25)); }
 
@@ -229,96 +228,6 @@
 .qf-opt-t b span { color: var(--meta, #6E655A); font-weight: 500; }
 .qf-opt-t small { color: var(--meta, #6E655A); font: 500 13px/18px var(--font-body); }
 .qf-opt .qf-badge { position: static; margin-left: auto; }
-
-/* ── The Add sheet, once the link is saved ────────────────────────────── */
-#add-dialog .add-saved { display: flex; align-items: center; gap: 12px; margin-top: 2px; padding: 10px; border-radius: 18px; }
-#add-dialog .add-saved .cover { flex: 0 0 64px; width: 64px; height: 64px; max-height: none; border-radius: 14px; }
-#add-dialog .add-saved .cover img { transition: opacity .2s ease; }
-#add-dialog .add-saved .cover-glyph .pg { width: 22px; height: 22px; }
-#add-dialog .add-saved .badge { left: 4px; top: 4px; width: 19px; height: 19px; border-radius: 6px; }
-#add-dialog .add-saved .badge .pg { width: 10px; height: 10px; }
-#add-dialog .add-saved .dur { top: auto; bottom: 4px; right: 4px; height: 17px; padding: 0 5px; font-size: 9.5px; }
-#add-dialog .add-saved .add-card-body { flex: 1; min-width: 0; padding: 0; }
-#add-dialog .add-saved .add-card-title { -webkit-line-clamp: 2; font-size: 14.5px; line-height: 1.28; }
-.add-ok { display: inline-flex; align-items: center; gap: 4px; height: 20px; margin-bottom: 4px; padding: 0 8px;
-  border-radius: 999px; background: #E3F4EA; color: #1F7A4D; font: 700 11px/1 var(--font-body); letter-spacing: .02em; }
-.add-filing-h { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 2px;
-  color: var(--coral-deep, #AE3512); font: 600 13px/18px var(--font-body); }
-/* The wheel may use 14 of the sheet's 22 px of padding each side, so on a
-   phone it is B's 360 and a little wider than the refine slab under it. */
-#add-dial { margin: 0 -14px; padding-top: 6px; }   /* room for the lit slab's lift at twelve o'clock */
-.add-more { margin-top: 14px; border-top: 1px solid var(--hairline, #EAE4DA); }
-.add-more > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 46px; cursor: pointer;
-  color: var(--ink-2, #6E655A); font: 600 14px/1.3 var(--font-body); }
-.add-more > summary::-webkit-details-marker { display: none; }
-.add-more > summary::after { content: ""; width: 8px; height: 8px; margin: 0 4px 0 auto; border: solid currentColor;
-  border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .16s ease; }
-.add-more[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
-.add-more .sorted { margin-top: 4px; }
-/* Refine: under the dial once a topic is chosen, on B's white slab (radius
-   28, 20/16/16). "Filed to …"; the topic's subtopics as a two-row grid that
-   scrolls sideways (late chips only ever join the end); a hairline; the tags,
-   one row that scrolls; "+ Tag" dashed. The markup is docs/index.html's
-   (#add-refine…); every rule here goes by its ids and classes. */
-.add-refine { margin: 2px -2px 0; padding: 20px 16px 16px; text-align: left;
-  background: var(--surface, #fff); border-radius: var(--r-slab, 28px);
-  box-shadow: var(--lift-slab, inset 0 1px 0 rgba(255,255,255,.7), 0 10px 24px rgba(120,84,50,.12)); }
-.add-refine[hidden] { display: none; }
-.add-refine-h { margin: 0 2px; color: var(--ink, #191510); font: 700 17px/22px var(--font-head); letter-spacing: -.01em;
-  overflow-wrap: anywhere; }
-/* If the host wraps the path ("Filed to <b>Fitness › Mobility</b>"), the
-   lead-in drops to Instrument 15/600 in secondary, as in B. */
-.add-refine-h:has(b) { color: var(--meta, #6E655A); font: 600 15px/20px var(--font-body); letter-spacing: 0; }
-.add-refine-h b { color: var(--ink, #191510); font: 700 17px/20px var(--font-head); letter-spacing: -.01em; }
-.refine-row { display: flex; flex-wrap: nowrap; gap: 8px; margin: 12px -16px 0; padding: 2px 16px 10px; overflow-x: auto;
-  scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: 16px; }
-.refine-row::-webkit-scrollbar { display: none; }
-.refine-row[hidden] { display: none; }
-#add-refine-subs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 44px); grid-auto-columns: max-content;
-  justify-content: start; justify-items: stretch; gap: 8px; padding-bottom: 12px; }
-#add-refine-subs[hidden] { display: none; }
-/* The hairline between subtopics and tags, inset to the slab's text. */
-#add-refine-tags { position: relative; margin-top: 2px; padding-top: 14px; gap: 6px; }
-#add-refine-subs:not([hidden]) + #add-refine-tags { background: linear-gradient(var(--hairline, #EAE4DA), var(--hairline, #EAE4DA)) 18px 0 / calc(100% - 36px) 1px no-repeat; }
-.refine-row .qf-chip, .refine-row .tag-chip, .refine-row input { flex: 0 0 auto; }
-#add-refine .qf-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 70vw; height: 44px; padding: 0 15px;
-  border-radius: 22px; font: 600 14.5px/1 var(--font-body);
-  box-shadow: var(--lift-pill, inset 0 1px 0 rgba(255,255,255,.7), 0 3px 8px rgba(120,84,50,.10)); }
-#add-refine .qf-chip.is-on { background: var(--qf-on, var(--ink, #191510)); color: #fff !important; padding-left: 13px;
-  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.28), 0 6px 12px color-mix(in srgb, var(--qf-on, #191510) 22%, transparent); }
-/* The check in front of the chosen subtopic. */
-#add-refine .qf-chip.is-on::before { content: ""; flex: 0 0 auto; width: 16px; height: 16px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4 4L18.5 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4 4L18.5 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
-/* Tags: "#tag" pills, off on sand, on in ink. */
-#add-refine .tag-chip { display: inline-flex; align-items: center; height: 44px; min-height: 44px; padding: 0 13px; border: 0;
-  border-radius: 22px; cursor: pointer; background: var(--sand, #ECE5D8); color: var(--ink, #191510);
-  font: 600 14px/1 var(--font-body); white-space: nowrap;
-  box-shadow: var(--lift-pill, inset 0 1px 0 rgba(255,255,255,.7), 0 3px 8px rgba(120,84,50,.10)); }
-#add-refine .tag-chip.on { background: var(--ink, #191510); color: #fff;
-  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.18), 0 6px 12px rgba(25,21,16,.18); }
-#add-refine .tag-chip:focus-visible, #add-refine .qf-chip:focus-visible { outline: 2px solid var(--coral, #FF5A2D); outline-offset: 2px; }
-#add-refine .tag-chip.refine-plus { padding: 0 14px 0 12px; background: transparent !important; color: var(--meta, #6E655A) !important;
-  box-shadow: none; border: 1.5px dashed var(--dashed, #D7CDBD); }
-#add-refine .refine-row input { width: 9.5em; height: 44px; padding: 0 14px; border: 1px solid var(--hairline, #EAE4DA); border-radius: 22px;
-  background: var(--surface, #fff); color: var(--ink, #191510); font: 600 14px/1 var(--font-body); outline: none; }
-#add-refine .refine-row input:focus { border-color: var(--coral, #FF5A2D); }
-.refine-row input[hidden] { display: none; }
-/* Done: the coral pill, 58 tall. It drains: a white 18% band across the
-   button shrinks to nothing over the six seconds before the sheet closes by
-   itself. A transition, never an animation: closeDlg waits on the dialog's
-   animationend, and those bubble. */
-#add-done { position: relative; overflow: hidden; isolation: isolate; height: 58px; min-height: 58px; border: 0;
-  border-radius: 28px; background: var(--coral, #FF5A2D); color: #fff; font: 600 17px/1 var(--font-body);
-  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.4), 0 10px 20px rgba(200,80,40,.28); }
-/* At rest the band is full and invisible, so stopping a drain changes where
-   the transform ends and the running transition is dropped, not finished. */
-#add-done::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: rgba(255,255,255,.18); opacity: 0; transform: scaleX(1); transform-origin: left center; }
-#add-done.is-full::before { opacity: 1; }
-#add-done.is-full.is-draining::before { transform: scaleX(0); transition: transform 6s linear; }
-#add-remove { height: 58px; min-height: 58px; border: 0; border-radius: 28px; background: var(--surface, #fff); color: var(--destructive, #C0392B);
-  box-shadow: inset 0 0 0 1px var(--hairline, #EAE4DA); font: 600 16px/1 var(--font-body); }
 
 /* ── "Drop to bork it": a link dragged over the page ──────────────────── */
 #drop-overlay { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none;

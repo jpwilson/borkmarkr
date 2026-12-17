@@ -113,7 +113,9 @@ const SaveSheet = (() => {
     share: "Share",
     more: "More actions",
     close: "Close",
-    done: "Done",
+    // The finishing button: Words.done in open mode, Words.bookmarkDone in new mode.
+    done: () => (typeof Words === "object" && Words && Words.done) || "Done",
+    bookmarkDone: () => (typeof Words === "object" && Words && Words.bookmarkDone) || "Bookmark",
     readAgain: "Read the post again",
     copyLink: "Copy link",
     copied: "Link copied.",
@@ -233,7 +235,7 @@ const SaveSheet = (() => {
   function use(h) { host = { ...host, ...(h || {}) }; }
 
   const MODES = {};
-  function defineMode(name, spec) { MODES[name] = { wheelOpen: false, toastAlways: true, toastEvery: false, reading: () => false, ...spec }; }
+  function defineMode(name, spec) { MODES[name] = { wheelOpen: false, toastAlways: true, toastEvery: false, reading: () => false, doneLabel: () => COPY.done(), ...spec }; }
 
   const platformOf = (row) => host.platformName(row.platform) || "the web";
   const hostOf = (row) => { const pc = PC(); return (pc && pc.host(row)) || ""; };
@@ -249,6 +251,7 @@ const SaveSheet = (() => {
       { id: "delete", label: COPY.deleteBookmark, danger: true, run: (c) => { const id = c.row.id; close("delete"); host.remove(id); } },
     ],
     panel: () => ({ mode: "open" }),
+    doneLabel: () => COPY.done(),
     wheelOpen: false,
     toastAlways: true,
     finish: (ctx) => ctx.panel.dismissed(),
@@ -270,6 +273,7 @@ const SaveSheet = (() => {
       } },
     ],
     panel: (ctx) => ({ mode: "new", createdHere: ctx.opts.createdHere !== false, ...(ctx.opts.panel || {}) }),
+    doneLabel: () => COPY.bookmarkDone(),
     wheelOpen: true,
     reading: (ctx) => !!ctx.opts.reading,
     toastAlways: true,
@@ -324,18 +328,24 @@ const SaveSheet = (() => {
     const yours = el("div", { class: "ss-yours" }, el("p", { class: "ss-yours-h", "aria-hidden": "true", text: COPY.yours }), titleSlot, noteSlot);
     left.append(top, text, yours);
 
+    // The filing: the topic (status, wheel, readout) as one block, then
+    // Subtopics, Tags and, on a desktop, Side quest. From 1100 px with the
+    // wheel showing, save-sheet.css sets the topic block beside the rest.
     const right = el("div", { class: "ss-right" });
     const filing = el("div", { class: "ss-filing" });
+    const topicBox = el("div", { class: "ss-ftopic" });
     const slots = {};
     // The wheel sits above the readout when it is open from the start (new mode).
-    const order = c.spec.wheelOpen ? ["status", "wheel", "readout", "subtopics", "tags"] : ["status", "readout", "wheel", "subtopics", "tags"];
-    for (const name of order) filing.append(slots[name] = el("div", { class: `ss-slot ss-${name}-slot` }));
+    const order = c.spec.wheelOpen ? ["status", "wheel", "readout"] : ["status", "readout", "wheel"];
+    for (const name of order) topicBox.append(slots[name] = el("div", { class: `ss-slot ss-${name}-slot` }));
+    filing.append(topicBox);
+    for (const name of ["subtopics", "tags"]) filing.append(slots[name] = el("div", { class: `ss-slot ss-${name}-slot` }));
     const questSlot = el("div", { class: "ss-slot ss-quest-slot" });
     right.append(filing, questSlot);
 
     const body = el("div", { class: "ss-body" }, left, right);
     const msg = el("p", { class: "ss-msg", role: "status", "aria-live": "polite" });
-    const done = el("button", { type: "button", class: "ss-done", text: COPY.done });
+    const done = el("button", { type: "button", class: "ss-done", text: c.spec.doneLabel() });
     const foot = el("footer", { class: "ss-foot" }, msg, done);
     d.append(head, body, foot);
 
@@ -417,6 +427,18 @@ const SaveSheet = (() => {
     return box;
   }
 
+  /* The band's art: the topic the sheet shows now (the panel's), else the row's. */
+  function bandArt(c) {
+    let id = c.row.category_id;
+    try { if (c.panel) id = c.panel.values().category_id; } catch { /* the row's */ }
+    return host.art(host.topic(id)) || COMPASS;
+  }
+  function paintBand(c) {
+    const img = c.els && c.els.top.querySelector(".ss-band img");
+    const src = img && bandArt(c);
+    if (img && img.getAttribute("src") !== src) img.src = src;
+  }
+
   function renderLeft(c) {
     const row = c.row, pc = PC();
     const { top, text } = c.els;
@@ -446,6 +468,12 @@ const SaveSheet = (() => {
     c.dlg.dataset.face = face;
     const cv = face === "picture" || face === "video" ? cover(c, face) : null;
     if (cv) top.append(cv);
+    // No picture but words: the topic's clay art as a band above them, as the card has it.
+    if (face === "words") {
+      const art = el("img", { src: bandArt(c), alt: "", decoding: "async" });
+      art.addEventListener("error", () => { if (!art.src.endsWith(COMPASS)) art.src = COMPASS; });
+      top.append(el("div", { class: "ss-band", "aria-hidden": "true" }, art));
+    }
     if (face === "bare") {
       const t = host.topic(row.category_id);
       const art = el("img", { src: host.art(t) || COMPASS, alt: "", class: "ss-bare-art" });
@@ -475,7 +503,7 @@ const SaveSheet = (() => {
         rest.addEventListener("click", () => host.opened(row.id));
         text.append(el("p", { class: "ss-cut" }, `${isX ? COPY.truncatedX : COPY.truncated} `, rest));
       }
-      // At 390 px the words clamp to 8 lines with "Show all".
+      // The words clamp (about 12 lines on a desktop, 8 at 390 px) with "Show all", which opens them in place.
       const more = el("button", { type: "button", class: "ss-showall", hidden: true, "aria-expanded": "false", text: COPY.showAll });
       more.addEventListener("click", () => {
         const open = w.classList.toggle("is-open");
@@ -483,7 +511,7 @@ const SaveSheet = (() => {
         more.setAttribute("aria-expanded", String(open));
       });
       text.append(more);
-      requestAnimationFrame(() => { if (!c.dlg.isConnected) return; more.hidden = !(c.narrow && w.scrollHeight > w.clientHeight + 2) && !w.classList.contains("is-open"); });
+      requestAnimationFrame(() => { if (!c.dlg.isConnected) return; more.hidden = !(w.scrollHeight > w.clientHeight + 2) && !w.classList.contains("is-open"); });
     }
     const q = row.quoted;
     const quoted = typeof q === "string" ? q.trim() : q && typeof q === "object" ? String(q.title || q.text || "").trim() : "";
@@ -495,23 +523,32 @@ const SaveSheet = (() => {
     if (c.readMsg) text.prepend(el("p", { class: "ss-readmsg", role: "status", text: c.readMsg }));
   }
 
-  /* ── Layout: two panes ≥ 900 px; one column below, Title and Note after Tags ── */
+  /* ── Layout ──
+     ≥ 900 px, two panes: the post and Yours (Title, Note) on the left, the
+     filing on the right with Side quest last inside it. From 1100 px the
+     filing takes two thirds (save-sheet.css). Below 900 px, one column:
+     the post, the filing, then Title, Note and Side quest. */
   function layout(c) {
     const narrow = !(typeof matchMedia === "function" && matchMedia(DESKTOP).matches);
     const changed = c.narrow !== narrow;
     c.narrow = narrow;
-    const { left, yours, filing } = c.els;
-    if (narrow) filing.after(yours); else left.append(yours);
+    const { left, yours, filing, questSlot } = c.els;
+    if (narrow) { filing.after(yours); yours.after(questSlot); }
+    else { left.append(yours); filing.append(questSlot); }
     c.dlg.classList.toggle("is-narrow", narrow);
     if (changed && c.els.text.childNodes.length) renderLeft(c);
   }
 
-  /* ── Tab: the visual order (DESIGN §5 / plan-A §2d) ── */
+  /* ── Tab: the visual order (DESIGN §5 / plan-A §2d) ──
+     Desktop reads the left pane, then the filing: header, the post, Title,
+     Note, then status, wheel or readout, Subtopics, Tags, Side quest, Done.
+     (Within the filing, its DOM order is the visual order in either layout.)
+     A phone reads its one column top to bottom. */
   function zones(c) {
     const e = c.els;
     return c.narrow
       ? [e.head, e.top, e.text, e.filing, e.yours, e.questSlot, e.foot]
-      : [e.head, e.top, e.text, e.filing, e.yours, e.questSlot, e.foot];
+      : [e.head, e.top, e.text, e.yours, e.filing, e.foot];
   }
   const FOCUSABLE = "a[href], button, input, textarea, select, [tabindex]";
   function tabbables(c) {
@@ -672,6 +709,7 @@ const SaveSheet = (() => {
         } else if ("title_edited" in patch) delete patch.title_edited;
         for (const k of Object.keys(patch)) c.touched.add(k);
         if (Object.keys(patch).length) host.write(row.id, patch);
+        if ("category_id" in patch) paintBand(c);
       },
       // An emptied field falls back to the stored title, never to a made-up one.
       fallbackTitle: () => row.title || "",

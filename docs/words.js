@@ -16,8 +16,10 @@ const Words = Object.freeze({
   pasteButton: "Bookmark",
   pasteButtonNarrow: "Add",
 
-  // The save sheet (§5).
+  // The save sheet (§5). Its one finishing button says what it does: a link
+  // just saved is bookmarked; an open bookmark is done with.
   done: "Done",
+  bookmarkDone: "Bookmark",
   statusGuess: "✨ Our guess for this post",
   statusYours: "Your pick",
   statusFiledByYou: "Filed by you",

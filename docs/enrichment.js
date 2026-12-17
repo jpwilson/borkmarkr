@@ -35,18 +35,6 @@ const Enrichment = {
     const rank = r => r.platform !== "x" ? 2 : r.image_url ? 1 : 0, at = r => Date.parse(r.saved_at || "") || 0;
     return [...rows].sort((a, b) => rank(a) - rank(b) || at(b) - at(a));
   },
-  /* The add flow's shaping of a preview answer (unchanged). */
-  preview(row, preview, fallbackTitle) {
-    const body = SavedContent.excerpt(preview.description);
-    const usefulTitle = preview.title && preview.title !== fallbackTitle && !/ on (X|Instagram|Threads)$/i.test(preview.title);
-    return {
-      title: row.title_edited !== true && (!row.title || row.title === fallbackTitle) ? preview.title || row.title : row.title,
-      body_text: body,
-      image_url: preview.image_url || row.image_url || null,
-      author: preview.author || null,
-      enrichment_version: body || usefulTitle ? 2 : row.enrichment_version || 0
-    };
-  },
   /* What apply_bookmark_preview is sent for a PostReader patch: only the keys
      it reads (0016: title, body_text, image_url, author, enrichment_version;
      0021 adds posted_at and avatar_url, sent only when the server gave them),

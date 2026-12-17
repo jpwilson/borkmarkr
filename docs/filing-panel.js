@@ -677,12 +677,16 @@ const FilingPanel = (() => {
        hide from the end, one at a time, re-measuring each time, until every
        visible chip (and the "+N") sits in the first two rows. Only when the
        on chips alone need more room does the rail run past two rows. At
-       390 px the rail is one sideways row and nothing hides. */
-    function clampRows(box, more, rows = 2) {
+       390 px the rail is one sideways row and nothing hides. A host with
+       room sets more rows with the CSS property --fp-rows (the save sheet
+       does, 3, when the filing has two columns). */
+    function clampRows(box, more) {
       const chips = [...box.querySelectorAll(".fp-chip")];
       for (const c of chips) c.hidden = false;
       if (more) more.hidden = true;
-      if (!chips.length || getComputedStyle(box).flexWrap === "nowrap" || box.offsetParent === null) return 0;
+      const style = getComputedStyle(box);
+      if (!chips.length || style.flexWrap === "nowrap" || box.offsetParent === null) return 0;
+      const rows = Math.max(1, Math.round(Number.parseFloat(style.getPropertyValue("--fp-rows"))) || 2);
       const isOn = (c) => c.classList.contains("is-on");
       /* The row of each visible item, in order; true when one is past `rows`. */
       const overflows = () => {

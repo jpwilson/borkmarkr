@@ -1,8 +1,9 @@
 /* Styles for docs/save-sheet.js (release/web-upscale DESIGN.md §5). Every
    class starts with ss-. Light paper, tokens from docs/tokens.css.
-   Desktop (≥ 900 px): 1080 × min(860, 100vh − 64), radius 28, a 56 px
-   header, two panes that scroll on their own (the post, about 600; the
-   filing, 420), a 72 px footer with the one coral Done.
+   Desktop (≥ 900 px): 1080 (1280 from 1100 px) × min(860, 100vh − 64), radius 28, a 56 px
+   header, two panes that scroll on their own (900–1099 px: the post 45 %,
+   the filing 55 %; from 1100 px the filing two thirds), a 72 px footer with
+   the one coral button (Done; Bookmark for a new link).
    Below 900 px: one column, full screen, Done pinned. */
 
 dialog.ss { width: min(1080px, calc(100vw - 48px)); max-width: none; height: min(860px, calc(100vh - 64px)); height: min(860px, calc(100dvh - 64px));
@@ -41,17 +42,36 @@ dialog.ss .ss-h { display: block; flex: 0 1 auto; min-height: 0; margin: 0 0 0 4
 .ss-mi.is-danger { color: var(--destructive); }
 .ss-mi.is-danger::before { content: ""; display: block; position: absolute; }
 
-/* ── Body: two panes ── */
-.ss-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: minmax(0, 1fr); }
+/* ── Body: two panes ──
+   900–1099 px: the post about 45 %, the filing 55 %, one column each.
+   ≥ 1100 px: the post and Yours a third (340–400 px), the filing the rest;
+   with the wheel showing, the filing is two columns: the status, wheel and
+   readout at the left; Subtopics, Tags and Side quest at the right, three
+   chip rows each before "+N" (--fp-rows, docs/filing-panel.js). */
+.ss-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); grid-template-rows: minmax(0, 1fr); }
 .ss-left, .ss-right { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ss-left { padding: 24px 32px 32px; }
 .ss-right { padding: 8px 24px 32px; border-left: 1px solid var(--hairline); background: var(--paper); }
 .ss-left > * + * { margin-top: 20px; }
 .ss-left > .ss-slot:empty, .ss-left > .ss-text:empty { display: none; }
-.ss-filing > .ss-slot:empty { display: none; }
-.ss-readout-slot + .ss-wheel-slot, .ss-wheel-slot + .ss-subtopics-slot, .ss-readout-slot + .ss-subtopics-slot { margin-top: 18px; }
+.ss-filing .ss-slot:empty { display: none; }
+.ss-readout-slot + .ss-wheel-slot, .ss-ftopic + .ss-subtopics-slot { margin-top: 18px; }
 .ss-subtopics-slot + .ss-tags-slot { margin-top: 22px; }
 .ss-quest-slot { margin-top: 22px; }
+@media (min-width: 1100px) {
+  dialog.ss { width: min(1280px, calc(100vw - 80px)); }
+  .ss-body { grid-template-columns: clamp(340px, 32%, 400px) minmax(0, 1fr); }
+  .ss-left { padding: 24px 28px 32px; }
+  .ss-right { padding: 8px 28px 28px; }
+  /* The wheel showing (new mode, or open mode's "Change topic"): two columns. */
+  .ss-filing:has(.fp-wheel:not([hidden])) { --fp-rows: 3; display: grid; grid-template-columns: minmax(290px, 320px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr; column-gap: 36px; align-items: start; }
+  .ss-filing:has(.fp-wheel:not([hidden])) > .ss-ftopic { grid-column: 1; grid-row: 1 / span 3; }
+  .ss-filing:has(.fp-wheel:not([hidden])) > .ss-subtopics-slot { grid-column: 2; grid-row: 1; margin-top: 12px; }
+  .ss-filing:has(.fp-wheel:not([hidden])) > .ss-tags-slot { grid-column: 2; grid-row: 2; margin-top: 18px; }
+  .ss-filing:has(.fp-wheel:not([hidden])) > .ss-quest-slot { grid-column: 2; grid-row: 3; margin-top: 18px; }
+  .ss-filing:has(.fp-wheel:not([hidden])) .fp-wheel + .fp-readout, .ss-filing:has(.fp-wheel:not([hidden])) .ss-wheel-slot + .ss-readout-slot { margin-top: 4px; }
+}
 .ss-right .fp-chip { background: var(--surface); }
 .ss-right .fp-chip.is-on { background: var(--fp-on); }
 .ss-right .fp-chip-new { background: transparent; }
@@ -85,6 +105,16 @@ dialog.ss .ss-h { display: block; flex: 0 1 auto; min-height: 0; margin: 0 0 0 4
 .ss-words { max-width: 60ch; margin: 0; font: 500 16px/24px var(--font-body); color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
 .ss-words.is-short { font-size: 24px; line-height: 32px; }
 .ss-words.is-mid { font-size: 19px; line-height: 28px; }
+/* A long post clamps at about 12 lines; "Show all" opens it in place. */
+.ss-words:not(.is-open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 12; overflow: hidden; }
+/* The narrower post column from 1100 px: the large size no bigger than 21/28. */
+@media (min-width: 1100px) {
+  .ss-words.is-short { font-size: 21px; line-height: 28px; }
+  .ss-words.is-mid { font-size: 18px; line-height: 26px; }
+}
+/* A post with no picture: the topic's clay art as a band above its words. */
+.ss-band { position: relative; height: 140px; overflow: hidden; border-radius: var(--r-card); background: var(--clay-ground); }
+.ss-band img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
 .ss-para { margin: 0; }
 .ss-para + .ss-para { margin-top: 12px; margin-top: .5lh; }
 /* The person's own fields, after the post */
