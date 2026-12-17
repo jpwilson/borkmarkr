@@ -2195,3 +2195,64 @@ builders worked from is `release/filing-rebuild/DESIGN.md`.
   self-closing sheet lost people's typing most often), and a second "details"
   step after the wheel (the audit's main finding was that people never found
   what was behind it).
+
+## The web says what a bookmark is: words, one sheet, "bookmark" (web/upscale)
+
+The owner, 16 Dec 2026, after trying the desktop site: "There's nothing you can
+tell… it's not reading anything from the post… We need a bit of a summary about
+what this is… the card should look a lot better than this… I don't know how to
+add tags… I can't tell if it's selected or not… all tags in existence should be
+available for all content… I also don't think people know what a side quest
+is… It still says 'bork a link.' … Should say 'bookmark a link'." Their
+screenshots showed five X posts in a row, each with the same clay orb and a cut
+title. The plans and the design are in `release/web-upscale/` (git-ignored).
+
+- **A card shows the post.** `PostContent.face(row)` picks one of four faces:
+  picture, video, **words** (no picture: the post's own words and author on the
+  topic's tint, set larger when the post is short) or bare (nothing read yet:
+  the topic's clay art). The bold line on a card is the most informative text
+  there is: the person's own title, a real page title, or the post's words;
+  never "Name on X". `SaveCard` draws every card in the Library, on topic
+  pages, in search, Revisit and triage.
+- **Clay art means a topic, and only a topic.** It is a 20 px medallion on
+  every card's filing line, the topic hero and tiles, and the cover only of a
+  bookmark with neither picture nor words. It no longer stands in for a post
+  that has words. This is the consistency the owner asked for.
+- **Old bookmarks get read.** `Enrichment.due` now also takes X and Threads
+  posts below `enrichment_version` 3 and anything lacking words or a picture.
+  The browser asks X's public embed service for a post's text (`dnt`, no
+  cookies; one line added to the privacy page), then the existing `preview`
+  function for the picture. The background queue may spend 150 `preview`
+  calls a day so it can never use up the 500 a person's new links need.
+- **One sheet for a bookmark** (`SaveSheet`): the post on the left (cover,
+  author, dates, its words, then the person's own title and note), filing on
+  the right, one Done. Opening a bookmark and adding one use the same sheet.
+  The old edit dialog showed none of the post and deleted a tag on a click.
+- **Filing on the web follows the iPhone's 1.5 rules** (`FilingPanel`, with
+  `TagLedger` and `FilingOrder` ported from Swift and pinned by a shared
+  fixture, `Scripts/fixtures/filing_sections_cases.json`): titled Subtopics
+  and Tags sections; one always-visible tag field with an Add button and the
+  three messages; every tag in the library reachable and searchable; on is a
+  filled chip with a ✓; a touch chooses and only Done finishes; nothing closes
+  by itself (the six-second drain is gone); "Your pick" until Done.
+- **Creating a bookmark is prominent**: one coral "Bookmark a link" button in
+  the bar and a paste bar across the top of the Library. After a paste the
+  sheet shows the post being read, then what it says.
+- **Side quests explain themselves**: one line wherever one is offered ("A
+  side quest is a goal you're collecting bookmarks for, like “Run a faster
+  10k”."), an ⓘ with the three steps, and suggestions set apart from quests
+  that exist.
+- **The word is "bookmark".** This reverses the earlier "a saved link is a
+  bork" (`Core/Copy.swift`), on the owner's word. The brand, "Bookmark Bay",
+  stored keys and event names keep theirs. `TopicShare`'s shared-text line
+  still says "borks" on both sides until both are changed together.
+- **A summary is the post's own words** (the lead on a card, the text in the
+  sheet). An AI-written line exists only if the optional server step is
+  deployed (`categorize.about`), and is always marked ✨.
+- Optional, for the owner to deploy (`release/web-upscale/OWNER-SERVER-STEPS.md`):
+  `preview` reads X properly (full long text, posters, avatars, quoted
+  article), migration `0021` (`posted_at`, `avatar_url`, `summary`; a longer
+  text may replace a cut one), `categorize.about`. Nothing above needs it.
+- Not this round: the physically spinning wheel on the web, "More from this
+  creator", renaming / merging / deleting tags, the long-tail SEO pages'
+  wording.

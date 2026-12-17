@@ -179,11 +179,11 @@ const Triage = (() => {
     d.innerHTML = `
   <div class="tri-top">
     <button type="button" class="tri-btn tri-done" data-tri="done">Done</button>
-    <div class="tri-title"><h2 id="tri-h">Sort your borks</h2>
+    <div class="tri-title"><h2 id="tri-h">Sort your bookmarks</h2>
       <div class="tri-count"><span class="tri-n"></span><span class="tri-bar" aria-hidden="true"><i></i></span></div></div>
     <button type="button" class="tri-btn tri-undo" data-tri="undo" disabled>${UNDO_ICON}Undo</button>
   </div>
-  <div class="tri-decks" role="tablist" aria-label="Which borks">
+  <div class="tri-decks" role="tablist" aria-label="Which bookmarks">
     <button type="button" role="tab" data-tri-deck="unfiled" aria-selected="true">Not filed yet<span class="n"></span></button>
     <button type="button" role="tab" data-tri-deck="guesses" aria-selected="false">Check our guesses<span class="n"></span></button>
   </div>
@@ -344,7 +344,9 @@ const Triage = (() => {
     const left = S.queue.length - S.pos - 1;
     ui.stack.innerHTML = (left >= 2 ? `<div class="tri-peek" style="--k:2" aria-hidden="true"></div>` : "")
       + (left >= 1 ? `<div class="tri-peek" style="--k:1" aria-hidden="true"></div>` : "")
-      + cardHTML(r, rise && !reduced());
+      + (typeof SaveCard === "object" && SaveCard.html
+        ? SaveCard.html(r, { triage: true, rise: rise && !reduced(), isBad: (u) => badPics.has(u) })
+        : cardHTML(r, rise && !reduced()));
   }
 
   function mountDial(r) {
@@ -373,7 +375,7 @@ const Triage = (() => {
     const secs = Math.max(1, Math.round((Date.now() - S.started) / 1000));
     const took = secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)} min${secs % 60 ? ` ${secs % 60} s` : ""}`;
     ui.endSub.textContent = S.sorted ? `${S.sorted} sorted in ${took}`
-      : S.kind === "guesses" ? "Every guess we made looks right." : "Nothing waiting — every bork is filed.";
+      : S.kind === "guesses" ? "Every guess we made looks right." : "Nothing waiting — every bookmark is filed.";
     setImage(ui.endArt, host.compass || "/img/quests/compass.jpg");
     ui.endArt.hidden = false;
     const counts = summary();

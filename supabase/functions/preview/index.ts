@@ -2,7 +2,9 @@
 //
 // A browser can't read another site's Open Graph tags (CORS), so the web app
 // asks us. This mirrors Core/LinkPreview.swift: oEmbed for YouTube, OG tags
-// for the rest, first 64KB only, and no pretending to be a browser.
+// for the rest, first 64KB only, and no pretending to be a browser. X posts
+// also read the full text and the embed's syndication data
+// (_shared/x-post.mjs); their answer adds optional fields old clients ignore.
 //
 // Signed-in users only (verify_jwt). SSRF is the risk to take seriously: the
 // URL is user-supplied, so only http(s), only default ports, and never a
@@ -10,6 +12,7 @@
 // destination. Those rules live in _shared/fetchguard.ts, shared with `thumb`.
 
 import { checkURL, fetchCapped, meta, titleTag } from "../_shared/fetchguard.ts";
+import { buildXPreview, parsePage, parseSyndication, statusId, syndicationURL } from "../_shared/x-post.mjs";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -76,7 +79,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  const got = await fetchCapped(url);
+  // X posts: the page X serves to our User-Agent (full text in its sr-only
+  // h1) and the embed's syndication answer (author, avatar, media, quoted
+  // post), both through the same guarded, capped fetch. Every field may be
+  // missing; with nothing from either, the page goes through the Open Graph
+  // reading below, exactly as before this branch existed.
+  const xId = statusId(url);
+  let got: { html: string; finalURL: URL } | null;
+  if (xId) {
+    const [page, synd] = await Promise.all([
+      fetchCapped(url),
+      fetchCapped(new URL(syndicationURL(xId))),
+    ]);
+    const built = buildXPreview({
+      id: xId,
+      page: page ? parsePage(page.html, page.finalURL.href) : null,
+      synd: synd ? parseSyndication(synd.html) : null,
+    });
+    if (built) return json(built);
+    got = page;
+  } else {
+    got = await fetchCapped(url);
+  }
   if (!got) return json(empty);
   const html = got.html;
 
