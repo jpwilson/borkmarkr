@@ -9,6 +9,11 @@ import Foundation
 enum QuickFileCopy {
     static let saved = "Saved to bookmarker"
     static let done = "Done"
+    /// The final button for a new bookmark (the Add sheet, the share
+    /// sheet). "Edit save" keeps `done`.
+    static let bookmark = "Bookmark"
+    /// The final button's accessibility identifier, whatever it says.
+    static let finishID = "filing-finish"
     static let dialLabel = "Topic"
     static let allTopics = "All topics"
     static let searchPrompt = "Search topics and subtopics"

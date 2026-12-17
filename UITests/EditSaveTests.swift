@@ -150,7 +150,7 @@ final class EditSaveTests: XCTestCase {
 
     /// Scrolls the page until `element` can be tapped clear of Done.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         for _ in 0..<5 {
             if element.exists, element.isHittable, element.frame.maxY <= done.frame.minY - 8 { break }
             app.swipeUp(velocity: .slow)
@@ -160,11 +160,11 @@ final class EditSaveTests: XCTestCase {
 
     /// The final button, and every button that says what it says.
     private func finish(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons["Done"]
+        app.buttons["filing-finish"]
     }
 
     private func finishes(_ app: XCUIApplication) -> [XCUIElement] {
-        app.buttons.matching(NSPredicate(format: "label == 'Done'")).allElementsBoundByIndex
+        app.buttons.matching(identifier: "filing-finish").allElementsBoundByIndex
     }
 
     /// Never in reach while the keyboard is up (the keyboard's own return
@@ -277,7 +277,8 @@ final class EditSaveTests: XCTestCase {
     }
 
     private func pressDone(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons["Done"].tap()
+        XCTAssertEqual(app.buttons["filing-finish"].label, "Done", "“Edit save”'s final button doesn't say Done")
+        app.buttons["filing-finish"].tap()
         let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Filed to'")).firstMatch
         XCTAssertTrue(toast.waitForExistence(timeout: 5), "No “Filed to …” toast")
         XCTAssertTrue(app.buttons["Undo"].exists, "No Undo on the toast")
@@ -335,7 +336,7 @@ final class EditSaveTests: XCTestCase {
         waitForEditor(app)
         keep("09-tag-tap-opens-editor")
         XCTAssertTrue(app.buttons["#\(first), tag"].isSelected, "\(first) is off in the editor")
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         waitGone(app.staticTexts["Edit save"], "Edit save")
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertEqual(detailTags(app), tags0, "A tag tap changed the tags")
@@ -369,7 +370,7 @@ final class EditSaveTests: XCTestCase {
         edit.tap()
         waitForEditor(app)
         keep("12-hold-edit-save")
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Filed to' OR label == 'Saved to your library'")).firstMatch
         XCTAssertTrue(toast.waitForExistence(timeout: 5), "No toast after Done")
         XCTAssertTrue(app.buttons["Undo"].exists, "No Undo on the toast")
@@ -420,7 +421,7 @@ final class EditSaveTests: XCTestCase {
         keep("16-picked-cycling")
 
         // Swiped away: kept, with Undo; Undo puts it back.
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         let undo = app.buttons["Undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "No Undo")
         undo.tap()

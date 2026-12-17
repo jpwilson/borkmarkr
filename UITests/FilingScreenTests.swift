@@ -42,7 +42,7 @@ final class FilingScreenTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-seed", "-signedIn", "-add", link] + extra
         app.launch()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 30), "No Done")
+        XCTAssertTrue(app.buttons["filing-finish"].waitForExistence(timeout: 30), "No Done")
         XCTAssertTrue(wheel(app).waitForExistence(timeout: 10), "No wheel")
         return app
     }
@@ -95,16 +95,16 @@ final class FilingScreenTests: XCTestCase {
         app.staticTexts["Tag message"]
     }
 
-    /// The final button, and what it says in the Add sheet.
+    /// The final button (by its identifier), and what it says in the Add sheet.
     private func finish(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons["Done"]
+        app.buttons["filing-finish"]
     }
 
     private func finishes(_ app: XCUIApplication) -> [XCUIElement] {
-        app.buttons.matching(NSPredicate(format: "label == 'Done'")).allElementsBoundByIndex
+        app.buttons.matching(identifier: "filing-finish").allElementsBoundByIndex
     }
 
-    private let finishLabel = "Done"
+    private let finishLabel = "Bookmark"
 
     /// An alert's "Add". Typing has just moved the keyboard, and a tap sent
     /// while the alert is still settling over it can miss, so wait, tap, and
@@ -195,7 +195,7 @@ final class FilingScreenTests: XCTestCase {
 
     /// Scrolls the page until `element` can be tapped clear of Done.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         for _ in 0..<5 {
             if element.exists, element.isHittable, element.frame.maxY <= done.frame.minY - 8 { break }
             app.swipeUp(velocity: .slow)
@@ -207,7 +207,7 @@ final class FilingScreenTests: XCTestCase {
 
     func test1AtRest() throws {
         let app = launch(Self.kaylaLink())
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         Thread.sleep(forTimeInterval: 2.5)   // past the nudges
         keep("01-rest")
 
@@ -216,7 +216,8 @@ final class FilingScreenTests: XCTestCase {
                       "No SUBTOPICS label")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Tags,'")).firstMatch.exists,
                       "No TAGS label")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Done'")).count, 1, "Not exactly one Done")
+        XCTAssertEqual(app.buttons.matching(identifier: "filing-finish").count, 1, "Not exactly one final button")
+        XCTAssertEqual(done.label, "Bookmark", "The Add sheet's final button doesn't say Bookmark")
 
         let width = app.frame.width
         let frames: [(String, XCUIElement)] = [
@@ -499,7 +500,7 @@ final class FilingScreenTests: XCTestCase {
         app.typeText(marker + "\n")
         waitGone(app.keyboards.firstMatch, "Keyboard after the title")
         let filing = readout(app)
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
 
         let undo = app.buttons["Undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "No Undo on the toast")
@@ -524,7 +525,7 @@ final class FilingScreenTests: XCTestCase {
         waitFor(any(app, "Status line"), label: "Not filed yet. Spin to pick a topic.")
         waitFor(any(app, "Readout"), label: "Not filed yet")
         keep("23-no-guess")
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         let toast = app.staticTexts["Saved to your library"]
         XCTAssertTrue(toast.waitForExistence(timeout: 5), "Done didn't save with no topic")
         keep("24-no-guess-done")
@@ -646,11 +647,11 @@ final class FilingScreenTests: XCTestCase {
         XCTAssertTrue(chip(app, startingWith: "Alpha").isSelected, "Alpha not selected on the screen")
         XCTAssertTrue(chip(app, startingWith: "Beta").exists, "Beta is missing on the screen")
         XCTAssertFalse(chip(app, startingWith: "Beta").isSelected, "Beta selected on the screen")
-        XCTAssertTrue(app.buttons["Done"].exists, "Done went")
+        XCTAssertTrue(app.buttons["filing-finish"].exists, "Done went")
         Thread.sleep(forTimeInterval: 0.6)
         keep("32-screen-after-use")
         Thread.sleep(forTimeInterval: 3)
-        XCTAssertTrue(app.buttons["Done"].exists, "The screen closed by itself")
+        XCTAssertTrue(app.buttons["filing-finish"].exists, "The screen closed by itself")
         XCTAssertTrue(wheel(app).exists, "The wheel went")
         waitFor(any(app, "Readout"), label: "\(name) › Alpha")
 
@@ -685,7 +686,7 @@ final class FilingScreenTests: XCTestCase {
         keep("34-after-swipe")
 
         // Done: the toast names it.
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         let toast = app.staticTexts["Saved to \(name) › Alpha"]
         XCTAssertTrue(toast.waitForExistence(timeout: 5), "No “Saved to \(name) › Alpha” toast")
         keep("35-done-toast")

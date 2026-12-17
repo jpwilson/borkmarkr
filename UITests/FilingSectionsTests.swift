@@ -32,7 +32,7 @@ final class FilingSectionsTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-filingSections"] + extra
         app.launch()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 30), "No Done")
+        XCTAssertTrue(app.buttons["filing-finish"].waitForExistence(timeout: 30), "No Done")
         return app
     }
 
@@ -81,7 +81,7 @@ final class FilingSectionsTests: XCTestCase {
     /// Scrolls the page until `element` can be tapped (not under Done), and
     /// lets the scroll stop, so the tap lands on it rather than on the scroll.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement, up: Bool = true) {
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         for _ in 0..<4 {
             if element.exists, element.isHittable, !up || element.frame.maxY <= done.frame.minY - 8 { break }
             if up {
@@ -99,7 +99,7 @@ final class FilingSectionsTests: XCTestCase {
 
     func testSections() throws {
         let app = launch()
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         Thread.sleep(forTimeInterval: 2.5)   // past the first nudge
         keep("01-rest")
 

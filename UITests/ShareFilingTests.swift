@@ -90,7 +90,7 @@ final class ShareFilingTests: XCTestCase {
 
     /// Scrolls the page until `element` can be tapped clear of Done.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         for _ in 0..<5 {
             if element.exists, element.isHittable, element.frame.maxY <= done.frame.minY - 8 { break }
             app.swipeUp(velocity: .slow)
@@ -100,11 +100,11 @@ final class ShareFilingTests: XCTestCase {
 
     /// The final button, and every button that says what it says.
     private func finish(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons["Done"]
+        app.buttons["filing-finish"]
     }
 
     private func finishes(_ app: XCUIApplication) -> [XCUIElement] {
-        app.buttons.matching(NSPredicate(format: "label == 'Done'")).allElementsBoundByIndex
+        app.buttons.matching(identifier: "filing-finish").allElementsBoundByIndex
     }
 
     /// Never in reach while the keyboard is up (the keyboard's own return
@@ -125,7 +125,7 @@ final class ShareFilingTests: XCTestCase {
         app.launch()
 
         // 1. At rest: the post's title, the wheel, both rails, one Done.
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         XCTAssertTrue(done.waitForExistence(timeout: 30), "No Done")
         XCTAssertTrue(wheel(app).waitForExistence(timeout: 10), "No wheel")
         Thread.sleep(forTimeInterval: 2.5)   // past the nudges
@@ -134,7 +134,8 @@ final class ShareFilingTests: XCTestCase {
         XCTAssertTrue(row.exists, "No saved row")
         XCTAssertTrue(row.label.contains(Self.caption), "The saved row doesn't show the post's title: \(row.label)")
         XCTAssertTrue(row.label.contains("kaylawalks"), "The saved row doesn't show the creator: \(row.label)")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Done'")).count, 1, "Not exactly one Done")
+        XCTAssertEqual(app.buttons.matching(identifier: "filing-finish").count, 1, "Not exactly one final button")
+        XCTAssertEqual(done.label, "Bookmark", "The share sheet's final button doesn't say Bookmark")
         let top = done.frame.minY
         for (name, element) in [("wheel", wheel(app)), ("subtopics", any(app, "Subtopics section")),
                                 ("tags", any(app, "Tags section"))] {

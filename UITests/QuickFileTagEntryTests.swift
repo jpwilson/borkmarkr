@@ -111,7 +111,7 @@ final class QuickFileTagEntryTests: XCTestCase {
         // 1. "+ Tag" is in reach above the pinned Done.
         let add = app.buttons["New tag"]
         XCTAssertTrue(add.waitForExistence(timeout: 30), "No + Tag")
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done")
         Thread.sleep(forTimeInterval: 0.8)
         keep(app, "1-rest")
@@ -163,7 +163,7 @@ final class QuickFileTagEntryTests: XCTestCase {
         app.launch()
         let add = app.buttons["New tag"]
         XCTAssertTrue(add.waitForExistence(timeout: 30), "No + Tag")
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done")
         Thread.sleep(forTimeInterval: 0.8)
         keep(app, "s1-rest")

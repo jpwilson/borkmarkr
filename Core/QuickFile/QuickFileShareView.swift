@@ -103,7 +103,8 @@ struct QuickFileShareView: View {
             } dock: { typing in
                 docked(typing)
             } bar: {
-                FilingDoneBar(style: style, gutter: Self.gutter, action: done)
+                FilingDoneBar(style: style, gutter: Self.gutter, title: QuickFileCopy.bookmark,
+                              identifier: QuickFileCopy.finishID, action: done)
             }
             .background {
                 // The resting size: the keyboard doesn't change it.
@@ -155,7 +156,7 @@ struct QuickFileShareView: View {
                     .zIndex(1)
                     .padding(.top, 4)
                 QuickFileWheelView(wheel: state.wheel, style: style, diameter: wheelDiameter,
-                                   actions: [QuickFileWheelAction(QuickFileCopy.done, perform: done)])
+                                   actions: [QuickFileWheelAction(QuickFileCopy.bookmark, perform: done)])
                     .id(ObjectIdentifier(state.wheel))
                     .frame(maxWidth: .infinity)
                 FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, style: style)

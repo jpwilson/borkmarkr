@@ -1016,9 +1016,12 @@ struct FilingNoteField: View {
 
 // MARK: - Done
 
-/// The one Done: a plain coral pill, full width, pinned at the bottom. No
-/// band, no timer; nothing closes by itself. `FilingDock` draws the paper
-/// and hairline behind it.
+/// The one final button: a plain coral pill, full width, pinned at the
+/// bottom, not drawn while the keyboard is up. No band, no timer; nothing
+/// closes by itself. `FilingDock` draws the paper and hairline behind it.
+/// It says "Bookmark" for a new bookmark (the Add sheet, the share sheet)
+/// and "Done" in "Edit save", always with the identifier
+/// `QuickFileCopy.finishID` ("filing-finish").
 ///
 /// The topic lists' "Use Sports › Cycling" is the same pill with its own
 /// `title` (one line, truncated in the middle), `identifier` and `hint`;

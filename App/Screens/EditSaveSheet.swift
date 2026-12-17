@@ -60,6 +60,7 @@ struct EditSaveSheet: View {
                     state: filing, bookmark: bookmark, quests: quests,
                     onAllTopics: openPicker,
                     onNewQuest: openNewQuest,
+                    finishTitle: QuickFileCopy.done,
                     onDone: finish
                 ) {
                     ClaySheetHeader(title: "Edit save")
