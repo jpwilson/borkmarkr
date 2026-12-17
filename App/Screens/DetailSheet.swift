@@ -142,12 +142,29 @@ struct DetailSheet: View {
     }
 
     /// The post's picture, larger, when it has one; the topic's clay art
-    /// when it has neither a picture nor words. A post with only words has no
-    /// cover: its words are the post, shown under the title (`postBlock`).
+    /// when it has neither a picture nor words. A post with only words gets
+    /// the clay art as a compact cover (`wordsCoverHeight`), its words, the
+    /// post itself, shown under the title (`postBlock`).
+    /// A words post's clay cover: compact (the owner wants covers compact),
+    /// where a picture gets 220.
+    static let wordsCoverHeight: CGFloat = 140
+
     @ViewBuilder
     private var hero: some View {
         let face = bookmark.face
-        if face != .words {
+        if face == .words {
+            ClayCover(topicID: bookmark.categoryID)
+                .frame(height: Self.wordsCoverHeight)
+                .overlay(alignment: .topLeading) {
+                    PlatformBadge(platform: bookmark.platform, size: 26)
+                        .padding(12)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous)
+                        .strokeBorder(Tokens.hairline, lineWidth: 1)
+                )
+        } else {
             // The card's cover, larger: picture over the topic's clay art,
             // the platform mark top-left, the duration bottom-right.
             CoverImage(url: bookmark.imageURL, topicID: bookmark.categoryID)

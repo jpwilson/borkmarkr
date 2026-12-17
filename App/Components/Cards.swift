@@ -197,8 +197,11 @@ struct NoteDot: View {
 /// shows the post first (`PostContent.Face`):
 /// - **picture / video**: the post's picture (a ▶ and the running time when
 ///   it plays), the platform mark top-left;
-/// - **words**: a post with no picture shows what it says, on its topic's
-///   tint: who wrote it, then the words, faded where they run out;
+/// - **words**: a post with no picture is half its topic's clay art (with
+///   the platform mark, as a bare card) and half what it says, on the
+///   topic's tint: who wrote it, then the words, faded where they run out
+///   (the owner, 17 Dec 2026: "keep half the wall of text and in the other
+///   half we put the clay drawing");
 /// - **bare**: neither, so the topic's clay art, with where it is from.
 ///
 /// Under it: the title, 15/20 semibold, always two lines' worth of space;
@@ -250,10 +253,8 @@ struct BookmarkCard: View {
             .frame(maxWidth: .infinity)
             .overlay { PostCover(bookmark: bookmark, face: face) }
             .overlay(alignment: .topLeading) {
-                if face != .words {
-                    PlatformBadge(platform: bookmark.platform, size: 22, pageURL: bookmark.url)
-                        .padding(8)
-                }
+                PlatformBadge(platform: bookmark.platform, size: 22, pageURL: bookmark.url)
+                    .padding(8)
             }
             .overlay(alignment: .bottomTrailing) {
                 if face != .words, let duration = bookmark.durationLabel {
@@ -291,7 +292,8 @@ struct BookmarkCard: View {
 }
 
 /// What fills a card's cover, by its face. A picture that never loads falls
-/// back to the words, then to the clay.
+/// back to the words, then to the clay. Words alone share the cover with
+/// the clay: the art on top, the words under it.
 struct PostCover: View {
     let bookmark: Bookmark
     let face: PostContent.Face
@@ -310,7 +312,18 @@ struct PostCover: View {
                 .frame(maxWidth: .infinity)
                 .clipped()
         case .words:
-            fallback
+            if let words = bookmark.postWords {
+                GeometryReader { cover in
+                    VStack(spacing: 0) {
+                        ClayCover(topicID: bookmark.category?.id)
+                            .frame(height: cover.size.height / 2)
+                        WordsFace(bookmark: bookmark, words: words, showsBadge: false)
+                            .frame(height: cover.size.height / 2)
+                    }
+                }
+            } else {
+                ClayCover(topicID: bookmark.category?.id)
+            }
         case .bare:
             ClayCover(topicID: bookmark.category?.id)
                 .overlay(alignment: .bottomLeading) {
@@ -339,32 +352,42 @@ struct PostCover: View {
 }
 
 /// A post with no picture, shown by what it says: on its topic's tint, the
-/// platform mark, the author (their picture when known, else a monogram),
-/// then the words, faded at the bottom where they run out. No clay art: the
-/// art means a topic, and this cover is the post.
+/// platform mark (unless the card draws it elsewhere), the author (their
+/// picture when known, else a monogram), then the words, faded at the
+/// bottom where they run out.
 struct WordsFace: View {
     let bookmark: Bookmark
     let words: String
+    var showsBadge = true
 
     var body: some View {
         let palette = bookmark.category?.palette ?? NeutralPalette.value
-        VStack(alignment: .leading, spacing: 7) {
-            PostAuthorRow(bookmark: bookmark, palette: palette, badge: 18, avatar: 20)
+        VStack(alignment: .leading, spacing: showsBadge ? 7 : 5) {
+            PostAuthorRow(bookmark: bookmark, palette: palette, badge: 18, avatar: 20, showsBadge: showsBadge)
             // A card is small: an empty line between paragraphs would spend
             // a line of it on nothing, so paragraphs only start a new line.
-            Text(words.replacingOccurrences(of: #"\n\s*\n+"#, with: "\n", options: .regularExpression))
-                .font(Typo.ui(13.5, .medium))
-                .foregroundStyle(Tokens.ink)
-                .lineSpacing(2)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // The words run on past the space and fade there (no "…"), so
+            // half a cover still shows two lines and the start of a third.
+            // An overlay, so the words' full height never sizes the face.
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .topLeading) {
+                    Text(words.replacingOccurrences(of: #"\n\s*\n+"#, with: "\n", options: .regularExpression))
+                        .font(Typo.ui(13.5, .medium))
+                        .foregroundStyle(Tokens.ink)
+                        .lineSpacing(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .clipped()
                 .mask {
                     LinearGradient(stops: [.init(color: .black, location: 0.72),
                                            .init(color: .black.opacity(0), location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 }
         }
-        .padding(10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, showsBadge ? 10 : 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(palette.tint)
         .clipped()
@@ -380,11 +403,14 @@ struct PostAuthorRow: View {
     var badge: CGFloat = 18
     var avatar: CGFloat = 20
     var nameSize: CGFloat = 12.5
+    var showsBadge = true
 
     var body: some View {
         let author = bookmark.postAuthor
         HStack(spacing: 6) {
-            PlatformBadge(platform: bookmark.platform, size: badge, pageURL: bookmark.url)
+            if showsBadge {
+                PlatformBadge(platform: bookmark.platform, size: badge, pageURL: bookmark.url)
+            }
             PostAvatar(url: bookmark.avatarURL, letter: author.monogram, palette: palette, size: avatar)
             Text(author.name ?? bookmark.platform.name)
                 .font(Typo.ui(nameSize, .semibold))
@@ -482,9 +508,8 @@ struct DurationChip: View {
 /// line of the post's own words when they say more than the title, the
 /// filing line and a meta line. White, hairline, radius 18, no shadow.
 ///
-/// The thumb is the post's picture; for a post with only words, the author's
-/// picture or monogram on the topic's tint; the clay art only for a save with
-/// neither.
+/// The thumb is the post's picture; for a save without one (words or not),
+/// the topic's clay art, the author staying on the meta line.
 struct BookmarkRow: View {
     let bookmark: Bookmark
     var showPlatformBadge: Bool = true
@@ -530,13 +555,7 @@ struct BookmarkRow: View {
         switch bookmark.face {
         case .picture, .video:
             CoverImage(url: bookmark.imageURL, topicID: bookmark.category?.id)
-        case .words:
-            let palette = bookmark.category?.palette ?? NeutralPalette.value
-            palette.tint.overlay {
-                PostAvatar(url: bookmark.avatarURL, letter: bookmark.postAuthor.monogram,
-                           palette: palette, size: 32)
-            }
-        case .bare:
+        case .words, .bare:
             ClayCover(topicID: bookmark.category?.id)
         }
     }
