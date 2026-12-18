@@ -894,6 +894,10 @@ struct FilingTitleField: View {
     var style: QuickFileStyle = .system
     let onOpen: () -> Void
 
+    /// An empty title: the save has none of its own yet (a title the app
+    /// made from the post is not offered as one, `FilingState`).
+    static let placeholder = "Add your own title"
+
     @ScaledMetric(relativeTo: .body) private var font: CGFloat = 16.5
 
     var body: some View {
@@ -901,7 +905,7 @@ struct FilingTitleField: View {
             FilingLabel(text: "TITLE", style: style)
             if let typing {
                 HStack(spacing: 4) {
-                    TextField("Title", text: lineless(typing), axis: .vertical)
+                    TextField(Self.placeholder, text: lineless(typing), axis: .vertical)
                         .font(style.ui(font, .medium))
                         .foregroundStyle(QuickFileStyle.ink)
                         .lineLimit(1...3)
@@ -914,7 +918,7 @@ struct FilingTitleField: View {
                 }
             } else {
                 Button(action: onOpen) {
-                    Text(title.isEmpty ? "Add a title" : title)
+                    Text(title.isEmpty ? Self.placeholder : title)
                         .font(style.ui(font, .medium))
                         .foregroundStyle(title.isEmpty ? QuickFileStyle.inkSecondary : QuickFileStyle.ink)
                         .lineLimit(2)
@@ -924,7 +928,7 @@ struct FilingTitleField: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Title")
-                .accessibilityValue(title)
+                .accessibilityValue(title.isEmpty ? Self.placeholder : title)
                 .accessibilityHint("Double-tap to edit")
                 .accessibilityIdentifier("Title")
             }
@@ -932,18 +936,31 @@ struct FilingTitleField: View {
         .filingAnchor(.title, inPage: typing == nil)
     }
 
-    /// Return closes instead of breaking the line.
+    /// Return closes instead of breaking the line (`FilingTitleInput`).
     private func lineless(_ typing: FilingTyping) -> Binding<String> {
         Binding {
             title
         } set: { new in
-            if new.contains("\n") {
-                title = new.replacingOccurrences(of: "\n", with: "")
-                typing.close()
-            } else {
-                title = new
-            }
+            let change = FilingTitleInput.apply(old: title, new: new)
+            if change.text != title { title = change.text }
+            if change.returned { typing.close() }
         }
+    }
+}
+
+/// What a change in the title field means.
+///
+/// Return is a new line break, not any line break: a stored title can hold
+/// some (X's `Name on X: "…\n\n…"`), and the field writes its value back as
+/// it takes focus. 1.5 (27) took that write-back for Return: the field
+/// closed the moment it opened and the title lost its line breaks.
+enum FilingTitleInput {
+    /// `returned`: a line break was typed (the field closes); the text is
+    /// then the old one, without it.
+    static func apply(old: String, new: String) -> (text: String, returned: Bool) {
+        let breaks = { (s: String) in s.reduce(0) { $1 == "\n" ? $0 + 1 : $0 } }
+        if breaks(new) > breaks(old) { return (old, true) }
+        return (new, false)
     }
 }
 

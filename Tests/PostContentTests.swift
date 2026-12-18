@@ -92,6 +92,25 @@ final class PostContentTests: XCTestCase {
         XCTAssertEqual(post.face, .video)
     }
 
+    func testATitleMadeFromThePost() {
+        XCTAssertTrue(PostContent.isMadeFromPost("Agent Notes on X: \"Teams of agents.\n\nGive every agent a brief.\""))
+        XCTAssertTrue(PostContent.isMadeFromPost("Agent Notes on X"))
+        XCTAssertTrue(PostContent.isMadeFromPost("Kayla (@kaylawalks) on Instagram"))
+        XCTAssertTrue(PostContent.isMadeFromPost("sleep notes on Threads: “Magnesium”"))
+        XCTAssertFalse(PostContent.isMadeFromPost("UTMB, from the back of the pack"))
+        XCTAssertFalse(PostContent.isMadeFromPost("Notes on X-rays for beginners"))
+        XCTAssertFalse(PostContent.isMadeFromPost(""))
+    }
+
+    func testATypedTitleKeepsWordsThatLivedInTheTitle() {
+        let made = "Agent Notes on X: \"Teams of agents beat one big agent, but only if each has one job.\""
+        XCTAssertEqual(PostContent.wordsToKeep(replacingTitle: made, with: "Agent teams", text: nil),
+                       "Teams of agents beat one big agent, but only if each has one job.")
+        XCTAssertNil(PostContent.wordsToKeep(replacingTitle: made, with: "Agent teams", text: "Already stored words here."))
+        XCTAssertNil(PostContent.wordsToKeep(replacingTitle: made, with: made, text: nil))
+        XCTAssertNil(PostContent.wordsToKeep(replacingTitle: "UTMB, from the back", with: "Mine", text: nil))
+    }
+
     func testABylineIsOnlyWhoAndWhere() {
         XCTAssertTrue(PostContent.isByline("Agent Notes on X", author: "Agent Notes", platform: "X"))
         XCTAssertTrue(PostContent.isByline("  agent notes on x ", author: "Agent Notes", platform: "X"))

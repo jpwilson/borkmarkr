@@ -192,6 +192,9 @@ final class EditSaveTests: XCTestCase {
         var tagOn = ""
         var titleMark = ""
         var noteMark = ""
+        /// The stored title was one the app made from the post: the Title
+        /// section showed "Add your own title" and the field opened empty.
+        var titleWasMade = false
     }
 
     /// Subtopic, one tag off, one on, the title, the note. Leaves the
@@ -244,11 +247,20 @@ final class EditSaveTests: XCTestCase {
         edits.titleMark = "zz\(Int.random(in: 100...999))"
         let titleButton = any(app, "Title")
         reveal(app, titleButton)
+        // A text post's stored title ("Name on X: \"…\"") is not offered as
+        // the person's: the section is empty, "Add your own title".
+        edits.titleWasMade = (titleButton.value as? String) == "Add your own title"
         titleButton.tap()
         let title = any(app, "Title field")
         XCTAssertTrue(title.waitForExistence(timeout: 5), "No title field")
         keyboardAbove(app, title, "Title field")
-        app.typeText(" " + edits.titleMark)
+        if edits.titleWasMade {
+            let opened = title.value as? String ?? ""
+            XCTAssertTrue(opened.isEmpty || opened == "Add your own title", "The field didn't open empty: “\(opened)”")
+            app.typeText(edits.titleMark)
+        } else {
+            app.typeText(" " + edits.titleMark)
+        }
         if shots { keep("04-title-typing") }
 
         // With the keyboard up: no final button, the page live above the
@@ -301,6 +313,8 @@ final class EditSaveTests: XCTestCase {
         waitForEditor(app)
         keep("01-edit-save")
         var edits = makeEdits(app, shots: true)
+        // On a fresh install the newest save is the seeded text post.
+        XCTAssertTrue(edits.titleWasMade, "Expected the text post's made title to open as “Add your own title”")
         let toast = pressDone(app)
         XCTAssertEqual(toast.label, "Filed to \(edits.filing)", "Toast")
         keep("06-done-toast")
@@ -318,6 +332,8 @@ final class EditSaveTests: XCTestCase {
         _ = pressDone(app)
         waitFor(any(app, "Detail topic"), label: edits.filing)
         XCTAssertTrue(detailTitle(app).contains(edits.titleMark), "Title “\(detailTitle(app))” not changed")
+        // A text post's words lived in its made title: a typed title keeps them.
+        XCTAssertTrue(any(app, "Detail words").exists, "The post's words went with the old title")
         XCTAssertTrue(detailNote(app).contains(edits.noteMark), "Note “\(detailNote(app))” not changed")
         let tags = detailTags(app)
         XCTAssertFalse(tags.contains(edits.tagOff), "\(edits.tagOff) still on: \(tags)")

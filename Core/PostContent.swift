@@ -105,6 +105,27 @@ enum PostContent {
         return shown.caseInsensitiveCompare("\(author) on \(platform)") == .orderedSame
     }
 
+    /// True when a stored title is one the app made from the post, not one
+    /// anybody wrote: `Name on X: "the caption…"` (the page's own title for
+    /// a post) or the bare byline `Name on X`. The title field doesn't offer
+    /// it as the person's title. Instagram and Threads alike.
+    static func isMadeFromPost(_ title: String) -> Bool {
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return false }
+        if SavedContent.caption(in: clean) != nil { return true }
+        return clean.range(of: #"^.+?\s+(\(@[^)\s]+\)\s+)?on (X|Instagram|Threads)( \(formerly Twitter\))?:?$"#,
+                           options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// The post's words to store as its text when a title is replaced: a
+    /// post saved with only `Name on X: "…"` keeps its words in that title,
+    /// so a title the person types would otherwise lose them. `nil` when
+    /// the text already holds them or the old title has none.
+    static func wordsToKeep(replacingTitle old: String, with new: String, text: String?) -> String? {
+        guard new != old, text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true else { return nil }
+        return words(text: nil, title: old)
+    }
+
     /// True when two texts open the same way, so showing both would say
     /// the same thing twice.
     static func sameOpening(_ a: String, _ b: String, length: Int = 60) -> Bool {

@@ -497,6 +497,51 @@ final class FilingStateTests: XCTestCase {
         XCTAssertEqual(writer.last?.title, Categorizer.fallbackTitle(for: blandURL), "an empty title falls back")
     }
 
+    /// I2: a title the app made from the post ("Name on X: …") is not
+    /// offered as the person's: the field opens empty, nothing is written
+    /// by opening and closing it, a typed title is stored, and a field typed
+    /// into and emptied again keeps the stored title.
+    func testATitleMadeFromThePostOpensEmpty() {
+        let url = URL(string: "https://x.com/agentnotes/status/2133000000000000001")!
+        let made = "Agent Notes on X: \"Teams of agents beat one big agent.\n\nGive every agent a brief.\""
+        let record = FilingValues(topicID: "ai", subtopic: nil, source: "user", tags: [],
+                                  title: made, titleEdited: false)
+        let writer = FakeWriter()
+        let state = editing(record, url: url, writer: writer)
+        XCTAssertEqual(state.title, "", "the made title is not put in the field")
+        state.commitText()
+        XCTAssertEqual(state.values.title, made, "opening and closing changes nothing")
+        XCTAssertEqual(state.values.titleEdited, false)
+
+        state.setTitle("Agent teams")
+        state.commitText()
+        XCTAssertEqual(writer.last?.title, "Agent teams")
+        XCTAssertEqual(writer.last?.titleEdited, true)
+
+        state.setTitle("")
+        state.commitText()
+        XCTAssertEqual(writer.last?.title, made, "emptied again: the stored title stays")
+        XCTAssertEqual(writer.last?.titleEdited, false)
+
+        // A title the person wrote, or a real page title, shows as before.
+        let own = FilingValues(topicID: "ai", subtopic: nil, source: "user", tags: [],
+                               title: "Agent Notes on X", titleEdited: true)
+        XCTAssertEqual(editing(own, url: url, writer: FakeWriter()).title, "Agent Notes on X")
+        let page = FilingValues(topicID: "ai", subtopic: nil, source: "user", tags: [],
+                                title: "How to build agent teams", titleEdited: false)
+        XCTAssertEqual(editing(page, url: url, writer: FakeWriter()).title, "How to build agent teams")
+    }
+
+    func testATitleTypedReturnIsANewLineBreakOnly() {
+        // The field writes its value back as it takes focus: not Return.
+        let stored = "First line\n\nsecond"
+        XCTAssertEqual(FilingTitleInput.apply(old: stored, new: stored).returned, false)
+        XCTAssertEqual(FilingTitleInput.apply(old: stored, new: stored + "x").text, stored + "x")
+        let typed = FilingTitleInput.apply(old: "My title", new: "My title\n")
+        XCTAssertTrue(typed.returned)
+        XCTAssertEqual(typed.text, "My title")
+    }
+
     func testCloseWritesTextStillWaitingForItsPause() {
         let writer = FakeWriter()
         let state = adding(blandURL, blandTitle, writer: writer)

@@ -57,6 +57,10 @@ final class BookmarkFilingWriter: FilingWriter {
             if values.tagsEdited == true { set(\.tagsEdited, true) }
         }
         if values.title != last.title || values.titleEdited != last.titleEdited {
+            // A post whose words live only in its title keeps them.
+            if let words = PostContent.wordsToKeep(replacingTitle: bork.title, with: values.title, text: bork.text) {
+                set(\.text, Optional(words))
+            }
             set(\.title, values.title)
             if values.titleEdited == true { set(\.titleEdited, true) }
         }

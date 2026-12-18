@@ -107,7 +107,10 @@ final class FilingState {
     private(set) var subtopic: String? = nil
     private(set) var ledger: TagLedger
     /// The title field's text. An empty field saves the title made from
-    /// the link (`Categorizer.fallbackTitle`).
+    /// the link (`Categorizer.fallbackTitle`). A title the app made from
+    /// the post (`PostContent.isMadeFromPost`, "Name on X: …") is not put in
+    /// the field: it opens empty, and the stored title stays until the
+    /// person types one of their own.
     private(set) var title: String
     /// The note box's text. Empty removes the note.
     private(set) var note: String
@@ -159,6 +162,9 @@ final class FilingState {
     @ObservationIgnored private var textTask: Task<Void, Never>?
     @ObservationIgnored private var holdWrites = false
     @ObservationIgnored private var titleTouched = false
+    /// The stored title is one the app made from the post: the field
+    /// started empty, and an empty field keeps the stored title.
+    @ObservationIgnored private var titleMadeFromPost = false
     @ObservationIgnored private var tagsTouched = false
 
     // MARK: Building
@@ -200,7 +206,9 @@ final class FilingState {
         self.writer = writer
         self.rankedAt = now
         self.textPause = textPause
-        self.title = record.title
+        let made = record.titleEdited != true && PostContent.isMadeFromPost(record.title)
+        self.titleMadeFromPost = made
+        self.title = made ? "" : record.title
         self.note = record.note
         self.noteDate = record.noteDate ?? now
         self.questIDs = record.questIDs
@@ -417,6 +425,9 @@ final class FilingState {
     /// What would be written now.
     var values: FilingValues {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Typed into and emptied again, a field that started empty over a
+        // made title gives that title back rather than the link's.
+        let ownTitle = titleTouched && !(titleMadeFromPost && trimmedTitle.isEmpty)
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         return FilingValues(
             topicID: topicID,
@@ -425,9 +436,9 @@ final class FilingState {
             tags: ledger.on,
             tagsRemoved: ledger.removed,
             tagsEdited: tagsTouched ? true : baseline.tagsEdited,
-            title: titleTouched ? (trimmedTitle.isEmpty ? Categorizer.fallbackTitle(for: input.url) : trimmedTitle)
-                                : baseline.title,
-            titleEdited: titleTouched ? true : baseline.titleEdited,
+            title: ownTitle ? (trimmedTitle.isEmpty ? Categorizer.fallbackTitle(for: input.url) : trimmedTitle)
+                            : baseline.title,
+            titleEdited: ownTitle ? true : baseline.titleEdited,
             note: trimmedNote,
             noteDate: trimmedNote.isEmpty ? nil : noteDate,
             questIDs: questIDs)
@@ -552,6 +563,12 @@ final class FilingState {
     /// Not written from here (the host's preview write keeps it).
     func setFetchedTitle(_ text: String) {
         guard !isClosed, !titleTouched, !text.isEmpty else { return }
+        if PostContent.isMadeFromPost(text) {
+            titleMadeFromPost = true
+            title = ""
+            return
+        }
+        titleMadeFromPost = false
         title = text
     }
 

@@ -205,7 +205,11 @@ struct QuickFileShareView: View {
     /// title (following the Title field), and where it came from.
     private var savedRow: some View {
         let shown = state.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let title = shown.isEmpty ? session.saved.title : shown
+        let saved = session.saved
+        let title = shown.isEmpty
+            ? SavedContent.title(saved.title, body: saved.text,
+                                 platform: (saved.platform ?? Platform.detect(from: saved.url)).rawValue)
+            : shown
         return HStack(spacing: 12) {
             Group {
                 if let topicID = liveTopic {

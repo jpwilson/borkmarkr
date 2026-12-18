@@ -225,7 +225,9 @@ struct FilingScreen<Header: View>: View {
                 .frame(width: 44, height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: Tokens.thumbRadius, style: .continuous))
             VStack(alignment: .leading, spacing: 0) {
-                Text(shown.isEmpty ? bookmark.title : shown)
+                // No title of the person's own: the one the card shows, not
+                // the raw stored one ("Name on X: \"…\"").
+                Text(shown.isEmpty ? cardTitle : shown)
                     .textRole(.cardTitle, color: Tokens.ink)
                     .lineLimit(1)
                 (Text(meta) + Text(rowNote.map { " · \($0)" } ?? ""))
@@ -242,6 +244,10 @@ struct FilingScreen<Header: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("Saved row")
         .animation(.easeOut(duration: 0.2), value: shown)
+    }
+
+    private var cardTitle: String {
+        bookmark.face == .words ? bookmark.wordsCardTitle : bookmark.displayTitle
     }
 
     // MARK: Sections
