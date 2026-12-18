@@ -142,7 +142,7 @@ def fitted(path):
     return img.crop((x, y, x + W, y + H))
 
 
-LINES = ("Save any post from any social app.", "Organize it and find it again.")
+LINES = ("Save any post from any social app.", "Organize your posts, streamline your life.")
 
 
 def render(background=None, scale=1.0):
@@ -196,7 +196,13 @@ if __name__ == "__main__":
         scale = 1.38
         if args.out == ROOT / "Marketing/header/header-3840x1646.png":
             args.out = ROOT / "Marketing/header/search-3840x2560.png"
-    img = render(args.background, scale)
+    while True:                     # a longer line makes a wider block: step it down until it fits the safe area
+        try:
+            img = render(args.background, scale)
+            break
+        except AssertionError:
+            scale -= 0.02
+            if scale < 0.6: raise
     args.out.parent.mkdir(parents=True, exist_ok=True)
     img.save(args.out)
     if args.guide:
