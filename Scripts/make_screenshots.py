@@ -48,10 +48,11 @@ W, H = 1320, 2868
 # and taxonomy hues, so the store page and the app read as the same product.
 
 PANELS = [
-    # 1.4 ("Quiet clay"): light clay grounds with ink type, the app's own
-    # palette (SYSTEM.md tints, coral as the one loud colour), in the order the
-    # ASO proposal in APPSTORE.md suggests. Its fifth frame, the web library,
-    # is not a simulator capture, so the topic page stands in for it.
+    # 1.4 ("Quiet clay"), the dial panel recaptioned for 1.5's filing screen:
+    # light clay grounds with ink type, the app's own palette (SYSTEM.md
+    # tints, coral as the one loud colour), in the order the ASO proposal in
+    # APPSTORE.md suggests. Its fifth frame, the web library, is not a
+    # simulator capture, so the topic page stands in for it.
     {
         "shot": "library.png",
         "top": "#FFEDE5", "bottom": "#F8D5C6", "rule": "#FF5A2D",
@@ -61,8 +62,8 @@ PANELS = [
     {
         "shot": "dial.png",
         "top": "#EBEFE5", "bottom": "#D7DECC", "rule": "#42563B",
-        "head": ["Filed in", "one tap."],
-        "sub": "Save from any app and a dial suggests the topic. Tap to file it, then pick a subtopic if you like.",
+        "head": ["Filed on", "one screen."],
+        "sub": "Save from any app and a wheel suggests the topic. Pick a subtopic and tags, then press Bookmark.",
     },
     {
         "shot": "scoped.png",
