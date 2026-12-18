@@ -64,6 +64,9 @@ PANELS = [
         "top": "#EBEFE5", "bottom": "#D7DECC", "rule": "#42563B",
         "head": ["Filed on", "one screen."],
         "sub": "Save from any app and a wheel suggests the topic. Pick a subtopic and tags, then press Bookmark.",
+        # The filing screen's last row is the Bookmark button; at the
+        # default height the panel's bottom edge cuts it in half.
+        "phone_top": 690,
     },
     {
         "shot": "scoped.png",
@@ -236,7 +239,7 @@ def build(panel: dict, shots: pathlib.Path, index: int) -> pathlib.Path:
     device = framed(shot)
     # Centre horizontally, allowing for the width the rotation added.
     x = (W - device.width) // 2
-    top = PHONE_TOP - round(device.width * math.sin(math.radians(abs(TILT))) / 2)
+    top = panel.get("phone_top", PHONE_TOP) - round(device.width * math.sin(math.radians(abs(TILT))) / 2)
     base.paste(device, (x, top), device)
 
     OUT.mkdir(parents=True, exist_ok=True)
