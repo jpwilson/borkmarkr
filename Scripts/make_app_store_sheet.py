@@ -30,8 +30,15 @@ ap.add_argument("--out", type=pathlib.Path, default=ROOT / "release" / f"app-sto
 ap.add_argument("--repo", default=str(ROOT),
                 help="checkout the page's paths point at (default: this one; pass the main "
                      "checkout when building from a worktree)")
+ap.add_argument("--archived", default=None, metavar="WHEN",
+                help='the build is already archived in Xcode\'s Organizer (say when, e.g. "17 December 2026"): '
+                     "the page then skips the archive steps and starts at the Organizer")
+ap.add_argument("--shots", default=None, metavar="FOLDER",
+                help="folder that holds screenshots/, screenshots-6.3/ and screenshots-6.5/ "
+                     "(default: <repo>/Marketing)")
 args = ap.parse_args()
 build, out, repo = args.build, args.out, args.repo
+shots_root = args.shots or f"{repo}/Marketing"
 md = (ROOT / "APPSTORE.md").read_text()
 
 def section(title_prefix):
@@ -69,9 +76,14 @@ fields = [
     ("6. On approval day: Promotional Text", f"{len(promo)} of 170 characters. Paste this only once {version} is approved.", promo),
 ]
 parts = []
-steps_xcode = [
+steps_archive = [
     f"Open <code>borkmarkr.xcodeproj</code> in <b>Xcode</b> from an up-to-date <code>main</code> (Terminal: <code>cd {repo} &amp;&amp; git checkout main &amp;&amp; git pull &amp;&amp; xcodegen generate</code>). Check the target's General tab says Version <b>{version}</b>, Build <b>{build}</b>.",
     "At the top of the window, set the run destination to <b>Any iOS Device (arm64)</b>, then choose <b>Product → Archive</b>. When it finishes, the Organizer opens by itself. (If it doesn't: <b>Window → Organizer</b>.)",
+]
+steps_ready = [
+    f"The build is already made: <b>{version} ({build})</b> was archived on this Mac on {args.archived}. Open <b>Xcode</b> (any project, or none) and choose <b>Window → Organizer</b>.",
+]
+steps_xcode = (steps_ready if args.archived else steps_archive) + [
     f"At the top of the Organizer window click <b>Archives</b>, and in the left column click <b>bookmarker</b>. Click the row that says <b>{version} ({build})</b>. Check the number in brackets: older builds are in the same list.",
     "Click the blue <b>Distribute App</b> button on the right.",
     "Choose <b>App Store Connect</b> (some Xcode versions call it <b>TestFlight &amp; App Store</b>), then click <b>Distribute</b>. Leave every option as it is.",
@@ -99,7 +111,7 @@ shots = [  # (App Store Connect slot, display, pixels, folder, file suffix, need
 ]
 names = ["01-library", "02-dial", "03-scoped", "04-import", "05-topic"]
 slots = [
-    f'<b>{slot}</b> ({need}): the {inch} set, {size}, from <code>{repo}/Marketing/{folder}/</code>: '
+    f'<b>{slot}</b> ({need}): the {inch} set, {size}, from <code>{shots_root}/{folder}/</code>: '
     + ", ".join(f"{n}{suffix}.png" for n in names)
     for slot, inch, size, folder, suffix, need in shots
 ]
