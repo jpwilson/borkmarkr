@@ -201,7 +201,9 @@ struct NoteDot: View {
 ///   the platform mark, as a bare card) and half what it says, on the
 ///   topic's tint: who wrote it, then the words, faded where they run out
 ///   (the owner, 17 Dec 2026: "keep half the wall of text and in the other
-///   half we put the clay drawing");
+///   half we put the clay drawing"). When its title would only be the
+///   byline ("Name on X", which the author row says), there is no title
+///   line and the words take its room too (`bylineCover`);
 /// - **bare**: neither, so the topic's clay art, with where it is from.
 ///
 /// Under it: the title, 15/20 semibold, always two lines' worth of space;
@@ -216,21 +218,27 @@ struct BookmarkCard: View {
 
     var body: some View {
         let face = bookmark.face
+        // A words card whose title is only "Name on X" says it twice (the
+        // author row is right above): the title line goes and its room goes
+        // to the words.
+        let byline = face == .words && bookmark.wordsCardTitleIsByline
         VStack(alignment: .leading, spacing: 0) {
-            cover(face)
+            if byline {
+                bylineCover
+            } else {
+                cover(face)
+            }
             VStack(alignment: .leading, spacing: 3) {
-                Text(face == .words ? bookmark.wordsCardTitle : bookmark.displayTitle)
-                    .textRole(.cardTitle, color: Tokens.ink)
-                    .lineLimit(2, reservesSpace: true)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !byline {
+                    title(face == .words ? bookmark.wordsCardTitle : bookmark.displayTitle)
+                }
                 Text(secondLine(face))
                     .textRole(.meta)
                     .lineLimit(1, reservesSpace: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 BookmarkFiling(bookmark: bookmark)
             }
-            .padding(.top, 9)
+            .padding(.top, byline ? 0 : 9)
             .padding(.horizontal, 12)
             .padding(.bottom, 11)
         }
@@ -245,6 +253,49 @@ struct BookmarkCard: View {
     private func secondLine(_ face: PostContent.Face) -> String {
         if face == .picture || face == .video, let lead = bookmark.postLead { return lead }
         return RelativeDate.postedOrSaved(saved: bookmark.savedAt, posted: bookmark.postedDate)
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text)
+            .textRole(.cardTitle, color: Tokens.ink)
+            .lineLimit(2, reservesSpace: true)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A words card with no title of its own: the clay art the size it is
+    /// on every words card (half the 4:3 cover), and the words taking the
+    /// rest of the cover and the title line's room (an invisible title
+    /// holds it, so the card is exactly as tall as its neighbours at any
+    /// text size).
+    private var bylineCover: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .aspectRatio(4 / 3, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+            title(bookmark.wordsCardTitle)
+                .hidden()
+                .padding(.top, 9)
+                .padding(.bottom, 3)
+        }
+        .overlay {
+            GeometryReader { space in
+                let clay = space.size.width * 3 / 8
+                VStack(spacing: 0) {
+                    ClayCover(topicID: bookmark.category?.id)
+                        .frame(height: clay)
+                    if let words = bookmark.postWords {
+                        WordsFace(bookmark: bookmark, words: words, showsBadge: false)
+                            .frame(height: max(0, space.size.height - clay))
+                    }
+                }
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            PlatformBadge(platform: bookmark.platform, size: 22, pageURL: bookmark.url)
+                .padding(8)
+        }
+        .clipped()
     }
 
     private func cover(_ face: PostContent.Face) -> some View {

@@ -73,6 +73,7 @@ final class PostContentTests: XCTestCase {
         post.imageURLString = "https://pbs.twimg.com/profile_images/1/abc_400x400.jpg"
         XCTAssertEqual(post.face, .words)
         XCTAssertEqual(post.wordsCardTitle, "Sample Lab on X")
+        XCTAssertTrue(post.wordsCardTitleIsByline, "the grid card drops a title that is only the byline")
         XCTAssertNil(post.postLead, "the words are the title already")
         XCTAssertNotNil(post.avatarURL)
 
@@ -81,6 +82,7 @@ final class PostContentTests: XCTestCase {
         post.titleEdited = true
         post.text = "A new model is out. Here is what it does well."
         XCTAssertEqual(post.wordsCardTitle, "Teams of agents")
+        XCTAssertFalse(post.wordsCardTitleIsByline)
         XCTAssertEqual(post.postLead, "A new model is out. Here is what it does well.")
 
         // With a picture it is a picture card.
@@ -88,5 +90,14 @@ final class PostContentTests: XCTestCase {
         XCTAssertEqual(post.face, .picture)
         post.imageURLString = "https://pbs.twimg.com/amplify_video_thumb/1/img/Abc.jpg"
         XCTAssertEqual(post.face, .video)
+    }
+
+    func testABylineIsOnlyWhoAndWhere() {
+        XCTAssertTrue(PostContent.isByline("Agent Notes on X", author: "Agent Notes", platform: "X"))
+        XCTAssertTrue(PostContent.isByline("  agent notes on x ", author: "Agent Notes", platform: "X"))
+        XCTAssertFalse(PostContent.isByline("Agent Notes on X: teams of agents", author: "Agent Notes", platform: "X"))
+        XCTAssertFalse(PostContent.isByline("Teams of agents", author: "Agent Notes", platform: "X"))
+        XCTAssertFalse(PostContent.isByline("Agent Notes on X", author: nil, platform: "X"))
+        XCTAssertFalse(PostContent.isByline("Agent Notes on Threads", author: "Agent Notes", platform: "X"))
     }
 }

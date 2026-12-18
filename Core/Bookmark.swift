@@ -310,6 +310,14 @@ final class Bookmark {
         return generic ?? shown
     }
 
+    /// True when the words card's title is only its byline ("Name on X"),
+    /// which the card's author row already says. A title the person gave
+    /// it is never a byline.
+    var wordsCardTitleIsByline: Bool {
+        titleEdited != true
+            && PostContent.isByline(wordsCardTitle, author: postAuthor.name, platform: platform.name)
+    }
+
     var filingPath: String {
         let path = SavedContent.breadcrumb(topic: category?.name, subtopic: subcategory)
         return path.isEmpty ? "Unfiled" : path

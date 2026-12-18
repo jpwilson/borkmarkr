@@ -96,6 +96,15 @@ enum PostContent {
         return end.hasSuffix("…") || end.hasSuffix("...")
     }
 
+    /// True when a title says only who posted it and where: "Agent Notes on
+    /// X", the words card's fallback, which the author row already shows.
+    /// Case and surrounding spaces don't count; anything more is a title.
+    static func isByline(_ title: String, author: String?, platform: String) -> Bool {
+        guard let author = author?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty else { return false }
+        let shown = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return shown.caseInsensitiveCompare("\(author) on \(platform)") == .orderedSame
+    }
+
     /// True when two texts open the same way, so showing both would say
     /// the same thing twice.
     static func sameOpening(_ a: String, _ b: String, length: Int = 60) -> Bool {
