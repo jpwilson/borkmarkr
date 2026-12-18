@@ -209,7 +209,8 @@ final class FilingSectionsTests: XCTestCase {
         Thread.sleep(forTimeInterval: 8)
         XCTAssertTrue(tagField.exists, "The tag field closed by itself")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went by itself")
-        XCTAssertTrue(done.exists, "Done went")
+        // The final button is not drawn while the keyboard is up.
+        XCTAssertFalse(done.exists, "The final button is there over the keyboard")
         keep("16-after-8s")
 
         // Return on the empty field closes it; the page is back.
