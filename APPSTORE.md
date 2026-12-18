@@ -64,6 +64,53 @@ names the web app — which 1.0's promo text never mentioned.)*
 
 ---
 
+## What's New in 1.5 (4,000 char max — release notes, per version)
+
+```
+Filing a bookmark is one screen now, and every bookmark shows what it says.
+
+ONE SCREEN, NOTHING HIDDEN
+After you save a link, one screen shows it all: the wheel of topics, Subtopics, Tags, Title, Note and Side quest. Nothing is tucked away and nothing closes by itself. Press Bookmark when you are finished.
+
+A WHEEL YOU CAN SPIN
+The wheel turns under your finger. It starts on our best guess, then your recent topics, then every topic A to Z.
+
+TAGS YOU CAN FIND
+Type a tag and press Return to add it. A tag that is on carries a tick. Every tag you have used is there to search.
+
+CHANGE YOUR MIND LATER
+Open any bookmark and tap Edit to change its topic, tags, title or note on the same screen. Undo puts everything back.
+
+SEE WHAT YOU SAVED
+A text post shows its own words and who wrote it, on its card and when you open it. Posts from X get their picture and date.
+
+THE SHARE SHEET, TOO
+Sharing from another app opens the same screen, and it waits for you.
+
+ON THE WEB
+bookmarker.lol has the same cards and the same filing, and a paste bar at the top of your library.
+
+Ideas or bugs: the Help tab at bookmarker.lol reaches us.
+```
+*(1,129/4,000. Every line is in 1.5 (28). One screen: `FilingScreen` (the
+Add sheet), `QuickFileShareView` (the share sheet) and "Edit save" draw the
+wheel, Subtopics, Tags, Title, Note and Side quest; the one final button
+(`FilingDoneBar`) says "Bookmark" for a new bookmark (`QuickFileCopy.bookmark`)
+and "Done" in Edit save, and there is no timer on any of them. The wheel's
+list is the guess, your recent topics, then every other topic A–Z
+(`QuickFileWheel`, `QuickFileWheelList`). Return adds a tag
+(`FilingOrder.tagEntry`); an on tag draws a ✓; the Tags search covers every
+tag in the library (`FilingOrder.tagLibrary`). Edit is on the bookmark's
+detail sheet and its toast's Undo restores everything Edit save changed. Text
+posts: `SaveCard` and the detail sheet show the post's words and author, and a
+post with no picture is half the topic's clay drawing, half its words; X posts
+keep their picture and date (`PostContent.postedAt`). "It waits for you" holds
+with "Ask where it goes after sharing" on, the default; turned off, the share
+sheet keeps 1.4's one-tap exit. The web (docs/) has the same cards, the
+"Bookmark" button and the Library's paste bar.)*
+
+---
+
 ## What's New in 1.4 (4,000 char max — release notes, per version)
 
 ```
@@ -256,7 +303,7 @@ BRING THE THOUSANDS YOU ALREADY HAVE
 Import your browser bookmarks, or your data export from X, Instagram, TikTok or YouTube. Years of saves become a sorted, searchable library in one step. That's the moment it clicks.
 
 YOURS, AND ONLY YOURS
-bookmarker stores links, not content — opening a save takes you to the original post, in the app it came from. Everything works offline and lives on your phone. No account needed for your first 20 saves; after that, sign up with just an email and no password for unlimited saves, backed up and on the web. Your borks are always private — never sold, never visible to anyone else unless you choose to share a collection. No ads. No tracking. No analytics.
+bookmarker stores links, not content — opening a save takes you to the original post, in the app it came from. Everything works offline and lives on your phone. No account needed for your first 20 saves; after that, sign up with just an email and no password for unlimited saves, backed up and on the web. Your bookmarks are always private — never sold, never visible to anyone else unless you choose to share a collection. No ads. No tracking. No analytics.
 
 Your saves were never the problem. Finding them was.
 ```
@@ -280,7 +327,7 @@ name and subtitle, this only takes effect with 1.0.1.)*
 
 **Sign-in required?** → **Yes.** Apple's first review (28 Aug 2026, Guideline
 2.1 "Information Needed") asked for a demo login, and from 1.1 there is a real
-reason for one: a signed-out library holds twenty borks, and an account makes
+reason for one: a signed-out library holds twenty bookmarks, and an account makes
 it unlimited. Everything a reviewer needs to test is reachable without signing
 in — twenty saves can be tried before sign-in — but the demo account
 exists and works.
@@ -301,7 +348,7 @@ rather Apple call a different one.
 **Notes** (paste the block below; keep it under 4,000 characters)
 ```
 DEMO ACCOUNT
-Use the sign-in details above (review@bookmarker.lol). You tab → Sign in → enter the email → the app asks for the password. This is the one address that uses a password: every other user receives a six-digit code by email, and a review address can't receive mail. Every feature can be tested signed out; tapping "Not now" works. The one thing an account changes is the number of saves: a signed-out library holds 20 borks (free, no trial, no purchase), and signing up makes it unlimited and backs it up. There is no paid tier and nothing in the app costs money. The You tab's "bookmarker Pro" row (signed in), and a sheet that comes up once when a library reaches 100, 250 and 500 saves, are an interest check: no in-app purchases are configured and nothing is sold in the app or on the web. Each plan opens bookmarker.lol/pro in Safari, which says Pro isn't on sale yet and offers an optional email list; nothing limits saving. New since 1.2 (1.3 was never released): after a save, a dial suggests the topic (one tap files it, then Done), and signed in, the AI reads the caption to suggest a topic and subtopic.
+Use the sign-in details above (review@bookmarker.lol). You tab → Sign in → enter the email → the app asks for the password. This is the one address that uses a password: every other user receives a six-digit code by email, and a review address can't receive mail. Every feature can be tested signed out; tapping "Not now" works. The one thing an account changes is the number of saves: a signed-out library holds 20 bookmarks (free, no trial, no purchase), and signing up makes it unlimited and backs it up. There is no paid tier and nothing in the app costs money. The You tab's "bookmarker Pro" row (signed in), and a sheet that comes up once when a library reaches 100, 250 and 500 saves, are an interest check: no in-app purchases are configured and nothing is sold in the app or on the web. Each plan opens bookmarker.lol/pro in Safari, which says Pro isn't on sale yet and offers an optional email list; nothing limits saving. New in 1.5: after a save, one screen shows a wheel of topics, subtopics, tags, title and note; nothing closes by itself, and Bookmark finishes.
 
 WHAT THE APP IS, AND FOR WHOM
 bookmarker is a personal bookmark manager for people who save reels, threads, videos and articles across several apps and can't find them again. Users save links they chose — via the Share sheet or by pasting — into one library. Each save is filed under a topic, tagged, searchable, and can carry a note. "Side quests" group saves into a small to-do (recipes to cook, places to visit). Audience: general, rated 4+; typical users are adults who save a lot on social apps.
@@ -309,7 +356,7 @@ bookmarker is a personal bookmark manager for people who save reels, threads, vi
 The app does NOT display, embed, host, reproduce or scrape platform content. It stores the URL plus the title and thumbnail from the page's own Open Graph metadata, and opening a save calls openURL to hand off to the original app or site. There is no feed, no content visible to other users, and no login to any third-party service.
 
 HOW TO TEST
-1. Tap + → paste any link (e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ). Title/thumbnail fetch automatically → tap "Bork it" → the dial suggests a topic; tap one, then Done.
+1. Tap + → paste any link (e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ). It saves and the filing screen opens: spin the wheel to change the topic if you like, then tap Bookmark.
 2. Library shows the save. Tap it → "Watch on YouTube" (or "Open in …" / "Open original") hands off to the source.
 3. Search: the field at the top of the Library or Browse; type a word from the title. Browse tab: topics.
 4. Share extension (optional): Safari → Share → "bookmarker".
@@ -507,9 +554,9 @@ them), the others carry it (`01-library-6.3in.png`, `01-library-6.5in.png`).
 The 6.3" and 6.5" sets are the 6.9" panels scaled to cover the smaller canvas
 and trimmed evenly by a few pixels; `make_screenshots.py` writes all three.
 
-1.4 is a set of five, in this order — `01-library.png`, `02-dial.png`,
+1.5 (like 1.4) is a set of five, in this order — `01-library.png`, `02-dial.png`,
 `03-scoped.png`, `04-import.png`, `05-topic.png` (with the size suffix in the
-other two folders): the Library, the dial with a topic chosen, a scoped search
+other two folders): the Library, the 1.5 filing screen (wheel, Subtopics, Tags, Bookmark), a scoped search
 showing results, Import, and a topic page opened on its art. That
 is the order and the captions the ASO proposal at the end of this file suggests;
 its fifth frame (the web library) isn't a simulator capture, so the topic page
@@ -538,8 +585,8 @@ panel now fails the script instead of running off the right edge.
 Two things worth knowing before you re-run them:
 
 - Every capture passes `-signedIn`, and the seed runs signed in. The seed is
-  50 borks, past the signed-out limit of 20, so **signed out** each screen
-  carries "50 borks on this phone — sign up to keep saving." True, and not the
+  50 bookmarks, past the signed-out limit of 20, so **signed out** each screen
+  carries "50 bookmarks on this phone — sign up to keep saving." True, and not the
   first frame a store listing wants.
 - `shoot` sets the starting tab with `simctl spawn … defaults write`, which
   writes the simulator's *global* preferences, not the app's sandboxed ones.
@@ -574,6 +621,10 @@ Three practical notes:
 
 ## PROPOSAL — ASO for 1.3 (not yet applied; owner to decide)
 
+> **1.5:** the Subtitle and Keywords below are unchanged (they went in with
+> 1.4); the Promotional Text and the description lines are rewritten for 1.5's
+> filing screen, and every line below is true of 1.5 (28).
+>
 > **Applies to the 1.4 submission.** 1.3 was never submitted, so paste the
 > Subtitle and Keywords below into the **1.4** record, and use the 1.4 promo
 > text on the day 1.4 is approved. Every line below is also true of 1.4 (19).
@@ -614,30 +665,34 @@ objects to them under guideline 2.3.7, replace them with
 
 **Promotional Text** (170 max — can be changed today, no build needed)
 ```
-New in 1.4: every save files itself in one tap, and the AI reads the caption to pick the topic. Import your Instagram, TikTok, X and YouTube saves and search the lot.
+New in 1.5: file a bookmark on one screen with a wheel of topics, and see a post's words on its card. Import your Instagram, TikTok, X and YouTube saves and search them.
 ```
-*(166/170. "The AI" needs an account; the description says so. Swap it in on
-the day 1.4 is approved, not before — until then the live build has no dial.)*
+*(169/170. Was, for 1.4 (166): `New in 1.4: every save files itself in one tap,
+and the AI reads the caption to pick the topic. Import your Instagram, TikTok, X
+and YouTube saves and search the lot.` "One tap" stopped being true with 1.5's
+filing screen. Swap this in on the day 1.5 is approved, not before — until then
+the live build has the 1.4 dial.)*
 
 **Description — new first lines** (the only part most people read before "more")
 ```
 Save any post from Instagram, TikTok, X or YouTube in one tap, then find it again in seconds.
 
-bookmarker files every save into a topic for you: one tap on the dial, or leave our best guess. Sign in and the AI reads the caption too. Import the thousands you've already saved, search them all, and open any one straight back in its app. Free on iPhone and at bookmarker.lol.
+bookmarker files every save into a topic for you: spin the wheel, or leave our best guess. Sign in and the AI reads the caption too. Import the thousands you've already saved, search them all, and open any one straight back in its app. Free on iPhone and at bookmarker.lol.
 ```
 Then keep the existing description from "You've saved thousands of things."
 onward, with the **IT FILES ITSELF** section replaced by:
 ```
-IT FILES ITSELF, IN ONE TAP
-The moment you save, a dial shows the seven likeliest topics with our best guess in the middle. Tap to file it there, turn the dial to pick another, or just leave it. Signed in, the AI reads the caption and suggests a topic and subtopic, and it learns where you file each creator. Anything still unfiled waits in Sort your borks, one card at a time. Fifty topics, over six hundred subtopics, and room for your own.
+IT FILES ITSELF, ON ONE SCREEN
+The moment you save, one screen shows a wheel of topics that starts on our best guess, with Subtopics, Tags, Title and Note under it. Spin to pick another, or just leave it. Signed in, the AI reads the caption and suggests a topic and subtopic, and it learns where you file each creator. Anything still unfiled waits in Sort your bookmarks, one card at a time. Fifty topics, over six hundred subtopics, and room for your own.
 ```
-*(Every claim is in 1.3: Quick File dial, AI on every hand-made save when
+*(Rewritten for 1.5: the filing screen's wheel replaced the dial, and the
+triage screen is "Sort your bookmarks". Originally: every claim is in 1.3: Quick File dial, AI on every hand-made save when
 signed in, creator memory (`FilingMemory`), Sort your borks.)*
 
 **Screenshots (conversion, not ranking).** The first two screenshots are what
 a searcher sees in the results list. Suggested order and captions:
 1. "Every save. One library." — Library with Instagram, TikTok, X and YouTube cards.
-2. "Filed in one tap." — the Quick File dial over a just-saved reel.
+2. "Filed on one screen." — the 1.5 filing screen: the wheel, Subtopics, Tags and the Bookmark button.
 3. "Find anything you saved." — Search with a result.
 4. "Bring the thousands you already have." — Import.
 5. "Also at bookmarker.lol." — the web library.

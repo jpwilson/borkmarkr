@@ -104,11 +104,6 @@ shoot library library -signedIn
 # covers), and a neutral App Store set can be composed from the twins. A twin
 # is shot straight after its original, before anything changes the store.
 shoot library-neutral library -signedIn -neutralCovers
-# The filing screen (1.5): the wheel, Subtopics, Tags, Title, Note. The file
-# keeps the name "dial" that make_screenshots.py expects. Showing it saves the
-# link, so it comes after the Library shot; the title has no "protein" in
-# it, so the search shot below is unchanged by it.
-shoot dial    library -signedIn -add "https://www.tiktok.com/@kaylawalks/video/7299999"
 shoot browse  browse  -signedIn -browseAxis topics
 # The topic page is reachable only by tapping a tile, so `-topic` is the only
 # reproducible way to capture it.
@@ -123,5 +118,11 @@ shoot scoped-neutral browse -signedIn -query "run" -scopes "tags" -neutralCovers
 shoot import  you     -signedIn -importSheet
 shoot revisit revisit -signedIn
 shoot you     you     -signedIn
+# The filing screen (1.5): the wheel, Subtopics, Tags, Title, Note and the
+# "Bookmark" button. The file keeps the name "dial" that make_screenshots.py
+# expects. Showing it saves the link (titled "TikTok - Make Your Day", the
+# page's generic title), and that save then led the Fitness topic page in
+# every capture after it, so it is shot last.
+shoot dial    library -signedIn -add "https://www.tiktok.com/@kaylawalks/video/7299999"
 
 echo "Now: venv/bin/python Scripts/make_screenshots.py"

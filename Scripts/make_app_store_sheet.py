@@ -4,6 +4,7 @@ APPSTORE.md: the exact text for each field, with copy buttons, and the steps.
 
     python3 Scripts/make_app_store_sheet.py            # release/app-store-<version>.html
     python3 Scripts/make_app_store_sheet.py --build 24 --out /some/where.html
+    python3 Scripts/make_app_store_sheet.py --repo /path/to/main/checkout
 
 Version and build come from project.yml (MARKETING_VERSION,
 CURRENT_PROJECT_VERSION). The page is a one-off hand-out for the owner, so it
@@ -26,8 +27,18 @@ ap.add_argument("--build", default=project_setting("CURRENT_PROJECT_VERSION"),
                 help="build number (default: CURRENT_PROJECT_VERSION in project.yml)")
 ap.add_argument("--out", type=pathlib.Path, default=ROOT / "release" / f"app-store-{version}.html",
                 help="output .html (default: release/app-store-<version>.html)")
+ap.add_argument("--repo", default=str(ROOT),
+                help="checkout the page's paths point at (default: this one; pass the main "
+                     "checkout when building from a worktree)")
+ap.add_argument("--archived", default=None, metavar="WHEN",
+                help='the build is already archived in Xcode\'s Organizer (say when, e.g. "17 December 2026"): '
+                     "the page then skips the archive steps and starts at the Organizer")
+ap.add_argument("--shots", default=None, metavar="FOLDER",
+                help="folder that holds screenshots/, screenshots-6.3/ and screenshots-6.5/ "
+                     "(default: <repo>/Marketing)")
 args = ap.parse_args()
-build, out, repo = args.build, args.out, str(ROOT)
+build, out, repo = args.build, args.out, args.repo
+shots_root = args.shots or f"{repo}/Marketing"
 md = (ROOT / "APPSTORE.md").read_text()
 
 def section(title_prefix):
@@ -51,20 +62,28 @@ subtitle = first_block(proposal, "**Subtitle**")
 keywords = first_block(proposal, "**Keywords**")
 promo = first_block(proposal, "**Promotional Text**")
 notes = first_block(section("App Review Information"), "**Notes**")
-assert len(subtitle) <= 30 and len(keywords) <= 100 and len(promo) <= 170 and len(notes) <= 4000 and len(whats_new) <= 4000
+description = first_block(section("Description"))
+assert len(description) <= 4000 and len(subtitle) <= 30 and len(keywords) <= 100 and len(promo) <= 170 and len(notes) <= 4000 and len(whats_new) <= 4000
 
 fields = [
     ("0. Build to pick", f"On the {version} version page → Build → Add Build.", f"{version} ({build})"),
     ("1. Version number", "App Store Connect → the app → + Version or Platform → iOS.", version),
     ("2. What's New in This Version", f"{len(whats_new)} of 4,000 characters.", whats_new),
+    ("2b. Description", f"{len(description)} of 4,000 characters. Replace the whole description: 1.5 changes one word in it (bookmarks, not borks).", description),
     ("3. Subtitle", f"{len(subtitle)} of 30 characters. On the App Information / version page.", subtitle),
     ("4. Keywords", f"{len(keywords)} of 100 characters.", keywords),
     ("5. App Review Information → Notes", f"{len(notes)} of 4,000 characters. The sign-in name is review@bookmarker.lol; the password is the one you set in Supabase.", notes),
     ("6. On approval day: Promotional Text", f"{len(promo)} of 170 characters. Paste this only once {version} is approved.", promo),
 ]
 parts = []
-steps_xcode = [
-    "Open <b>Xcode</b>. In the menu bar choose <b>Window → Organizer</b>.",
+steps_archive = [
+    f"Open <code>borkmarkr.xcodeproj</code> in <b>Xcode</b> from an up-to-date <code>main</code> (Terminal: <code>cd {repo} &amp;&amp; git checkout main &amp;&amp; git pull &amp;&amp; xcodegen generate</code>). Check the target's General tab says Version <b>{version}</b>, Build <b>{build}</b>.",
+    "At the top of the window, set the run destination to <b>Any iOS Device (arm64)</b>, then choose <b>Product → Archive</b>. When it finishes, the Organizer opens by itself. (If it doesn't: <b>Window → Organizer</b>.)",
+]
+steps_ready = [
+    f"The build is already made: <b>{version} ({build})</b> was archived on this Mac on {args.archived}. Open <b>Xcode</b> (any project, or none) and choose <b>Window → Organizer</b>.",
+]
+steps_xcode = (steps_ready if args.archived else steps_archive) + [
     f"At the top of the Organizer window click <b>Archives</b>, and in the left column click <b>bookmarker</b>. Click the row that says <b>{version} ({build})</b>. Check the number in brackets: older builds are in the same list.",
     "Click the blue <b>Distribute App</b> button on the right.",
     "Choose <b>App Store Connect</b> (some Xcode versions call it <b>TestFlight &amp; App Store</b>), then click <b>Distribute</b>. Leave every option as it is.",
@@ -74,8 +93,8 @@ steps_xcode = [
 steps_asc = [
     "Go to <b>appstoreconnect.apple.com</b> → <b>Apps</b> → <b>bookmarker</b>.",
     f"In the left column, next to <b>iOS App</b>, click the blue <b>+</b>. Type <b>{version}</b> and click <b>Create</b>.",
-    f"On the new {version} page, fill the fields from the boxes below (0 to 5 and 7). <b>Subtitle</b> is on a different page: left column → <b>App Information</b>.",
-    "Under <b>App Review Information</b> tick <b>Sign-in required</b> and enter the review account's user name and password.",
+    f"On the new {version} page, fill the fields from the boxes below (0 to 5 and 7). Most text is carried over from the live version; <b>What&#39;s New</b>, the <b>Description</b>, the review <b>Notes</b>, the build and the screenshots are what change. <b>Subtitle</b> and <b>Keywords</b> should already match boxes 3 and 4 (they went in with 1.4); paste them only if they differ. <b>Subtitle</b> is on a different page: left column → <b>App Information</b>.",
+    "Under <b>App Review Information</b> check that <b>Sign-in required</b> is ticked with the review account's user name and password (carried over from 1.4), and replace the <b>Notes</b> with box 5.",
     "Under <b>Version Release</b> choose <b>Manually release this version</b>.",
     "Click <b>Save</b> (top right), then <b>Add for Review</b>, then <b>Submit for Review</b>.",
 ]
@@ -92,7 +111,7 @@ shots = [  # (App Store Connect slot, display, pixels, folder, file suffix, need
 ]
 names = ["01-library", "02-dial", "03-scoped", "04-import", "05-topic"]
 slots = [
-    f'<b>{slot}</b> ({need}): the {inch} set, {size}, from <code>{repo}/Marketing/{folder}/</code>: '
+    f'<b>{slot}</b> ({need}): the {inch} set, {size}, from <code>{shots_root}/{folder}/</code>: '
     + ", ".join(f"{n}{suffix}.png" for n in names)
     for slot, inch, size, folder, suffix, need in shots
 ]
