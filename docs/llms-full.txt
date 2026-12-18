@@ -45,7 +45,7 @@ bookmarker
 ### Every save.
 One library.
 
-Sign in and your borks follow you — phone, laptop, everywhere.
+Sign in and your bookmarks follow you — phone, laptop, everywhere.
 
 Sign in to use your web library. Try your first 20 saves on iPhone without an account; sign in for unlimited saves and backup. No payment required.
 
@@ -84,7 +84,7 @@ posts across several apps and can never find any of them again.
 
 Every app keeps its own saved list. None of them talk to each other, almost nothing in them has a title
 worth reading, and there is no subject to browse by — so you end up with five separate piles of things you
-meant to come back to. bookmarker is the layer above all of them. A saved item is a bork.
+meant to come back to. bookmarker is the layer above all of them.
 
 ### What it does
 
@@ -95,7 +95,7 @@ account that posted it and a thumbnail come along where the platform publishes t
 
 #### It files itself, in one tap
 
-Every bork lands in a topic and subtopic — Fitness › Mobility, Recipes › Meal prep. The
+Every bookmark lands in a topic and subtopic — Fitness › Mobility, Recipes › Meal prep. The
 moment you save, a dial offers the seven likeliest topics with the best guess in the middle: one tap
 files it, or leave it and the guess stands. Signed in, an AI model reads the caption and suggests the
 topic and subtopic too. Fifty topics, 612 subtopics, and your own on top.
@@ -120,7 +120,7 @@ have gone back to it — the signal platform bookmarks throw away.
 
 Import your browser bookmarks, or the data export from Instagram, TikTok, X, YouTube or Pinterest —
 drop the whole .zip in — and thousands of old saves become one searchable library in one step. Anything
-that needs a topic waits in Sort your borks, one card at a time.
+that needs a topic waits in Sort your bookmarks, one card at a time.
 
 ### How it works
 
@@ -128,7 +128,7 @@ that needs a topic waits in Sort your borks, one card at a time.
 and then “Share via…”. Pin bookmarker to the front of the share sheet once and it is the first icon from
 then on.
 
-- Bork. The link, the title, the account and a thumbnail are recorded on the spot.
+- Save. The link, the title, the account and a thumbnail are recorded on the spot.
 Saving is one tap; organising is optional and can happen later.
 
 - Filed. It lands in a topic and subtopic, ready to browse, search, annotate and open —
@@ -2719,9 +2719,9 @@ below are downsized for web use.
 
 - Share card (1200×630) Download — JPG, 117 KB
 
-- Screenshot — Library Download — JPG, 35 KB
+- Screenshot — Library Download — JPG, 38 KB
 
-- Screenshot — Browse Download — JPG, 25 KB
+- Screenshot — Browse Download — JPG, 24 KB
 
 - Screenshot — Search Download — JPG, 21 KB
 
@@ -2834,7 +2834,7 @@ You can also give a link a time limit when you make it — one day or ten — an
 
 ### Requests to other websites
 
-When you save a link, the app may request that page directly from your device to read its title and preview image. That website therefore receives an ordinary web request from your device, as it would if you opened the link in a browser. bookmarker does not tell those sites who you are.
+When you save a link, the app may request that page directly from your device to read its title and preview image. That website therefore receives an ordinary web request from your device, as it would if you opened the link in a browser. bookmarker does not tell those sites who you are. For a post on X, the web app in your browser may also ask X’s public embed service for that post’s text and author, without sending your cookies.
 
 If you are signed in, our server may make the same kind of request — to read a page’s title and preview image, or to fetch a thumbnail that would otherwise expire. Those requests come from our server, identify themselves as bookmarker, and carry nothing about you.
 
