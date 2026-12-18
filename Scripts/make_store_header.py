@@ -5,9 +5,9 @@
     python3 Scripts/make_store_header.py --out FILE.png
 
 Apple crops the header differently on each device, so everything that must be
-seen (the icon, the name, the line under it) sits inside the safe area: 1646 x
-661 at x 1097, y 493. Around it is a wall of the app's own clay topic art,
-which can lose its edges without harm. No prices, web addresses or other
+seen (the icon, the name, the lines under it) sits on a raised coral block
+inside the safe area: 1646 x 661 at x 1097, y 493. Around it is a wall of the
+app's own clay topic art, which can lose its edges without harm. No prices, web addresses or other
 companies' marks (App Review guideline 2.3.14).
 """
 import argparse, math, pathlib, sys
@@ -69,7 +69,8 @@ def ground():
 def wall(canvas):
     """Rows of clay tiles, each row slid along a little, sinking into the coral toward the middle."""
     tile, gap = 372, 40
-    pitch, rows = tile + gap, 4
+    pitch = tile + gap
+    rows = math.ceil((H + gap) / pitch)
     top = (H - (rows * tile + (rows - 1) * gap)) // 2
     mask, layer = rounded_mask((tile, tile), 70), Image.new("RGBA", (W, H), (0, 0, 0, 0))
     shadow = Image.new("L", (W, H), 0)
@@ -89,16 +90,39 @@ def wall(canvas):
     return canvas
 
 
-def spotlight(canvas):
-    """Coral poured back over the middle, so the name sits on clean colour and the tiles show round it."""
-    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
-    cx, cy = (SAFE[0] + SAFE[2]) / 2, (SAFE[1] + SAFE[3]) / 2
-    # Solid across the safe area, then a long fade, so no tile sits behind a letter.
-    d = np.maximum(np.abs(xs - cx) / 1180, np.abs(ys - cy) / 520) ** 2 + (((xs - cx) / 1500) ** 2 + ((ys - cy) / 760) ** 2) * 0.35
-    a = np.clip(1.55 - d, 0, 1) ** 0.9
-    a = np.maximum(a, 0.08)                                   # a light wash over the whole wall
-    alpha = Image.fromarray((a * 255).astype(np.uint8))
-    canvas.paste(ground(), (0, 0), alpha)
+def slab(canvas, box, radius=86, depth=26):
+    """A raised coral block with crisp edges, standing on the wall of tiles:
+    a top face lit from the upper left, a darker side below it, a hard
+    contact shadow and a long soft one."""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    face = rounded_mask((w, h), radius)
+    # Shadows on the wall: one tight, one long.
+    for dx, dy, blur_r, alpha in ((0, depth + 10, 14, 0.55), (0, depth + 54, 60, 0.50)):
+        sh = Image.new("L", (W, H), 0)
+        sh.paste(face, (x0 + dx, y0 + dy), face)
+        canvas.paste(Image.new("RGB", (W, H), (96, 22, 0)), (0, 0),
+                     sh.filter(ImageFilter.GaussianBlur(blur_r)).point(lambda v: int(v * alpha)))
+    # The side of the block: the face's shape, lower down, in a deeper coral.
+    side = Image.new("RGB", (w, h), (176, 44, 6))
+    for k in range(depth, 0, -1):
+        canvas.paste(side, (x0, y0 + k), face)
+    # The top face.
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = np.clip((xs / w) * 0.35 + (ys / h) * 0.65, 0, 1)[..., None]
+    top = np.array([255, 122, 60], np.float32) * (1 - t) + np.array([236, 74, 20], np.float32) * t
+    glow = np.exp(-(((xs / w) - 0.18) / 0.55) ** 2 - (((ys / h) - 0.05) / 0.60) ** 2)[..., None]
+    top = top + np.array([26, 22, 16], np.float32) * glow
+    canvas.paste(Image.fromarray(np.clip(top, 0, 255).astype(np.uint8)), (x0, y0), face)
+    # A lit rim along the upper edge and a soft dark one along the lower: what makes it read as a block.
+    inner = rounded_mask((w - 10, h - 10), radius - 5)
+    rim = Image.new("L", (w, h), 0); rim.paste(face, (0, 0)); hole = Image.new("L", (w, h), 0); hole.paste(inner, (5, 7))
+    hi = Image.fromarray(np.clip(np.asarray(rim, np.int16) - np.asarray(hole, np.int16), 0, 255).astype(np.uint8))
+    canvas.paste(Image.new("RGB", (w, h), (255, 196, 150)), (x0, y0), hi.point(lambda v: int(v * 0.85)))
+    hole2 = Image.new("L", (w, h), 0); hole2.paste(inner, (5, 2))
+    lo = Image.fromarray(np.clip(np.asarray(rim, np.int16) - np.asarray(hole2, np.int16), 0, 255).astype(np.uint8))
+    lo = Image.fromarray((np.asarray(lo, np.float32) * (ys / h > 0.55)).astype(np.uint8))
+    canvas.paste(Image.new("RGB", (w, h), (206, 58, 12)), (x0, y0), lo.point(lambda v: int(v * 0.7)))
     return canvas
 
 
@@ -118,39 +142,41 @@ def fitted(path):
     return img.crop((x, y, x + W, y + H))
 
 
-def render(background=None, wash=True):
-    if background:
-        canvas = fitted(background)
-        if wash:                                  # coral under the name only, so it reads on any picture
-            ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
-            cx, cy = (SAFE[0] + SAFE[2]) / 2, (SAFE[1] + SAFE[3]) / 2
-            d = ((xs - cx) / 1150) ** 2 + ((ys - cy) / 520) ** 2
-            alpha = Image.fromarray((np.clip(1.15 - d, 0, 1) ** 1.2 * 235).astype(np.uint8))
-            canvas.paste(ground(), (0, 0), alpha)
-    else:
-        canvas = spotlight(wall(ground()))
+LINES = ("Save any post from any social app.", "Organize it and find it again.")
+
+
+def render(background=None, scale=1.0):
+    canvas = fitted(background) if background else wall(ground())
     draw = ImageDraw.Draw(canvas)
-    icon_size = 330
-    name, line = "bookmarker", "Save any link. Find it again."
-    f_name, f_line = font("head", 190), font("body", 70)
-    nb, lb = draw.textbbox((0, 0), name, font=f_name), draw.textbbox((0, 0), line, font=f_line)
-    text_w = max(nb[2] - nb[0], lb[2] - lb[0])
-    gap = 70
-    total = icon_size + gap + text_w
-    assert total <= SAFE[2] - SAFE[0] - 120, f"lock-up is {total} px wide; the safe area is {SAFE[2] - SAFE[0]}"
-    x0 = (SAFE[0] + SAFE[2] - total) // 2
-    cy = (SAFE[1] + SAFE[3]) // 2
+    k = lambda v: int(round(v * scale))
+    icon_size, gap, pad_x, pad_y, line_gap = k(300), k(66), k(96), k(92), k(20)
+    name = "bookmarker"
+    f_name, f_line = font("head", k(176)), font("body", k(58))
+    nb = draw.textbbox((0, 0), name, font=f_name)
+    lbs = [draw.textbbox((0, 0), t, font=f_line) for t in LINES]
+    line_h = max(b[3] - b[1] for b in lbs)
+    text_w = max([nb[2] - nb[0]] + [b[2] - b[0] for b in lbs])
+    block_h = (nb[3] - nb[1]) + k(40) + len(LINES) * line_h + (len(LINES) - 1) * line_gap
+    inner_w, inner_h = icon_size + gap + text_w, max(icon_size, block_h)
+    w, h, depth = inner_w + 2 * pad_x, inner_h + 2 * pad_y, k(26)
+    assert w <= SAFE[2] - SAFE[0] and h + depth <= SAFE[3] - SAFE[1], \
+        f"the block is {w} x {h + depth}; the safe area is {SAFE[2] - SAFE[0]} x {SAFE[3] - SAFE[1]}"
+    cx, cy = (SAFE[0] + SAFE[2]) // 2, (SAFE[1] + SAFE[3] - depth) // 2
+    box = (cx - w // 2, cy - h // 2, cx - w // 2 + w, cy - h // 2 + h)
+    slab(canvas, box, radius=k(86), depth=depth)
+    x0 = box[0] + pad_x
     icon, mask = badge(icon_size)
     sh = Image.new("L", (W, H), 0)
-    sh.paste(mask, (x0 + 10, cy - icon_size // 2 + 26), mask)
-    canvas.paste(Image.new("RGB", (W, H), (110, 24, 0)), (0, 0), sh.filter(ImageFilter.GaussianBlur(30)).point(lambda v: int(v * 0.55)))
+    sh.paste(mask, (x0 + 6, cy - icon_size // 2 + 18), mask)
+    canvas.paste(Image.new("RGB", (W, H), (120, 28, 0)), (0, 0), sh.filter(ImageFilter.GaussianBlur(20)).point(lambda v: int(v * 0.55)))
     canvas.paste(icon, (x0, cy - icon_size // 2), mask)
-    tx = x0 + icon_size + gap
-    block_h = (nb[3] - nb[1]) + 46 + (lb[3] - lb[1])
-    ty = cy - block_h // 2
+    tx, ty = x0 + icon_size + gap, cy - block_h // 2
     draw = ImageDraw.Draw(canvas)
     draw.text((tx - nb[0], ty - nb[1]), name, font=f_name, fill=(255, 255, 255))
-    draw.text((tx - lb[0] + 6, ty + (nb[3] - nb[1]) + 46 - lb[1]), line, font=f_line, fill=(255, 240, 232))
+    y = ty + (nb[3] - nb[1]) + k(40)
+    for t, b in zip(LINES, lbs):
+        draw.text((tx - b[0] + 4, y - b[1]), t, font=f_line, fill=(255, 242, 234))
+        y += line_h + line_gap
     return canvas
 
 
@@ -159,11 +185,18 @@ if __name__ == "__main__":
     ap.add_argument("--out", type=pathlib.Path, default=ROOT / "Marketing/header/header-3840x1646.png")
     ap.add_argument("--guide", action="store_true", help="also write a copy with the safe area outlined")
     ap.add_argument("--background", type=pathlib.Path,
-                    help="put the icon, name and line over this picture instead of the wall of clay tiles")
-    ap.add_argument("--no-wash", action="store_true",
-                    help="with --background: the picture already has a clear coral middle; add no coral under the name")
+                    help="stand the block on this picture instead of the wall of clay tiles")
+    ap.add_argument("--search", action="store_true",
+                    help="make the search-results asset instead: 3840 x 2560 (3:2), same block, larger")
     args = ap.parse_args()
-    img = render(args.background, wash=not args.no_wash)
+    scale = 1.0
+    if args.search:
+        W, H = 3840, 2560
+        SAFE = (W // 2 - 1150, H // 2 - 480, W // 2 + 1150, H // 2 + 480)
+        scale = 1.38
+        if args.out == ROOT / "Marketing/header/header-3840x1646.png":
+            args.out = ROOT / "Marketing/header/search-3840x2560.png"
+    img = render(args.background, scale)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     img.save(args.out)
     if args.guide:
