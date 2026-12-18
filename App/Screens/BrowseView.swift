@@ -545,7 +545,7 @@ struct BrowseView: View {
             Text("Topics appear as you save")
                 .textRole(.sectionTitle, color: Tokens.ink)
                 .multilineTextAlignment(.center)
-            Text("Every bork is filed under one. You can make your own, too.")
+            Text("Every bookmark is filed under one. You can make your own, too.")
                 .textRole(.body, color: Tokens.inkSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)

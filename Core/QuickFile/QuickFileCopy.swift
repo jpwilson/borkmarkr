@@ -9,6 +9,11 @@ import Foundation
 enum QuickFileCopy {
     static let saved = "Saved to bookmarker"
     static let done = "Done"
+    /// The final button for a new bookmark (the Add sheet, the share
+    /// sheet). "Edit save" keeps `done`.
+    static let bookmark = "Bookmark"
+    /// The final button's accessibility identifier, whatever it says.
+    static let finishID = "filing-finish"
     static let dialLabel = "Topic"
     static let allTopics = "All topics"
     static let searchPrompt = "Search topics and subtopics"
@@ -41,10 +46,14 @@ enum QuickFileCopy {
     // MARK: The filing screen's status line
 
     /// The one line above the wheel. `.guess` reads "✨ Our guess for this
-    /// post" with its reason after it in secondary text; the other two are
-    /// one plain line each.
+    /// post" with its reason after it in secondary text; the others are one
+    /// plain line each. `.picked` is the person's choice on this screen
+    /// before Done ("Your pick"); `.yours` is a filing they made earlier
+    /// and haven't changed here ("Filed by you"). Nothing says "Filed"
+    /// for a choice Done hasn't confirmed.
     enum Status: Equatable, Sendable {
         case guess(reason: String?)
+        case picked
         case yours
         case notFiled
 
@@ -52,6 +61,7 @@ enum QuickFileCopy {
         var line: String {
             switch self {
             case .guess: return "Our guess for this post"
+            case .picked: return "Your pick"
             case .yours: return "Filed by you"
             case .notFiled: return "Not filed yet. Spin to pick a topic."
             }
@@ -66,6 +76,7 @@ enum QuickFileCopy {
         var symbol: String? {
             switch self {
             case .guess: return "sparkles"
+            case .picked: return "hand.tap"
             case .yours: return "checkmark.circle"
             case .notFiled: return nil
             }
@@ -76,11 +87,14 @@ enum QuickFileCopy {
     }
 
     /// Which status line shows. No topic is "Not filed yet"; a topic the
-    /// person picked (or confirmed) is "Filed by you"; anything else is the
-    /// app's guess, with `because` as its reason when `guess` is the guess
-    /// for the selected topic.
-    static func status(topicID: String?, yours: Bool, guess: FilingCandidate?, input: FilingInput) -> Status {
+    /// person chose on this screen, before Done, is "Your pick" (`picked`);
+    /// one they filed earlier is "Filed by you" (`yours`); anything else is
+    /// the app's guess, with `because` as its reason when `guess` is the
+    /// guess for the selected topic.
+    static func status(topicID: String?, yours: Bool, picked: Bool = false,
+                       guess: FilingCandidate?, input: FilingInput) -> Status {
         guard let topicID, !topicID.isEmpty else { return .notFiled }
+        if picked { return .picked }
         if yours { return .yours }
         guard let guess, guess.categoryID == topicID else { return .guess(reason: nil) }
         return .guess(reason: because(guess, input: input))

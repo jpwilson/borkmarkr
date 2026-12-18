@@ -16,7 +16,7 @@ import SwiftUI
 ///   so closing the keyboard doesn't nudge again. Never with Reduce Motion
 ///   or VoiceOver.
 /// - **Search in place:** given `search`, the label row is a text field with
-///   a ✕, and the caller passes the filtered `ids` (and a trailing
+///   "Close keyboard" after it, and the caller passes the filtered `ids` (and a trailing
 ///   "+ Add …" chip when nothing matches exactly). The magnifier itself only
 ///   calls `onSearch`: the filing screen docks the section above the keyboard
 ///   (`FilingDock`) and draws that copy with `search` set.
@@ -159,7 +159,15 @@ struct QuickFileChipRail<Chip: View, Leading: View, Trailing: View>: View {
 
     private func searchRow(_ search: RailSearch) -> some View {
         let hasText = QuickFileRefine.cleanTag(search.text.wrappedValue) != nil
-        return HStack(spacing: 0) {
+        return HStack(spacing: 4) {
+            searchField(search, hasText: hasText)
+            CloseKeyboardButton(action: search.typing.close)
+                .padding(.trailing, -8)
+        }
+    }
+
+    private func searchField(_ search: RailSearch, hasText: Bool) -> some View {
+        HStack(spacing: 0) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: fieldFont * 0.9, weight: .semibold))
                 .foregroundStyle(QuickFileStyle.inkSecondary)
@@ -189,16 +197,10 @@ struct QuickFileChipRail<Chip: View, Leading: View, Trailing: View>: View {
                 .buttonStyle(QuickFilePressStyle())
                 .accessibilityLabel(addLabel)
                 .transition(.opacity)
+                .padding(.trailing, 4)
+            } else {
+                Color.clear.frame(width: 14, height: 1)
             }
-            Button(action: search.typing.close) {
-                Image(systemName: "xmark")
-                    .font(.system(size: fieldFont * 0.8, weight: .semibold))
-                    .foregroundStyle(QuickFileStyle.inkSecondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(QuickFilePressStyle())
-            .accessibilityLabel("Close search")
         }
         .frame(minHeight: 48)
         .background(Color.white, in: Capsule())

@@ -42,7 +42,7 @@ final class FilingScreenTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-seed", "-signedIn", "-add", link] + extra
         app.launch()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 30), "No Done")
+        XCTAssertTrue(app.buttons["filing-finish"].waitForExistence(timeout: 30), "No Done")
         XCTAssertTrue(wheel(app).waitForExistence(timeout: 10), "No wheel")
         return app
     }
@@ -93,6 +93,38 @@ final class FilingScreenTests: XCTestCase {
 
     private func message(_ app: XCUIApplication) -> XCUIElement {
         app.staticTexts["Tag message"]
+    }
+
+    /// The final button (by its identifier), and what it says in the Add sheet.
+    private func finish(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["filing-finish"]
+    }
+
+    private func finishes(_ app: XCUIApplication) -> [XCUIElement] {
+        app.buttons.matching(identifier: "filing-finish").allElementsBoundByIndex
+    }
+
+    private let finishLabel = "Bookmark"
+
+    /// An alert's "Add". Typing has just moved the keyboard, and a tap sent
+    /// while the alert is still settling over it can miss, so wait, tap, and
+    /// tap once more if the alert is still up.
+    ///
+    /// The simulator's keyboard can drop for a moment as `typeText` ends,
+    /// and the alert slides down and back up with it; a query made while
+    /// it moves finds no alert. So wait for "Add" to be there and in reach
+    /// (as a person waits for the alert to settle) before each tap.
+    private func tapAdd(_ alert: XCUIElement) {
+        Thread.sleep(forTimeInterval: 0.6)
+        for _ in 0..<2 {
+            let add = alert.buttons["Add"]
+            let ready = expectation(for: NSPredicate(format: "exists == true AND hittable == true"), evaluatedWith: add)
+            guard XCTWaiter().wait(for: [ready], timeout: 4) == .completed else { return }
+            Thread.sleep(forTimeInterval: 0.3)
+            guard add.exists, add.isHittable else { continue }
+            add.tap()
+            if alert.waitForNonExistence(timeout: 2) { return }
+        }
     }
 
     // MARK: The ring
@@ -173,7 +205,7 @@ final class FilingScreenTests: XCTestCase {
 
     /// Scrolls the page until `element` can be tapped clear of Done.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         for _ in 0..<5 {
             if element.exists, element.isHittable, element.frame.maxY <= done.frame.minY - 8 { break }
             app.swipeUp(velocity: .slow)
@@ -185,7 +217,7 @@ final class FilingScreenTests: XCTestCase {
 
     func test1AtRest() throws {
         let app = launch(Self.kaylaLink())
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         Thread.sleep(forTimeInterval: 2.5)   // past the nudges
         keep("01-rest")
 
@@ -194,7 +226,8 @@ final class FilingScreenTests: XCTestCase {
                       "No SUBTOPICS label")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Tags,'")).firstMatch.exists,
                       "No TAGS label")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Done'")).count, 1, "Not exactly one Done")
+        XCTAssertEqual(app.buttons.matching(identifier: "filing-finish").count, 1, "Not exactly one final button")
+        XCTAssertEqual(done.label, "Bookmark", "The Add sheet's final button doesn't say Bookmark")
 
         let width = app.frame.width
         let frames: [(String, XCUIElement)] = [
@@ -252,7 +285,7 @@ final class FilingScreenTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
         XCTAssertEqual(wheelIndex(app), start + 1, "The tapped slab is not the selection")
         XCTAssertNotEqual(readout(app), before, "The readout didn't change")
-        waitFor(any(app, "Status line"), label: "Filed by you")
+        waitFor(any(app, "Status line"), label: "Your pick")
         keep("03-wheel-tapped")
 
         // A quarter turn anticlockwise, held at the end: two on.
@@ -277,12 +310,15 @@ final class FilingScreenTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.6)
         }
         cycling.tap()
-        let pickerDone = app.buttons["Done"]
-        Thread.sleep(forTimeInterval: 0.8)
-        if app.staticTexts["Pick a topic"].exists, pickerDone.exists { pickerDone.tap() }
+        // A touch selects; the list stays until "Use …".
+        let use = app.buttons["picker-use"]
+        waitFor(use, label: "Use Sports › Cycling")
+        XCTAssertTrue(app.staticTexts["Pick a topic"].exists, "The list closed on a touch")
+        use.tap()
+        waitGone(app.staticTexts["Pick a topic"], "Pick a topic")
         waitFor(any(app, "Readout"), label: "Sports › Cycling", timeout: 6)
         XCTAssertTrue(wheel(app).exists, "Not back on the screen")
-        waitFor(any(app, "Status line"), label: "Filed by you")
+        waitFor(any(app, "Status line"), label: "Your pick")
         Thread.sleep(forTimeInterval: 0.6)
         keep("06-picked-cycling")
     }
@@ -305,7 +341,7 @@ final class FilingScreenTests: XCTestCase {
         subChip.tap()
         waitFor(any(app, "Readout"), label: "Fitness › \(name)")
         XCTAssertTrue(chip(app, startingWith: name).isSelected, "\(name) not selected")
-        waitFor(any(app, "Status line"), label: "Filed by you")
+        waitFor(any(app, "Status line"), label: "Your pick")
         keep("07-subtopic-selected")
 
         // "All topics" opens with that subtopic marked; Cancel returns.
@@ -339,7 +375,7 @@ final class FilingScreenTests: XCTestCase {
         XCTAssertTrue(stretching.waitForExistence(timeout: 3), "Stretching not found")
         settledAbove(app, stretching, "Stretching")
         keep("09-subtopic-search-str")
-        app.buttons["Close search"].tap()
+        app.buttons["Close keyboard"].tap()
         waitGone(app.keyboards.firstMatch, "Keyboard after closing the search")
         Thread.sleep(forTimeInterval: 0.6)
         keep("10-subtopic-search-closed")
@@ -423,8 +459,8 @@ final class FilingScreenTests: XCTestCase {
             settledAbove(app, note, "Note field after line \(index + 1)")
         }
         keep("17-note-three-lines")
-        app.buttons["Hide keyboard"].tap()
-        waitGone(app.keyboards.firstMatch, "Keyboard after Hide keyboard")
+        app.buttons["Close keyboard"].tap()
+        waitGone(app.keyboards.firstMatch, "Keyboard after Close keyboard")
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 3), "No date control with a note")
         Thread.sleep(forTimeInterval: 0.8)
         keep("18-note-closed")
@@ -474,7 +510,7 @@ final class FilingScreenTests: XCTestCase {
         app.typeText(marker + "\n")
         waitGone(app.keyboards.firstMatch, "Keyboard after the title")
         let filing = readout(app)
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
 
         let undo = app.buttons["Undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "No Undo on the toast")
@@ -499,7 +535,7 @@ final class FilingScreenTests: XCTestCase {
         waitFor(any(app, "Status line"), label: "Not filed yet. Spin to pick a topic.")
         waitFor(any(app, "Readout"), label: "Not filed yet")
         keep("23-no-guess")
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         let toast = app.staticTexts["Saved to your library"]
         XCTAssertTrue(toast.waitForExistence(timeout: 5), "Done didn't save with no topic")
         keep("24-no-guess-done")
@@ -535,5 +571,248 @@ final class FilingScreenTests: XCTestCase {
         waitGone(chip, "The chip after applying it")
         Thread.sleep(forTimeInterval: 0.8)
         keep("28-late-applied")
+    }
+
+    // MARK: 10. Only Done files: the topic list selects, "Use …" confirms
+
+    /// The owner's report: a new topic, two subtopics, a touch on one. The
+    /// list stays open through every touch (the mark moves), "Use …" brings
+    /// the screen back showing what was made, "Your pick" until Done, and
+    /// nothing closes by itself. Then Cancel and a swipe change nothing.
+    func test10OnlyDoneFiles() throws {
+        let app = launch(Self.kaylaLink())
+        Thread.sleep(forTimeInterval: 1.5)
+        let use = app.buttons["picker-use"]
+        let pickTitle = app.staticTexts["Pick a topic"]
+        func inList(_ name: String) -> XCUIElement {
+            let all = app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
+            return all.first { $0.isHittable } ?? app.buttons[name]
+        }
+
+        dial(app).at(315).tap()
+        XCTAssertTrue(pickTitle.waitForExistence(timeout: 5), "No “Pick a topic”")
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(use.exists, "No pinned “Use …” button")
+        XCTAssertTrue(use.label.hasPrefix("Keep Fitness"), "Opened with nothing chosen: \(use.label)")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == 'Done'")).allElementsBoundByIndex
+            .contains { $0.isHittable && $0.frame.minY < 200 }, "The small top-right Done is still there")
+
+        // Searching: the button and "New topic" ride above the keyboard.
+        let search = app.textFields["Find a topic or subtopic"]
+        search.tap()
+        app.typeText("fit")
+        settledAbove(app, use, "“Use …” while searching")
+        let footer = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Add topic' OR label CONTAINS 'New topic'"))
+            .allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(footer, "No “New topic” footer while searching")
+        if let footer { settledAbove(app, footer, "“New topic” while searching") }
+        keep("29-list-searching")
+        app.buttons["Clear search"].tap()
+        Thread.sleep(forTimeInterval: 0.6)
+
+        // A new topic.
+        let name = "Zz\(Int(Date().timeIntervalSince1970) % 100000)"
+        app.buttons.matching(NSPredicate(format: "label == 'New topic'")).firstMatch.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "No “New topic” alert")
+        app.alerts.firstMatch.textFields.firstMatch.typeText(name)
+        tapAdd(app.alerts.firstMatch)
+        waitFor(use, label: "Use \(name)")
+        XCTAssertTrue(pickTitle.exists, "The list closed after New topic")
+
+        // Two subtopics.
+        for sub in ["Alpha", "Beta"] {
+            let add = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Add a subtopic'")).firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 3), "No “Add a subtopic”")
+            // What was just made is shown: the keyboard has gone and the
+            // row is in view, clear of the pinned buttons.
+            let inView = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: add)
+            XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 3), .completed, "“Add a subtopic” is not in view")
+            XCTAssertFalse(app.keyboards.firstMatch.exists, "The keyboard is still up after making \(sub == "Alpha" ? name : "Alpha")")
+            XCTAssertLessThanOrEqual(add.frame.maxY, use.frame.minY, "“Add a subtopic” is under the pinned buttons")
+            add.tap()
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 5), "No “New subtopic” alert")
+            XCTAssertTrue(alert.staticTexts["A subtopic of \(name). You can add more than one."].exists,
+                          "The alert's message is not the new one")
+            alert.textFields.firstMatch.typeText(sub)
+            tapAdd(alert)
+            waitFor(use, label: "Use \(name) › \(sub)")
+            XCTAssertTrue(pickTitle.exists, "The list closed after adding \(sub)")
+        }
+        keep("30-list-two-subtopics")
+
+        // Touch one, then the other, then the first: the list stays, the mark moves.
+        for (sub, other) in [("Alpha", "Beta"), ("Beta", "Alpha"), ("Alpha", "Beta")] {
+            inList(sub).tap()
+            waitFor(use, label: "Use \(name) › \(sub)")
+            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertTrue(pickTitle.exists, "The list closed on touching \(sub)")
+            XCTAssertTrue(inList(sub).isSelected, "\(sub) not marked")
+            XCTAssertFalse(inList(other).isSelected, "\(other) still marked")
+        }
+        keep("31-list-alpha-chosen")
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(pickTitle.exists, "The list closed by itself")
+
+        // "Use …": the screen shows what was made, not yet filed.
+        use.tap()
+        waitGone(pickTitle, "Pick a topic")
+        waitFor(any(app, "Readout"), label: "\(name) › Alpha", timeout: 6)
+        waitFor(any(app, "Status line"), label: "Your pick")
+        XCTAssertTrue(app.staticTexts["Subtopics, 2"].waitForExistence(timeout: 3), "Not SUBTOPICS 2")
+        XCTAssertTrue(chip(app, startingWith: "Alpha").isSelected, "Alpha not selected on the screen")
+        XCTAssertTrue(chip(app, startingWith: "Beta").exists, "Beta is missing on the screen")
+        XCTAssertFalse(chip(app, startingWith: "Beta").isSelected, "Beta selected on the screen")
+        XCTAssertTrue(app.buttons["filing-finish"].exists, "Done went")
+        Thread.sleep(forTimeInterval: 0.6)
+        keep("32-screen-after-use")
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(app.buttons["filing-finish"].exists, "The screen closed by itself")
+        XCTAssertTrue(wheel(app).exists, "The wheel went")
+        waitFor(any(app, "Readout"), label: "\(name) › Alpha")
+
+        // Cancel changes nothing.
+        dial(app).at(315).tap()
+        XCTAssertTrue(pickTitle.waitForExistence(timeout: 5), "No “Pick a topic” (Cancel)")
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(use.label.hasPrefix("Keep \(name)"), "Reopened: \(use.label)")
+        inList("Beta").tap()
+        waitFor(use, label: "Use \(name) › Beta")
+        app.buttons["Cancel"].tap()
+        waitGone(pickTitle, "Pick a topic")
+        Thread.sleep(forTimeInterval: 0.6)
+        waitFor(any(app, "Readout"), label: "\(name) › Alpha")
+        XCTAssertTrue(chip(app, startingWith: "Alpha").isSelected, "Cancel changed the subtopic")
+        keep("33-after-cancel")
+
+        // A swipe changes nothing.
+        dial(app).at(315).tap()
+        XCTAssertTrue(pickTitle.waitForExistence(timeout: 5), "No “Pick a topic” (swipe)")
+        Thread.sleep(forTimeInterval: 0.8)
+        inList("Beta").tap()
+        waitFor(use, label: "Use \(name) › Beta")
+        let grab = pickTitle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        grab.press(forDuration: 0.05, thenDragTo: grab.withOffset(CGVector(dx: 0, dy: app.frame.height * 0.7)),
+                   withVelocity: .fast, thenHoldForDuration: 0)
+        waitGone(pickTitle, "Pick a topic after a swipe")
+        Thread.sleep(forTimeInterval: 0.6)
+        waitFor(any(app, "Readout"), label: "\(name) › Alpha")
+        XCTAssertTrue(chip(app, startingWith: "Alpha").isSelected, "A swipe changed the subtopic")
+        waitFor(any(app, "Status line"), label: "Your pick")
+        keep("34-after-swipe")
+
+        // Done: the toast names it.
+        app.buttons["filing-finish"].tap()
+        let toast = app.staticTexts["Saved to \(name) › Alpha"]
+        XCTAssertTrue(toast.waitForExistence(timeout: 5), "No “Saved to \(name) › Alpha” toast")
+        keep("35-done-toast")
+    }
+
+    // MARK: 11. Typing never locks you in
+
+    /// The owner's report (1.5 build 27): with the tag field open, nothing
+    /// else could be reached and the only button finished the bookmark.
+    /// Now, with the keyboard up: the page is there and live (a subtopic
+    /// chip selects, Title takes the typing over), the final button is not
+    /// on screen, and "Close keyboard" ends typing with everything kept.
+    func test11TypingNeverLocksYouIn() throws {
+        let fresh = "zz" + String((0..<5).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
+        let app = launch(Self.kaylaLink())
+        Thread.sleep(forTimeInterval: 2.0)
+        keep("40-add-rest")
+        XCTAssertTrue(readout(app).hasPrefix("Fitness"), "Expected the Fitness guess: \(readout(app))")
+
+        // The tag field, and a tag added.
+        app.buttons["New tag"].tap()
+        let field = app.textFields["New tag"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "No tag field")
+        settledAbove(app, field, "Tag field")
+        assertNoFinish(app, "the tag field open")
+        typeSlowly(app, fresh, keeping: field, "Tag field")
+        app.typeText("\n")
+        waitFor(message(app), label: "Added #\(fresh)")
+        settledAbove(app, field, "Tag field after Return")
+        Thread.sleep(forTimeInterval: 0.8)   // the page has scrolled
+        keep("41-tag-field-page-visible")
+
+        // The keyboard is still up, and the page is there above the dock.
+        let dockTop = field.frame.minY
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went after adding a tag")
+        assertNoFinish(app, "after adding a tag")
+        let readoutElement = any(app, "Readout")
+        XCTAssertTrue(readoutElement.isHittable, "The readout isn't on screen while typing")
+        XCTAssertLessThanOrEqual(readoutElement.frame.maxY, dockTop, "The readout is under the dock")
+        let subtopics = any(app, "Subtopics section")
+        XCTAssertTrue(subtopics.exists, "No Subtopics section while typing")
+        XCTAssertGreaterThanOrEqual(subtopics.frame.minY, readoutElement.frame.minY, "Subtopics clipped at the top")
+        XCTAssertLessThanOrEqual(subtopics.frame.maxY, dockTop, "Subtopics (\(subtopics.frame)) under the dock (\(dockTop))")
+        XCTAssertFalse(wheel(app).exists, "The wheel is still drawn while typing")
+
+        // A different subtopic: the readout follows, the keyboard stays.
+        let section = subtopics.frame
+        let candidates = app.buttons.allElementsBoundByIndex.filter {
+            section.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) && $0.isHittable && !$0.isSelected
+                && !$0.label.isEmpty && !$0.label.localizedCaseInsensitiveContains("subtopic")
+                && $0.frame.maxX <= app.frame.maxX - 8
+        }
+        guard let sub = candidates.first else { return XCTFail("No subtopic chip in reach while typing") }
+        let subName = sub.label.components(separatedBy: ",").first ?? sub.label
+        sub.tap()
+        waitFor(readoutElement, label: "Fitness › \(subName)")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "Tapping a subtopic closed the keyboard")
+        XCTAssertTrue(field.exists, "Tapping a subtopic closed the tag field")
+        assertNoFinish(app, "after a subtopic tap")
+        keep("42-subtopic-changed-keyboard-up")
+
+        // Title is there too: on a small phone a short push up of the page
+        // brings it out from behind the dock, the keyboard staying up.
+        let titleButton = any(app, "Title")
+        XCTAssertTrue(titleButton.exists, "No Title while typing")
+        if titleButton.frame.maxY > dockTop {
+            let start = any(app, "Tags section").coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -(titleButton.frame.maxY - dockTop + 24))),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertTrue(app.keyboards.firstMatch.exists, "Moving the page closed the keyboard")
+        }
+        XCTAssertTrue(titleButton.isHittable, "Title isn't in reach while typing")
+        XCTAssertLessThanOrEqual(titleButton.frame.maxY, field.frame.minY,
+                                 "Title (\(titleButton.frame)) under the dock (\(field.frame.minY))")
+
+        // Title takes the typing over, keyboard up.
+        titleButton.tap()
+        let title = any(app, "Title field")
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Tapping Title didn't move the typing there")
+        waitGone(field, "The tag field after moving to Title")
+        settledAbove(app, title, "Title field")
+        let before = title.value as? String ?? ""
+        typeSlowly(app, " zq", keeping: title, "Title field")
+        XCTAssertEqual(title.value as? String, before + " zq", "The title didn't take the typing")
+        assertNoFinish(app, "typing the title")
+        keep("43-title-typing")
+
+        // "Close keyboard": the wheel back, the tag on, the title kept.
+        app.buttons["Close keyboard"].tap()
+        waitGone(app.keyboards.firstMatch, "Keyboard after Close keyboard")
+        XCTAssertTrue(wheel(app).waitForExistence(timeout: 3), "The wheel didn't come back")
+        let finishButton = finish(app)
+        XCTAssertTrue(finishButton.waitForExistence(timeout: 3), "The final button didn't come back")
+        XCTAssertEqual(finishButton.label, finishLabel, "The final button's words")
+        XCTAssertTrue(app.buttons["#\(fresh), tag"].isSelected, "#\(fresh) not on after closing the keyboard")
+        XCTAssertTrue((any(app, "Title").value as? String ?? "").hasSuffix(" zq"), "The title wasn't kept")
+        waitFor(readoutElement, label: "Fitness › \(subName)")
+        Thread.sleep(forTimeInterval: 0.6)
+        keep("44-keyboard-closed")
+    }
+
+    /// The final button: never in reach while the keyboard is up.
+    private func assertNoFinish(_ app: XCUIApplication, _ when: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        // Not the keyboard's own return key, which a title field calls "Done".
+        let keys = app.keyboards.firstMatch
+        let top = keys.exists ? keys.frame.minY : app.frame.maxY
+        let inReach = finishes(app).filter { $0.isHittable && $0.frame.maxY <= top }
+        XCTAssertTrue(inReach.isEmpty, "The final button is in reach (\(when)): \(inReach.map(\.frame))",
+                      file: file, line: line)
     }
 }

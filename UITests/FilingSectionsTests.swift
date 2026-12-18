@@ -32,7 +32,7 @@ final class FilingSectionsTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-filingSections"] + extra
         app.launch()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 30), "No Done")
+        XCTAssertTrue(app.buttons["filing-finish"].waitForExistence(timeout: 30), "No Done")
         return app
     }
 
@@ -81,7 +81,7 @@ final class FilingSectionsTests: XCTestCase {
     /// Scrolls the page until `element` can be tapped (not under Done), and
     /// lets the scroll stop, so the tap lands on it rather than on the scroll.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement, up: Bool = true) {
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         for _ in 0..<4 {
             if element.exists, element.isHittable, !up || element.frame.maxY <= done.frame.minY - 8 { break }
             if up {
@@ -99,7 +99,7 @@ final class FilingSectionsTests: XCTestCase {
 
     func testSections() throws {
         let app = launch()
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         Thread.sleep(forTimeInterval: 2.5)   // past the first nudge
         keep("01-rest")
 
@@ -209,7 +209,8 @@ final class FilingSectionsTests: XCTestCase {
         Thread.sleep(forTimeInterval: 8)
         XCTAssertTrue(tagField.exists, "The tag field closed by itself")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went by itself")
-        XCTAssertTrue(done.exists, "Done went")
+        // The final button is not drawn while the keyboard is up.
+        XCTAssertFalse(done.exists, "The final button is there over the keyboard")
         keep("16-after-8s")
 
         // Return on the empty field closes it; the page is back.
@@ -247,8 +248,8 @@ final class FilingSectionsTests: XCTestCase {
             settledAbove(app, note, "Note field after line \(index + 1)")
         }
         keep("19-note-three-lines")
-        app.buttons["Hide keyboard"].tap()
-        waitGone(app.keyboards.firstMatch, "Keyboard after Hide keyboard")
+        app.buttons["Close keyboard"].tap()
+        waitGone(app.keyboards.firstMatch, "Keyboard after Close keyboard")
         XCTAssertTrue(app.buttons["Note"].waitForExistence(timeout: 3), "Note not back")
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 3), "No date control with a note")
         Thread.sleep(forTimeInterval: 0.8)

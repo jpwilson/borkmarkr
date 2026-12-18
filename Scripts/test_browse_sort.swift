@@ -24,11 +24,11 @@ enum BrowseSortTests {
         }
 
         // ── Labels are a cross-platform contract ──────────────────────────
-        expect(BrowseSort.borks.title == "Most borks", "the count option is Most borks")
+        expect(BrowseSort.borks.title == "Most bookmarks", "the count option is Most bookmarks")
         expect(BrowseSort.recent.title == "Most recent", "the recency option is Most recent")
         expect(BrowseSort.alpha.title == "A–Z", "the alphabetical option is A–Z, with an en dash")
         expect(BrowseSort.allCases.count == 3, "three options, no more")
-        expect(BrowseSort.fallback == .borks, "the default is Most borks — what Browse did before")
+        expect(BrowseSort.fallback == .borks, "the default is Most bookmarks — what Browse did before")
         expect(BrowseSort.named("alpha") == .alpha, "a persisted choice comes back")
         expect(BrowseSort.named("nonsense") == .borks, "a junk default falls back")
         expect(BrowseSort.named(nil) == .borks, "nothing persisted falls back")
@@ -48,11 +48,11 @@ enum BrowseSortTests {
 
         expect(
             BrowseSort.borks.orderedIDs(topics) == ["crypto", "fitness", "art", "custom.bouldering"],
-            "Most borks is count descending"
+            "Most bookmarks is count descending"
         )
         expect(
             BrowseSort.recent.orderedIDs(topics) == ["fitness", "art", "crypto", "custom.bouldering"],
-            "Most recent is newest bork first, and an empty topic is last"
+            "Most recent is newest bookmark first, and an empty topic is last"
         )
         expect(
             BrowseSort.alpha.orderedIDs(topics) == ["art", "custom.bouldering", "crypto", "fitness"],
@@ -66,7 +66,7 @@ enum BrowseSortTests {
         ]
         expect(
             BrowseSort.borks.orderedIDs(pinned) == ["garden", "crypto"],
-            "an onboarding interest still floats to the top of Most borks"
+            "an onboarding interest still floats to the top of Most bookmarks"
         )
         expect(
             BrowseSort.alpha.orderedIDs(pinned) == ["crypto", "garden"],
@@ -106,7 +106,7 @@ enum BrowseSortTests {
         ]
         expect(
             BrowseSort.borks.orderedIDs(sources) == ["instagram", "x", "web", "grok"],
-            "a source you have never saved from sinks to the bottom of Most borks"
+            "a source you have never saved from sinks to the bottom of Most bookmarks"
         )
         expect(
             BrowseSort.alpha.orderedIDs(sources) == ["grok", "instagram", "web", "x"],

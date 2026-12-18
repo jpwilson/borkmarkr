@@ -62,7 +62,15 @@ enum TopicShare {
     /// saved them — `count` is the size of the whole slice, not of the ten
     /// that get listed.
     static func countLine(topic: String, subtopic: String? = nil, count: Int) -> String {
-        "\(heading(topic: topic, subtopic: subtopic)) — \(Copy.countedBorks(count)) I saved with bookmarker"
+        "\(heading(topic: topic, subtopic: subtopic)) — \(sharedCount(count)) I saved with bookmarker"
+    }
+
+    /// The count in the shared message, worded as `docs/browse.js` words it
+    /// ("8 borks"), character for character. The rest of the app now says
+    /// "bookmarks" (`Copy.countedBorks`); this line changes together with
+    /// the web's, in one step, so the two never disagree.
+    static func sharedCount(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "bork" : "borks")"
     }
 
     /// The whole message.

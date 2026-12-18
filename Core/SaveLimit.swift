@@ -124,7 +124,7 @@ enum SaveLimit {
     /// another person is its owner putting it in a collection and turning that
     /// collection's link on. "Never shared" left the sentence when collections
     /// arrived — see *Shared collections* in DECISIONS.md.
-    static let privacyLead = "Your borks are always private."
+    static let privacyLead = "Your bookmarks are always private."
     static let privacyBody = "Never sold, never visible to anyone else — unless you choose to share a collection."
 
     // MARK: - Waiting
@@ -158,9 +158,9 @@ enum SaveLimit {
         guard !signedIn else { return nil }
         // Past the limit (borks saved before it existed, or kept from a
         // signed-in library), "50 of 20" reads as a bug. Say the fact instead.
-        if liveCount > limit { return "\(liveCount) borks on this phone" }
+        if liveCount > limit { return "\(liveCount) bookmarks on this phone" }
         return "\(liveCount) of \(limit)"
     }
 
-    static let youLine = "Without an account: 20 borks. Sign up for unlimited, backed up, and on the web."
+    static let youLine = "Without an account: 20 bookmarks. Sign up for unlimited, backed up, and on the web."
 }

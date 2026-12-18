@@ -70,7 +70,7 @@ enum LibraryPrompt: Equatable {
         case .sort(let count):
             return "\(Copy.countedBorks(count)) to sort"
         case .dialHint:
-            return "File every bork in one tap"
+            return "File every bookmark in one tap"
         }
     }
 

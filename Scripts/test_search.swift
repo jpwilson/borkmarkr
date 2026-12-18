@@ -115,7 +115,7 @@ enum SearchScopeTests {
         )
         expect(
             !hamstrings.matches(query: "fitness orzo", scopes: [.topics, .tags]),
-            "every term has to land somewhere — one miss fails the bork"
+            "every term has to land somewhere — one miss fails the bookmark"
         )
         expect(
             hamstrings.matches(query: "  running   hamstrings  ", scopes: .tags),
@@ -135,7 +135,7 @@ enum SearchScopeTests {
         let untagged = bork(title: "Loose note", topic: nil, subtopic: nil, tags: [])
         expect(
             !untagged.matches(query: "loose", scopes: .tags),
-            "a bork with no tags can never match the Tags scope"
+            "a bookmark with no tags can never match the Tags scope"
         )
         expect(
             untagged.matches(query: "loose", scopes: []),
@@ -145,32 +145,32 @@ enum SearchScopeTests {
         // MARK: Headline wording.
 
         expect(
-            SearchCopy.resultsHeadline(count: 12, query: "running", scopes: []) == "12 borks for “running”",
+            SearchCopy.resultsHeadline(count: 12, query: "running", scopes: []) == "12 bookmarks for “running”",
             "unscoped header"
         )
         expect(
             SearchCopy.resultsHeadline(count: 12, query: "running", scopes: .tags)
-                == "12 borks with the tag “running”",
+                == "12 bookmarks with the tag “running”",
             "tag header"
         )
         expect(
             SearchCopy.resultsHeadline(count: 1, query: "running", scopes: .subtopics)
-                == "1 bork in the subtopic “running”",
+                == "1 bookmark in the subtopic “running”",
             "subtopic header, singular"
         )
         expect(
             SearchCopy.resultsHeadline(count: 3, query: "running", scopes: .topics)
-                == "3 borks in the topic “running”",
+                == "3 bookmarks in the topic “running”",
             "topic header"
         )
         expect(
             SearchCopy.resultsHeadline(count: 3, query: "running", scopes: [.topics, .subtopics])
-                == "3 borks for “running” in topics, subtopics",
+                == "3 bookmarks for “running” in topics, subtopics",
             "plural scopes are listed in chip order"
         )
         expect(
             SearchCopy.resultsHeadline(count: 0, query: "  running  ", scopes: [])
-                == "0 borks for “running”",
+                == "0 bookmarks for “running”",
             "the header shows the trimmed query"
         )
         expect(

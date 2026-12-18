@@ -2256,3 +2256,93 @@ title. The plans and the design are in `release/web-upscale/` (git-ignored).
 - Not this round: the physically spinning wheel on the web, "More from this
   creator", renaming / merging / deleting tags, the long-tail SEO pages'
   wording.
+
+## A touch chooses; only a button that says so finishes (fix/filing-save-on-done, 1.5 build 26)
+
+The owner, 16 Dec 2026, on 1.5 (25) on their phone: "If I create a new topic or
+subtopic, as soon as I touch the subtopic, it saves. That's a major problem…
+You should be able to add topics and subtopics and tags and titles and all of
+that and then only click Done. It shouldn't automatically do that."
+
+Walking the same steps showed three things. In "Pick a topic", touching a
+subtopic closed the list at once. The screen underneath then said "Filed by
+you", though Done had not been pressed. And the subtopics just made in the list
+were missing from the Subtopics row ("0, None yet"), because the screen's
+catalog was a snapshot taken when it opened.
+
+- **"Pick a topic" never closes on a touch.** A touch on a subtopic or on
+  "Just Fitness" marks it and the list stays; a second touch on the marked
+  subtopic clears it. New topics and subtopics are created, marked, and the
+  list stays. One pinned coral button finishes: "Use Sports › Cycling". With
+  nothing chosen it reads "Keep Fitness › Mobility" (closes, changes nothing)
+  or is disabled. Cancel and a swipe down change nothing: the sheet holds the
+  choice itself and writes the caller's bindings only on that button. The
+  small top-right Done is gone, so there is no second "Done" under the filing
+  screen's.
+- **The share sheet's list follows the same rule**, with the same button.
+- **The filing screen learns what the list made.** When the list closes,
+  `FilingHost.refresh` reads the live topics and subtopics from the store and
+  hands `FilingState` a new catalog, and the selected subtopic is always in the
+  Subtopics row, in every mode.
+- **The status line says "Your pick" until Done.** "Filed by you" is kept for
+  a save the person filed earlier and has not changed on this screen.
+- Unchanged, on purpose: each change is still written as it is made, so a
+  crash or a swipe loses nothing, and a swipe still gives a toast with Undo.
+  The owner was told and can ask for a swipe to discard instead.
+- "Sort your borks" keeps its one tap per card; it is a different job.
+
+## A bookmark shows what it says, on the phone too (ios/post-words, 1.5 build 27)
+
+The owner reviewed the desktop site on 16 Dec 2026 (see "The web says what a
+bookmark is") and said of the phone: "if it translates to mobile, do that."
+
+- X posts keep their picture and date: `LinkPreview` merges X's oEmbed (words,
+  name, handle) with the page's Open Graph picture and time instead of
+  returning oEmbed alone. X and Threads saves are re-read once
+  (`EnrichmentPolicy.version(for:)` is 3 for them). An avatar is never drawn
+  as a post's picture.
+- Cards use the same four faces as the web (`Core/PostContent.swift`): a text
+  post shows its words and author on the topic's tint; the clay art is a
+  medallion on the filing line and the cover only of a save with nothing read.
+- The detail sheet shows the post's words, author and posted date.
+- A tag that is on carries a ✓, like a selected subtopic.
+- "SIDE QUEST" is followed by one line saying what one is.
+- The word is "bookmark" (its own commit, so it can be reverted alone). The
+  Shortcut phrase is now "Bookmark a link with bookmarker".
+
+## Typing in one field never locks you in, and the button says Bookmark (ios/post-words, 1.5 build 28)
+
+The owner, 17 Dec 2026, on build 27 with the tag field open: "You can't change
+your subtopic, go search for more, change the title, or anything. You've only
+got the Done option and if you press Done, that completes and saves the
+bookmark… wherever you are, you should be able to just continue editing the
+other parts as well. I hate that it locks you in… Also it shouldn't say Done,
+it should say Bookmark." And of cards: "If you've got a wall of text, I'd
+rather we keep half the wall of text and in the other half we put the clay
+drawing."
+
+- **The page stays while you type.** `FilingDock` no longer swaps the screen
+  for a one-line readout. Subtopics, Tags, Title, Note and Side quest stay in
+  the scroll view and stay live: a chip can be tapped and another field opened
+  without closing the keyboard. Only the wheel folds away; a readout line
+  stands in for it. The field being typed in is still drawn in the bottom
+  inset, on the keyboard, which is why the dock exists (1.4's field behind the
+  keyboard).
+- **The final button is not on screen while the keyboard is up**, and every
+  docked field has the same "Close keyboard" control. On an iPhone "Done" over
+  a keyboard means "finish typing"; ours finished the bookmark.
+- **The final button says "Bookmark"** for a new bookmark (Add sheet, share
+  sheet). "Edit save" keeps "Done".
+- **No picture: half the topic's clay drawing, half the post's words.** This
+  replaces 27's all-words card, on the owner's word. A words card whose title
+  would only repeat the author shows no title line and gives the room to the
+  words.
+- **Two faults found by wiping the simulator before testing.** A title with a
+  line break (every text post's stored `Name on X: "…"`) made the title field
+  rewrite the title and close the moment it opened: any line break was read as
+  Return. And typing a new title for such a post dropped the post's words,
+  which lived only in that title. A title the app made from the post is now
+  never offered as the person's own: the field opens empty ("Add your own
+  title"), and the words are kept in the post's text. A topic made while the
+  search keyboard was up was left behind the keyboard; the list now drops the
+  keyboard and scrolls to it.

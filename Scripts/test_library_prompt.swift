@@ -28,9 +28,9 @@ enum LibraryPromptTests {
         expect(pick(unsorted: 3, snoozedAt: 4) == nil, "and stays away as the count falls")
 
         // ── Each prompt on its own ────────────────────────────────────────
-        expect(pick(waiting: 3) == .waiting(count: 3), "waiting borks get the row")
+        expect(pick(waiting: 3) == .waiting(count: 3), "waiting bookmarks get the row")
         expect(pick(backupDue: true, live: 7) == .backup(liveCount: 7), "a due backup nudge gets the row")
-        expect(pick(unsorted: 8) == .sort(count: 8), "unfiled borks get the sort row")
+        expect(pick(unsorted: 8) == .sort(count: 8), "unfiled bookmarks get the sort row")
         expect(pick(unsorted: 5, snoozedAt: 4) == .sort(count: 5), "the sort row returns when the count rises past its snooze")
         expect(pick(dialHint: true) == .dialHint, "the dial hint shows when nothing else is due")
 
@@ -47,18 +47,18 @@ enum LibraryPromptTests {
 
         // ── Copy ──────────────────────────────────────────────────────────
         let sort = LibraryPrompt.sort(count: 8)
-        expect(sort.title == "8 borks to sort", "sort title, as the approved artboard")
+        expect(sort.title == "8 bookmarks to sort", "sort title, as the approved artboard")
         expect(sort.subtitle == "One tap each", "sort subtitle, as the approved artboard")
         expect(sort.action == "Sort", "sort action")
-        expect(LibraryPrompt.sort(count: 1).title == "1 bork to sort", "one bork is singular")
+        expect(LibraryPrompt.sort(count: 1).title == "1 bookmark to sort", "one bookmark is singular")
 
         let waiting = LibraryPrompt.waiting(count: 3)
-        expect(waiting.title == "3 borks waiting", "waiting title")
+        expect(waiting.title == "3 bookmarks waiting", "waiting title")
         expect(waiting.subtitle == "Sign up to keep them", "waiting subtitle, plural")
         expect(LibraryPrompt.waiting(count: 1).subtitle == "Sign up to keep it", "waiting subtitle, singular")
-        expect(waiting.spoken == "3 borks waiting — sign up to keep them.",
+        expect(waiting.spoken == "3 bookmarks waiting — sign up to keep them.",
                "VoiceOver hears SaveLimit's full sentence")
-        expect(!waiting.isDismissable, "waiting borks cannot be waved away")
+        expect(!waiting.isDismissable, "waiting bookmarks cannot be waved away")
 
         let early = LibraryPrompt.backup(liveCount: 5)
         expect(early.title == "Only on this phone", "below the counter floor it says where the library lives")
@@ -71,9 +71,9 @@ enum LibraryPromptTests {
                "VoiceOver hears SaveLimit's countdown sentence")
         expect(LibraryPrompt.backup(liveCount: 19).title == "1 save left", "one save is singular")
         let full = LibraryPrompt.backup(liveCount: 20)
-        expect(full.title == "20 borks on this phone", "at the limit it counts the real library")
+        expect(full.title == "20 bookmarks on this phone", "at the limit it counts the real library")
         expect(full.subtitle == "Sign up to keep saving", "and asks for the account")
-        expect(LibraryPrompt.backup(liveCount: 64).title == "64 borks on this phone",
+        expect(LibraryPrompt.backup(liveCount: 64).title == "64 bookmarks on this phone",
                "over the limit it still counts the real library, never \"64 of 20\"")
         expect(full.action == "Sign up", "backup action")
 

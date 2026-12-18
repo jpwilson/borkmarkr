@@ -193,11 +193,23 @@ struct NoteDot: View {
 
 /// The save card (grid): one shape for every kind of save (SYSTEM.md, Main.dc).
 ///
-/// White, hairline, radius 18, no shadow. A 4:3 cover flush to the top — the
-/// save's picture, or its topic's clay art (text posts from X and Threads too)
-/// — with the platform mark top-left and the running time bottom-right when
-/// known. Under it: the title, 15/20 semibold, always two lines' worth of
-/// space; then an 8 pt dot in the topic's mid and "Fitness › Mobility".
+/// White, hairline, radius 18, no shadow. A 4:3 cover flush to the top, which
+/// shows the post first (`PostContent.Face`):
+/// - **picture / video**: the post's picture (a ▶ and the running time when
+///   it plays), the platform mark top-left;
+/// - **words**: a post with no picture is half its topic's clay art (with
+///   the platform mark, as a bare card) and half what it says, on the
+///   topic's tint: who wrote it, then the words, faded where they run out
+///   (the owner, 17 Dec 2026: "keep half the wall of text and in the other
+///   half we put the clay drawing"). When its title would only be the
+///   byline ("Name on X", which the author row says), there is no title
+///   line and the words take its room too (`bylineCover`);
+/// - **bare**: neither, so the topic's clay art, with where it is from.
+///
+/// Under it: the title, 15/20 semibold, always two lines' worth of space;
+/// one line that is the post's own opening (picture and video cards, when it
+/// says more than the title) or when it was posted or saved; then the filing
+/// line with the topic's medallion.
 ///
 /// Every card in a row is the same height at a given width and text size, so
 /// the Library's grid lines up. VoiceOver reads it as one element.
@@ -205,17 +217,28 @@ struct BookmarkCard: View {
     let bookmark: Bookmark
 
     var body: some View {
+        let face = bookmark.face
+        // A words card whose title is only "Name on X" says it twice (the
+        // author row is right above): the title line goes and its room goes
+        // to the words.
+        let byline = face == .words && bookmark.wordsCardTitleIsByline
         VStack(alignment: .leading, spacing: 0) {
-            cover
-            VStack(alignment: .leading, spacing: 4) {
-                Text(bookmark.displayTitle)
-                    .textRole(.cardTitle, color: Tokens.ink)
-                    .lineLimit(2, reservesSpace: true)
-                    .multilineTextAlignment(.leading)
+            if byline {
+                bylineCover
+            } else {
+                cover(face)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                if !byline {
+                    title(face == .words ? bookmark.wordsCardTitle : bookmark.displayTitle)
+                }
+                Text(secondLine(face))
+                    .textRole(.meta)
+                    .lineLimit(1, reservesSpace: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 BookmarkFiling(bookmark: bookmark)
             }
-            .padding(.top, 9)
+            .padding(.top, byline ? 0 : 9)
             .padding(.horizontal, 12)
             .padding(.bottom, 11)
         }
@@ -226,26 +249,79 @@ struct BookmarkCard: View {
         .accessibilityLabel(BookmarkCard.spoken(bookmark))
     }
 
-    private var cover: some View {
+    /// The post's opening under a picture; otherwise when it went up.
+    private func secondLine(_ face: PostContent.Face) -> String {
+        if face == .picture || face == .video, let lead = bookmark.postLead { return lead }
+        return RelativeDate.postedOrSaved(saved: bookmark.savedAt, posted: bookmark.postedDate)
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text)
+            .textRole(.cardTitle, color: Tokens.ink)
+            .lineLimit(2, reservesSpace: true)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A words card with no title of its own: the clay art the size it is
+    /// on every words card (half the 4:3 cover), and the words taking the
+    /// rest of the cover and the title line's room (an invisible title
+    /// holds it, so the card is exactly as tall as its neighbours at any
+    /// text size).
+    private var bylineCover: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .aspectRatio(4 / 3, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+            title(bookmark.wordsCardTitle)
+                .hidden()
+                .padding(.top, 9)
+                .padding(.bottom, 3)
+        }
+        .overlay {
+            GeometryReader { space in
+                let clay = space.size.width * 3 / 8
+                VStack(spacing: 0) {
+                    ClayCover(topicID: bookmark.category?.id)
+                        .frame(height: clay)
+                    if let words = bookmark.postWords {
+                        WordsFace(bookmark: bookmark, words: words, showsBadge: false)
+                            .frame(height: max(0, space.size.height - clay))
+                    }
+                }
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            PlatformBadge(platform: bookmark.platform, size: 22, pageURL: bookmark.url)
+                .padding(8)
+        }
+        .clipped()
+    }
+
+    private func cover(_ face: PostContent.Face) -> some View {
         Color.clear
             .aspectRatio(4 / 3, contentMode: .fit)
             .frame(maxWidth: .infinity)
-            .overlay { CoverImage(url: bookmark.imageURL, topicID: bookmark.category?.id) }
+            .overlay { PostCover(bookmark: bookmark, face: face) }
             .overlay(alignment: .topLeading) {
                 PlatformBadge(platform: bookmark.platform, size: 22, pageURL: bookmark.url)
                     .padding(8)
             }
             .overlay(alignment: .bottomTrailing) {
-                if let duration = bookmark.durationLabel {
+                if face != .words, let duration = bookmark.durationLabel {
                     DurationChip(text: duration).padding(8)
                 }
             }
             .clipped()
     }
 
-    /// One sentence for VoiceOver: title, where it's filed, where it's from.
+    /// One sentence for VoiceOver: title, the post's opening, where it's
+    /// filed, where it's from.
     static func spoken(_ bookmark: Bookmark) -> String {
-        var parts = [bookmark.displayTitle]
+        var parts = [bookmark.face == .words ? bookmark.wordsCardTitle : bookmark.displayTitle]
+        if let lead = PostContent.lead(bookmark.postWords), !PostContent.sameOpening(parts[0], lead) {
+            parts.append(lead)
+        }
         parts.append(bookmark.isWaiting ? "Waiting for an account" : bookmark.filingPath)
         parts.append(bookmark.platform.name)
         if let duration = bookmark.durationLabel { parts.append("video, \(duration)") }
@@ -255,14 +331,210 @@ struct BookmarkCard: View {
 
     /// Kept for the Library's masonry until it moves to a grid: every card is
     /// now the same height at a given width — the 4:3 cover plus the text
-    /// block (9 + 40 + 4 + 18 + 11).
+    /// block (9 + 40 + 3 + 18 + 3 + 20 + 11).
     @MainActor
     static func cachedEstimate(for bookmark: Bookmark, columnWidth: CGFloat) -> CGFloat {
         estimatedHeight(for: bookmark, columnWidth: columnWidth)
     }
 
     static func estimatedHeight(for bookmark: Bookmark, columnWidth: CGFloat) -> CGFloat {
-        columnWidth * 0.75 + 82
+        columnWidth * 0.75 + 104
+    }
+}
+
+/// What fills a card's cover, by its face. A picture that never loads falls
+/// back to the words, then to the clay. Words alone share the cover with
+/// the clay: the art on top, the words under it.
+struct PostCover: View {
+    let bookmark: Bookmark
+    let face: PostContent.Face
+
+    var body: some View {
+        switch face {
+        case .picture, .video:
+            fallback
+                .overlay {
+                    // Screenshot captures only (DEBUG): never the picture.
+                    if let url = bookmark.imageURL, !ScreenshotDefaults.neutralCovers { RemoteImage(url: url) }
+                }
+                .overlay {
+                    if face == .video { PlayDisc() }
+                }
+                .frame(maxWidth: .infinity)
+                .clipped()
+        case .words:
+            if let words = bookmark.postWords {
+                GeometryReader { cover in
+                    VStack(spacing: 0) {
+                        ClayCover(topicID: bookmark.category?.id)
+                            .frame(height: cover.size.height / 2)
+                        WordsFace(bookmark: bookmark, words: words, showsBadge: false)
+                            .frame(height: cover.size.height / 2)
+                    }
+                }
+            } else {
+                ClayCover(topicID: bookmark.category?.id)
+            }
+        case .bare:
+            ClayCover(topicID: bookmark.category?.id)
+                .overlay(alignment: .bottomLeading) {
+                    if let url = bookmark.url {
+                        Text(bookmark.platform.untitledLabel(for: url))
+                            .font(Typo.ui(11.5, .semibold))
+                            .foregroundStyle(Tokens.ink)
+                            .lineLimit(1)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Tokens.surface, in: Capsule())
+                            .padding(8)
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var fallback: some View {
+        if let words = bookmark.postWords {
+            WordsFace(bookmark: bookmark, words: words)
+        } else {
+            ClayCover(topicID: bookmark.category?.id)
+        }
+    }
+}
+
+/// A post with no picture, shown by what it says: on its topic's tint, the
+/// platform mark (unless the card draws it elsewhere), the author (their
+/// picture when known, else a monogram), then the words, faded at the
+/// bottom where they run out.
+struct WordsFace: View {
+    let bookmark: Bookmark
+    let words: String
+    var showsBadge = true
+
+    var body: some View {
+        let palette = bookmark.category?.palette ?? NeutralPalette.value
+        VStack(alignment: .leading, spacing: showsBadge ? 7 : 5) {
+            PostAuthorRow(bookmark: bookmark, palette: palette, badge: 18, avatar: 20, showsBadge: showsBadge)
+            // A card is small: an empty line between paragraphs would spend
+            // a line of it on nothing, so paragraphs only start a new line.
+            // The words run on past the space and fade there (no "…"), so
+            // half a cover still shows two lines and the start of a third.
+            // An overlay, so the words' full height never sizes the face.
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .topLeading) {
+                    Text(words.replacingOccurrences(of: #"\n\s*\n+"#, with: "\n", options: .regularExpression))
+                        .font(Typo.ui(13.5, .medium))
+                        .foregroundStyle(Tokens.ink)
+                        .lineSpacing(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .clipped()
+                .mask {
+                    LinearGradient(stops: [.init(color: .black, location: 0.72),
+                                           .init(color: .black.opacity(0), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, showsBadge ? 10 : 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(palette.tint)
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
+/// The platform mark, the author's picture or monogram, the name and the
+/// @handle, in one line.
+struct PostAuthorRow: View {
+    let bookmark: Bookmark
+    let palette: CategoryPalette
+    var badge: CGFloat = 18
+    var avatar: CGFloat = 20
+    var nameSize: CGFloat = 12.5
+    var showsBadge = true
+
+    var body: some View {
+        let author = bookmark.postAuthor
+        HStack(spacing: 6) {
+            if showsBadge {
+                PlatformBadge(platform: bookmark.platform, size: badge, pageURL: bookmark.url)
+            }
+            PostAvatar(url: bookmark.avatarURL, letter: author.monogram, palette: palette, size: avatar)
+            Text(author.name ?? bookmark.platform.name)
+                .font(Typo.ui(nameSize, .semibold))
+                .foregroundStyle(Tokens.ink)
+                .lineLimit(1)
+                .layoutPriority(1)
+            if let handle = author.handle, handle.dropFirst().lowercased() != author.name?.lowercased() {
+                Text(handle)
+                    .font(Typo.ui(nameSize - 0.5, .medium))
+                    .foregroundStyle(Tokens.inkSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The author's picture in a circle, or their initial on white in the
+/// topic's deep colour until (or unless) it loads.
+struct PostAvatar: View {
+    let url: URL?
+    let letter: String?
+    let palette: CategoryPalette
+    var size: CGFloat = 20
+
+    var body: some View {
+        Circle()
+            .fill(Tokens.surface)
+            .overlay {
+                Text(letter ?? "•")
+                    .font(Typo.ui(size * 0.5, .bold))
+                    .foregroundStyle(palette.deep)
+            }
+            .overlay {
+                if let url, !ScreenshotDefaults.neutralCovers { RemoteImage(url: url) }
+            }
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay(Circle().stroke(Tokens.hairline, lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+}
+
+/// ▶ in a white disc, centred on a cover that plays.
+struct PlayDisc: View {
+    var size: CGFloat = 34
+
+    var body: some View {
+        Circle()
+            .fill(.white.opacity(0.92))
+            .frame(width: size, height: size)
+            .overlay {
+                Image(systemName: "play.fill")
+                    .font(.system(size: size * 0.38, weight: .bold))
+                    .foregroundStyle(Tokens.ink)
+                    .offset(x: size * 0.04)
+            }
+            .shadow(color: .black.opacity(0.18), radius: 4, y: 1)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A topic's clay art in a small circle: what marks a topic on a card.
+struct TopicMedallion: View {
+    let topicID: String?
+    var size: CGFloat = 20
+
+    var body: some View {
+        ClayCover(topicID: topicID)
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay(Circle().stroke(Tokens.hairline, lineWidth: 1))
+            .accessibilityHidden(true)
     }
 }
 
@@ -283,15 +555,19 @@ struct DurationChip: View {
 }
 
 /// The save row (list / compact density, Topic and Source pages, search): the
-/// card's content in one row — a 56 pt cover at radius 10, the title, the
+/// card's content in one row — a 56 pt thumb at radius 10, the title, one
+/// line of the post's own words when they say more than the title, the
 /// filing line and a meta line. White, hairline, radius 18, no shadow.
+///
+/// The thumb is the post's picture; for a save without one (words or not),
+/// the topic's clay art, the author staying on the meta line.
 struct BookmarkRow: View {
     let bookmark: Bookmark
     var showPlatformBadge: Bool = true
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            CoverImage(url: bookmark.imageURL, topicID: bookmark.category?.id)
+            thumb
                 .frame(width: 56, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: Tokens.thumbRadius, style: .continuous))
 
@@ -300,6 +576,11 @@ struct BookmarkRow: View {
                     .textRole(.cardTitle, color: Tokens.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
+                if let lead = bookmark.postLead {
+                    Text(lead)
+                        .textRole(.meta)
+                        .lineLimit(1)
+                }
                 BookmarkFiling(bookmark: bookmark)
                 HStack(spacing: 5) {
                     if showPlatformBadge {
@@ -320,8 +601,18 @@ struct BookmarkRow: View {
         .accessibilityLabel(BookmarkCard.spoken(bookmark))
     }
 
+    @ViewBuilder
+    private var thumb: some View {
+        switch bookmark.face {
+        case .picture, .video:
+            CoverImage(url: bookmark.imageURL, topicID: bookmark.category?.id)
+        case .words, .bare:
+            ClayCover(topicID: bookmark.category?.id)
+        }
+    }
+
     private var metaLine: String {
-        let when = RelativeDate.cardLine(saved: bookmark.savedAt, posted: bookmark.postedAt)
+        let when = RelativeDate.cardLine(saved: bookmark.savedAt, posted: bookmark.postedDate)
         guard let author = bookmark.displayAuthor else { return when }
         return "\(author) · \(when)"
     }
@@ -363,6 +654,18 @@ enum RelativeDate {
         guard let posted, !calendar.isDate(posted, inSameDayAs: saved) else { return liked }
         return "\(liked) · posted \(Self.calendar(posted))"
     }
+
+    /// "Posted Dec 16" when the post's date is known, else "Saved today" /
+    /// "Saved yesterday" / "Saved 3d ago" / "Saved Dec 3".
+    static func postedOrSaved(saved: Date, posted: Date?, now: Date = .now, calendar: Calendar = .current) -> String {
+        if let posted { return "Posted \(Self.calendar(posted))" }
+        switch label(for: saved, now: now, calendar: calendar) {
+        case "Today": return "Saved today"
+        case "Yesterday": return "Saved yesterday"
+        case let short where short.hasSuffix("d") && short.dropLast().allSatisfy(\.isNumber): return "Saved \(short) ago"
+        case let day: return "Saved \(day)"
+        }
+    }
 }
 
 /// The mark on a bork that is saved but not yet counted — it arrived over the
@@ -383,7 +686,7 @@ struct WaitingPill: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(Tokens.mutedControl, in: Capsule())
-        .accessibilityLabel("Waiting — sign up to keep this bork")
+        .accessibilityLabel("Waiting — sign up to keep this bookmark")
     }
 }
 
@@ -462,9 +765,10 @@ extension View {
     }
 }
 
-/// The filing line on every card and row: an 8 pt dot in the topic's mid and
-/// "Topic › Subtopic" in meta (13/18 secondary), one line. A waiting bork shows
-/// the Waiting pill instead; a bork with a note gets the note dot at the end.
+/// The filing line on every card and row: the topic's clay art as a 20 pt
+/// medallion (an 8 pt neutral dot when unfiled) and "Topic › Subtopic" in
+/// meta (13/18 secondary), one line. A waiting bork shows the Waiting pill
+/// instead; a bork with a note gets the note dot at the end.
 struct BookmarkFiling: View {
     let bookmark: Bookmark
 
@@ -473,7 +777,11 @@ struct BookmarkFiling: View {
             if bookmark.isWaiting {
                 WaitingPill()
             } else {
-                TopicDot(palette: bookmark.category?.palette ?? NeutralPalette.value)
+                if let topic = bookmark.category {
+                    TopicMedallion(topicID: topic.id)
+                } else {
+                    TopicDot(palette: NeutralPalette.value).frame(width: 20, height: 20)
+                }
                 Text(bookmark.filingPath)
                     .textRole(.meta)
                     .lineLimit(1)

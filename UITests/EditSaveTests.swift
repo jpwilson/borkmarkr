@@ -150,12 +150,31 @@ final class EditSaveTests: XCTestCase {
 
     /// Scrolls the page until `element` can be tapped clear of Done.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         for _ in 0..<5 {
             if element.exists, element.isHittable, element.frame.maxY <= done.frame.minY - 8 { break }
             app.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 0.8)
         }
+    }
+
+    /// The final button, and every button that says what it says.
+    private func finish(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["filing-finish"]
+    }
+
+    private func finishes(_ app: XCUIApplication) -> [XCUIElement] {
+        app.buttons.matching(identifier: "filing-finish").allElementsBoundByIndex
+    }
+
+    /// Never in reach while the keyboard is up (the keyboard's own return
+    /// key, which a title field calls "Done", aside).
+    private func assertNoFinish(_ app: XCUIApplication, _ when: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        let keys = app.keyboards.firstMatch
+        let top = keys.exists ? keys.frame.minY : app.frame.maxY
+        let inReach = finishes(app).filter { $0.isHittable && $0.frame.maxY <= top }
+        XCTAssertTrue(inReach.isEmpty, "The final button is in reach (\(when))", file: file, line: line)
     }
 
     private func keyboardAbove(_ app: XCUIApplication, _ element: XCUIElement, _ what: String) {
@@ -173,6 +192,9 @@ final class EditSaveTests: XCTestCase {
         var tagOn = ""
         var titleMark = ""
         var noteMark = ""
+        /// The stored title was one the app made from the post: the Title
+        /// section showed "Add your own title" and the field opened empty.
+        var titleWasMade = false
     }
 
     /// Subtopic, one tag off, one on, the title, the note. Leaves the
@@ -189,7 +211,7 @@ final class EditSaveTests: XCTestCase {
         let candidates = app.buttons.allElementsBoundByIndex
             .filter { section.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY))
                 && onScreen($0, app) && $0.isHittable && !$0.isSelected && !$0.label.isEmpty
-                && !$0.label.localizedCaseInsensitiveContains("subtopic") && $0.label != "Close search" }
+                && !$0.label.localizedCaseInsensitiveContains("subtopic") && $0.label != "Close keyboard" }
         guard let sub = candidates.first else {
             XCTFail("No subtopic chip in reach")
             return edits
@@ -225,35 +247,50 @@ final class EditSaveTests: XCTestCase {
         edits.titleMark = "zz\(Int.random(in: 100...999))"
         let titleButton = any(app, "Title")
         reveal(app, titleButton)
+        // A text post's stored title ("Name on X: \"…\"") is not offered as
+        // the person's: the section is empty, "Add your own title".
+        edits.titleWasMade = (titleButton.value as? String) == "Add your own title"
         titleButton.tap()
         let title = any(app, "Title field")
         XCTAssertTrue(title.waitForExistence(timeout: 5), "No title field")
         keyboardAbove(app, title, "Title field")
-        app.typeText(" " + edits.titleMark)
+        if edits.titleWasMade {
+            let opened = title.value as? String ?? ""
+            XCTAssertTrue(opened.isEmpty || opened == "Add your own title", "The field didn't open empty: “\(opened)”")
+            app.typeText(edits.titleMark)
+        } else {
+            app.typeText(" " + edits.titleMark)
+        }
         if shots { keep("04-title-typing") }
-        app.typeText("\n")
-        waitGone(app.keyboards.firstMatch, "Keyboard after the title")
 
-        // Note: a line added (or the first one).
+        // With the keyboard up: no final button, the page live above the
+        // dock, and the Note one tap away (the typing moves there).
+        assertNoFinish(app, "typing the title")
+        let dockTop = title.frame.minY - 30
+        XCTAssertTrue(any(app, "Tags section").exists, "No Tags section while typing")
+        XCTAssertLessThanOrEqual(any(app, "Tags section").frame.maxY, dockTop, "Tags under the dock")
         edits.noteMark = "Note \(Int.random(in: 100...999))"
         let noteButton = any(app, "Note")
-        reveal(app, noteButton)
+        XCTAssertTrue(noteButton.isHittable && noteButton.frame.maxY <= dockTop, "The Note isn't in reach while typing")
         noteButton.tap()
         let note = any(app, "Note field")
         XCTAssertTrue(note.waitForExistence(timeout: 5), "No note field")
+        waitGone(title, "The title field after moving to the Note")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went moving to the Note")
         keyboardAbove(app, note, "Note field")
         let existing = note.value as? String ?? ""
         let placeholder = existing.isEmpty || existing.hasPrefix("Why did you")
         app.typeText(placeholder ? edits.noteMark : "\n" + edits.noteMark)
         if shots { keep("05-note-typing") }
-        app.buttons["Hide keyboard"].tap()
+        app.buttons["Close keyboard"].tap()
         waitGone(app.keyboards.firstMatch, "Keyboard after the note")
         Thread.sleep(forTimeInterval: 0.6)
         return edits
     }
 
     private func pressDone(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons["Done"].tap()
+        XCTAssertEqual(app.buttons["filing-finish"].label, "Done", "“Edit save”'s final button doesn't say Done")
+        app.buttons["filing-finish"].tap()
         let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Filed to'")).firstMatch
         XCTAssertTrue(toast.waitForExistence(timeout: 5), "No “Filed to …” toast")
         XCTAssertTrue(app.buttons["Undo"].exists, "No Undo on the toast")
@@ -276,6 +313,8 @@ final class EditSaveTests: XCTestCase {
         waitForEditor(app)
         keep("01-edit-save")
         var edits = makeEdits(app, shots: true)
+        // On a fresh install the newest save is the seeded text post.
+        XCTAssertTrue(edits.titleWasMade, "Expected the text post's made title to open as “Add your own title”")
         let toast = pressDone(app)
         XCTAssertEqual(toast.label, "Filed to \(edits.filing)", "Toast")
         keep("06-done-toast")
@@ -293,6 +332,8 @@ final class EditSaveTests: XCTestCase {
         _ = pressDone(app)
         waitFor(any(app, "Detail topic"), label: edits.filing)
         XCTAssertTrue(detailTitle(app).contains(edits.titleMark), "Title “\(detailTitle(app))” not changed")
+        // A text post's words lived in its made title: a typed title keeps them.
+        XCTAssertTrue(any(app, "Detail words").exists, "The post's words went with the old title")
         XCTAssertTrue(detailNote(app).contains(edits.noteMark), "Note “\(detailNote(app))” not changed")
         let tags = detailTags(app)
         XCTAssertFalse(tags.contains(edits.tagOff), "\(edits.tagOff) still on: \(tags)")
@@ -311,7 +352,7 @@ final class EditSaveTests: XCTestCase {
         waitForEditor(app)
         keep("09-tag-tap-opens-editor")
         XCTAssertTrue(app.buttons["#\(first), tag"].isSelected, "\(first) is off in the editor")
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         waitGone(app.staticTexts["Edit save"], "Edit save")
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertEqual(detailTags(app), tags0, "A tag tap changed the tags")
@@ -345,7 +386,7 @@ final class EditSaveTests: XCTestCase {
         edit.tap()
         waitForEditor(app)
         keep("12-hold-edit-save")
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         let toast = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Filed to' OR label == 'Saved to your library'")).firstMatch
         XCTAssertTrue(toast.waitForExistence(timeout: 5), "No toast after Done")
         XCTAssertTrue(app.buttons["Undo"].exists, "No Undo on the toast")
@@ -384,13 +425,19 @@ final class EditSaveTests: XCTestCase {
         let keyboard = app.keyboards.firstMatch
         if keyboard.exists { XCTAssertLessThan(frame.maxY, keyboard.frame.minY, "Cycling is under the keyboard") }
         cycling.tap()
+        // A touch selects; the list stays until "Use …".
+        let use = app.buttons["picker-use"]
+        waitFor(use, label: "Use Sports › Cycling")
+        XCTAssertTrue(app.staticTexts["Pick a topic"].exists, "The list closed on a touch")
+        XCTAssertTrue(cycling.isSelected, "Cycling not selected in the list")
+        use.tap()
         waitGone(app.staticTexts["Pick a topic"], "Pick a topic")
         waitFor(any(app, "Readout"), label: "Sports › Cycling", timeout: 6)
         Thread.sleep(forTimeInterval: 0.8)
         keep("16-picked-cycling")
 
         // Swiped away: kept, with Undo; Undo puts it back.
-        app.buttons["Done"].tap()
+        app.buttons["filing-finish"].tap()
         let undo = app.buttons["Undo"]
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "No Undo")
         undo.tap()

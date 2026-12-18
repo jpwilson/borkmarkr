@@ -31,6 +31,65 @@ final class LinkPreviewTests: XCTestCase {
                        "just setting up my twttr & more second line")
     }
 
+    /// X's oEmbed gives the words; X's page gives the picture and the time.
+    func testXKeepsThePagesPictureAndTime() throws {
+        let json = #"""
+        {"url":"https://x.com/sample/status/2133000000000000001","author_name":"Sample Person","author_url":"https://x.com/sample","html":"<blockquote class=\"twitter-tweet\"><p lang=\"en\" dir=\"ltr\">A long post about agents</p>&mdash; Sample Person (@sample) <a href=\"https://x.com/sample/status/2133000000000000001\">December 16, 2026</a></blockquote>","type":"rich","provider_name":"X","version":"1.0"}
+        """#
+        let oembed = try XCTUnwrap(LinkPreview.parseOEmbed(Data(json.utf8), platform: .x))
+        let html = #"""
+        <meta property="article:published_time" content="2026-12-16T16:10:12.000Z"/>
+        <meta property="og:title" content="Sample Person (@sample) on X"/>
+        <meta property="og:description" content="A long post about agents"/>
+        <meta property="og:image" content="https://pbs.twimg.com/media/Abc123.jpg"/>
+        """#
+        let page = LinkPreview.parse(html: html, base: URL(string: "https://x.com/sample/status/2133000000000000001")!)
+        let merged = LinkPreview.mergedX(oembed: oembed, page: page)
+        XCTAssertEqual(merged.author, "@sample")
+        XCTAssertEqual(merged.description, "A long post about agents")
+        XCTAssertTrue(merged.title?.hasPrefix("Sample Person on X:") == true)
+        XCTAssertEqual(merged.imageURL?.absoluteString, "https://pbs.twimg.com/media/Abc123.jpg")
+        XCTAssertEqual(merged.publishedAt, ISO8601DateFormatter().date(from: "2026-12-16T16:10:12Z"))
+        // No page: oEmbed alone, as before.
+        XCTAssertNil(LinkPreview.mergedX(oembed: oembed, page: nil).imageURL)
+    }
+
+    /// A text-only post's page picture is its author: kept, never the cover.
+    func testAnAvatarIsNeverThePostsPicture() {
+        let avatar = "https://pbs.twimg.com/profile_images/1/abc_400x400.jpg"
+        let photo = "https://pbs.twimg.com/media/Abc123.jpg"
+        XCTAssertTrue(PostContent.isAvatar(avatar))
+        XCTAssertFalse(PostContent.isAvatar(photo))
+        let post = Bookmark(url: URL(string: "https://x.com/sample/status/2133000000000000001")!, title: "t")
+        post.imageURLString = avatar
+        XCTAssertNil(post.imageURL)
+        XCTAssertEqual(post.avatarURL?.absoluteString, avatar)
+        post.imageURLString = photo
+        XCTAssertEqual(post.imageURL?.absoluteString, photo)
+        XCTAssertNil(post.avatarURL)
+        // A later read never swaps a picture for an avatar, but fills a gap.
+        XCTAssertEqual(PostContent.keptImage(current: photo, incoming: avatar), photo)
+        XCTAssertEqual(PostContent.keptImage(current: nil, incoming: avatar), avatar)
+        XCTAssertEqual(PostContent.keptImage(current: avatar, incoming: photo), photo)
+        XCTAssertEqual(PostContent.keptImage(current: photo, incoming: nil), photo)
+    }
+
+    /// X and TikTok IDs carry the time the post went up.
+    func testPostedDateFromTheID() throws {
+        let x = PostContent.postedAt(from: URL(string: "https://x.com/sample/status/2133000000000000001"))
+        XCTAssertEqual(try XCTUnwrap(x).timeIntervalSince1970, 1_797_381_803.88, accuracy: 0.001)
+        // Before November 2010 an ID is a plain counter.
+        XCTAssertNil(PostContent.postedAt(from: URL(string: "https://x.com/jack/status/20")))
+        // TikTok: seconds in the top 32 bits.
+        let tiktok = PostContent.postedAt(from: URL(string: "https://www.tiktok.com/@sample/video/7448000000000000000"))
+        XCTAssertEqual(try XCTUnwrap(tiktok).timeIntervalSince1970, TimeInterval(UInt64(7_448_000_000_000_000_000) >> 32))
+        XCTAssertNil(PostContent.postedAt(from: URL(string: "https://example.com/status/2133000000000000001")))
+        // A date the page gave wins over the ID.
+        let saved = Bookmark(url: URL(string: "https://x.com/sample/status/2133000000000000001")!, title: "t",
+                             postedAt: Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(saved.postedDate, Date(timeIntervalSince1970: 0))
+    }
+
     func testGarbageIsNotAPreview() {
         XCTAssertNil(LinkPreview.parseOEmbed(Data("<html>login</html>".utf8), platform: .tiktok))
         XCTAssertNil(LinkPreview.parseOEmbed(Data(#"{"html":"<div></div>"}"#.utf8), platform: .x))

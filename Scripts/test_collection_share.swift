@@ -75,9 +75,9 @@ enum CollectionShareTests {
         // ── Names ─────────────────────────────────────────────────────────
         expect(CollectionShare.defaultName(topic: "Fitness › Mobility", count: 8) == "Fitness › Mobility",
                "a topic share is named for the topic")
-        expect(CollectionShare.defaultName(topic: "  ", count: 8) == "8 borks from bookmarker",
+        expect(CollectionShare.defaultName(topic: "  ", count: 8) == "8 bookmarks from bookmarker",
                "a blank topic is no topic")
-        expect(CollectionShare.defaultName(count: 1) == "1 bork from bookmarker", "one bork is not 1 borks")
+        expect(CollectionShare.defaultName(count: 1) == "1 bookmark from bookmarker", "one bookmark is not 1 bookmarks")
         let long = String(repeating: "a", count: 100)
         expect(CollectionShare.defaultName(topic: long, count: 1).count == 80,
                "a name is cut at the server's 80")
@@ -110,7 +110,7 @@ enum CollectionShareTests {
         )
         expect(forever == """
             Hip rehab — week 1
-            8 borks I saved with bookmarker
+            8 bookmarks I saved with bookmarker
             https://bookmarker.lol/c/abc123def456
             """, "name, count, link — and nothing about expiry when there is none")
 
@@ -121,7 +121,7 @@ enum CollectionShareTests {
         let lines = closing.split(separator: "\n", omittingEmptySubsequences: false)
         expect(lines.count == 5 && lines[3] == "" && lines[4].hasPrefix("Link open until "),
                "an expiry adds a blank line and the closing day")
-        expect(lines[1] == "1 bork I saved with bookmarker", "one bork, singular, in the message too")
+        expect(lines[1] == "1 bookmark I saved with bookmarker", "one bookmark, singular, in the message too")
         expect(closing.contains("https://bookmarker.lol/c/abc123def456"),
                "the link is printed whole — it is the one thing that has to work")
 
@@ -193,7 +193,7 @@ enum CollectionShareTests {
 
         // ── Wire: saving one ──────────────────────────────────────────────
         let savedAll = try! CollectionShare.saved(from: Data(#"{"added":8,"skipped":0}"#.utf8))
-        expect(savedAll?.line == "8 borks added to your library.", "all new")
+        expect(savedAll?.line == "8 bookmarks added to your library.", "all new")
         let savedSome = try! CollectionShare.saved(from: Data(#"{"added":3,"skipped":5}"#.utf8))
         expect(savedSome?.line == "3 added, 5 already in your library.", "some new")
         let savedNone = try! CollectionShare.saved(from: Data(#"{"added":0,"skipped":4}"#.utf8))

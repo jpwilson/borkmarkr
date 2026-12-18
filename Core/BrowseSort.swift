@@ -18,7 +18,7 @@ enum BrowseSort: String, CaseIterable, Sendable {
     /// Chip label. Identical on iOS and on the web.
     var title: String {
         switch self {
-        case .borks: "Most borks"
+        case .borks: "Most bookmarks"
         case .recent: "Most recent"
         case .alpha: "A–Z"
         }

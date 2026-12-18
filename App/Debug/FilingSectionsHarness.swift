@@ -52,19 +52,12 @@ struct FilingSectionsHarness: View {
 
     var body: some View {
         GeometryReader { screen in
-            FilingDock(docked: $docked) {
-                page(wheel: Self.wheel(for: screen.size.width))
-            } whileTyping: {
-                VStack(spacing: 10) {
-                    header
-                    FilingReadout(topicID: Self.topic, subtopic: selectedSub, compact: true, style: style)
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
+            FilingDock(docked: $docked) { typing in
+                page(wheel: Self.wheel(for: screen.size.width), typing: typing)
             } dock: { typing in
                 docked(typing)
             } bar: {
-                FilingDoneBar(style: style) {
+                FilingDoneBar(style: style, title: QuickFileCopy.bookmark, identifier: QuickFileCopy.finishID) {
                     docked = nil
                     log = "Done tapped"
                 }
@@ -77,10 +70,8 @@ struct FilingSectionsHarness: View {
             refreshTags()
         }
         .onChange(of: docked) { _, now in
-            guard now == nil else { return }
-            subQuery = ""
-            tagQuery = ""
-            echo = nil
+            if now != .subtopicSearch { subQuery = "" }
+            if now != .tagField { echo = nil }
         }
     }
 
@@ -92,24 +83,47 @@ struct FilingSectionsHarness: View {
 
     // MARK: The page
 
-    private func page(wheel: CGFloat) -> some View {
+    private func page(wheel: CGFloat, typing: FilingPageTyping) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             header
             savedRow
-            FilingStatusLine(status: .guess(reason: "the title mentions “mobility”"), style: style)
-            Circle()
-                .fill(QuickFileStyle.palette(for: Self.topic).tint)
-                .overlay(Text("wheel \(Int(wheel))").font(style.ui(13, .semibold))
-                    .foregroundStyle(QuickFileStyle.palette(for: Self.topic).deep))
-                .frame(width: wheel, height: wheel)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            FilingReadout(topicID: Self.topic, subtopic: selectedSub, style: style)
-            subtopics(typing: nil)
-            tags(typing: nil)
-            FilingTitleField(title: $title, style: style) { docked = .title }
-                .padding(.top, 4)
-            FilingNoteField(note: $note, date: $noteDate, style: style) { docked = .note }
+            if typing.isTyping {
+                FilingReadout(topicID: Self.topic, subtopic: selectedSub, compact: true, style: style,
+                              onTap: typing.closeToWheel)
+            } else {
+                FilingStatusLine(status: .guess(reason: "the title mentions “mobility”"), style: style)
+                Circle()
+                    .fill(QuickFileStyle.palette(for: Self.topic).tint)
+                    .overlay(Text("wheel \(Int(wheel))").font(style.ui(13, .semibold))
+                        .foregroundStyle(QuickFileStyle.palette(for: Self.topic).deep))
+                    .frame(width: wheel, height: wheel)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+                FilingReadout(topicID: Self.topic, subtopic: selectedSub, style: style)
+            }
+            if typing.field == .subtopicSearch {
+                FilingDockedLabel(text: "SUBTOPICS", field: .subtopicSearch, style: style)
+            } else {
+                subtopics(typing: nil)
+            }
+            if typing.field == .tagField {
+                FilingDockedLabel(text: "TAGS", field: .tagField, style: style)
+            } else {
+                tags(typing: nil)
+            }
+            Group {
+                if typing.field == .title {
+                    FilingDockedLabel(text: "TITLE", field: .title, style: style)
+                } else {
+                    FilingTitleField(title: $title, style: style) { docked = .title }
+                }
+            }
+            .padding(.top, 4)
+            if typing.field == .note {
+                FilingDockedLabel(text: "NOTE", field: .note, style: style)
+            } else {
+                FilingNoteField(note: $note, date: $noteDate, style: style) { docked = .note }
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)

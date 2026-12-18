@@ -13,8 +13,10 @@ import SwiftUI
 ///
 /// **Typing** never happens in the scroll view: `FilingDock` draws the field
 /// being typed in (tag field, subtopic search, title, note) just above the
-/// keyboard, with the saved row and a one-line readout above it. Losing
-/// focus writes the title and note at once (`commitText`).
+/// keyboard, with "Close keyboard" at its right end and no final button.
+/// The page stays above it, live, with the wheel folded into a one-line
+/// readout. Moving or closing the typing writes the title and note at once
+/// (`commitText`).
 ///
 /// **The wheel** is sized from the screen's resting size (no keyboard):
 /// 286 pt on a 440 × 956 phone, where the wheel, both rails and the Title
@@ -39,8 +41,12 @@ struct FilingScreen<Header: View>: View {
     let onAllTopics: () -> Void
     /// "+ New side quest". The host creates it, then `state.toggleQuest`s it.
     let onNewQuest: () -> Void
-    /// Done. Anything half-typed has been entered and written by then.
+    /// The final button. Anything half-typed has been entered and written
+    /// by then.
     let onDone: () -> Void
+    /// What the final button says: "Bookmark" for a new one (the Add
+    /// sheet), "Done" in "Edit save".
+    let finishTitle: String
     let header: Header
 
     @Environment(\.accent) private var accent
@@ -69,6 +75,7 @@ struct FilingScreen<Header: View>: View {
 
     init(state: FilingState, bookmark: Bookmark, rowNote: String? = nil, quests: [Mission],
          onAllTopics: @escaping () -> Void, onNewQuest: @escaping () -> Void,
+         finishTitle: String = QuickFileCopy.bookmark,
          onDone: @escaping () -> Void, @ViewBuilder header: () -> Header) {
         self.state = state
         self.bookmark = bookmark
@@ -76,6 +83,7 @@ struct FilingScreen<Header: View>: View {
         self.quests = quests
         self.onAllTopics = onAllTopics
         self.onNewQuest = onNewQuest
+        self.finishTitle = finishTitle
         self.onDone = onDone
         self.header = header()
     }
@@ -89,19 +97,13 @@ struct FilingScreen<Header: View>: View {
         VStack(spacing: 0) {
             header
                 .padding(.horizontal, Self.gutter)
-            FilingDock(docked: $docked, gutter: Self.gutter) {
-                page
-            } whileTyping: {
-                VStack(spacing: 10) {
-                    savedRow
-                    FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, compact: true, style: style)
-                }
-                .padding(.horizontal, Self.gutter)
-                .padding(.top, 8)
+            FilingDock(docked: $docked, gutter: Self.gutter) { typing in
+                page(typing)
             } dock: { typing in
                 docked(typing)
             } bar: {
-                FilingDoneBar(style: style, gutter: Self.gutter, action: done)
+                FilingDoneBar(style: style, gutter: Self.gutter, title: finishTitle,
+                              identifier: QuickFileCopy.finishID, action: done)
             }
             .background {
                 // The resting size: the keyboard doesn't change it.
@@ -115,10 +117,11 @@ struct FilingScreen<Header: View>: View {
         }
         .background(QuickFileStyle.paper)
         .onChange(of: docked) { _, now in
-            guard now == nil else { return }
-            subQuery = ""
-            tagQuery = ""
-            echo = nil
+            // The typing moved or the keyboard closed: the title and note
+            // are written; a search is over; a half-typed tag stays (it is
+            // entered with the bookmark, and shows on "+ Tag").
+            if now != .subtopicSearch { subQuery = "" }
+            if now != .tagField { echo = nil }
             state.commitText()
         }
         .onChange(of: state.wheel.unwrapped, initial: true) { _, _ in preloadArt() }
@@ -133,40 +136,74 @@ struct FilingScreen<Header: View>: View {
 
     // MARK: The page
 
-    private var page: some View {
+    /// The whole page, always. While a field is docked the wheel (and the
+    /// status line over it) folds away and the readout stands in for it,
+    /// and the docked section shows only its label; everything else stays
+    /// live (`FilingDock`).
+    private func page(_ typing: FilingPageTyping) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             savedRow
-            FilingStatusLine(status: state.status, aiSuggestion: state.aiSuggestion?.line, style: style,
-                             onAI: { state.applySuggestion() })
-                // One fixed height, so the "AI suggests" chip arriving
-                // (its 44 pt target is taller than the line) never pushes
-                // the wheel down; the target overhangs a little, on top.
-                .frame(height: 30)
-                .zIndex(1)
-                .padding(.top, 4)
-            QuickFileWheelView(wheel: state.wheel, style: style, diameter: wheelDiameter,
-                               actions: [QuickFileWheelAction(QuickFileCopy.done, perform: done)])
-                .id(ObjectIdentifier(state.wheel))
-                #if DEBUG
-                .overlay(alignment: .topLeading) {
-                    Color.clear.frame(width: 1, height: 1)
-                        .accessibilityElement()
-                        .accessibilityIdentifier("Resting height")
-                        .accessibilityLabel("\(Int(resting.height))")
+            if typing.isTyping {
+                FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, compact: true, style: style,
+                              onTap: typing.closeToWheel)
+                    .padding(.top, 6)
+            } else {
+                FilingStatusLine(status: state.status, aiSuggestion: state.aiSuggestion?.line, style: style,
+                                 onAI: { state.applySuggestion() })
+                    // One fixed height, so the "AI suggests" chip arriving
+                    // (its 44 pt target is taller than the line) never pushes
+                    // the wheel down; the target overhangs a little, on top.
+                    .frame(height: 30)
+                    .zIndex(1)
+                    .padding(.top, 4)
+                QuickFileWheelView(wheel: state.wheel, style: style, diameter: wheelDiameter,
+                                   actions: [QuickFileWheelAction(finishTitle, perform: done)])
+                    .id(ObjectIdentifier(state.wheel))
+                    #if DEBUG
+                    .overlay(alignment: .topLeading) {
+                        Color.clear.frame(width: 1, height: 1)
+                            .accessibilityElement()
+                            .accessibilityIdentifier("Resting height")
+                            .accessibilityLabel("\(Int(resting.height))")
+                    }
+                    #endif
+                    .frame(maxWidth: .infinity)
+                FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, style: style)
+            }
+            Group {
+                if typing.field == .subtopicSearch {
+                    FilingDockedLabel(text: "SUBTOPICS", field: .subtopicSearch, style: style)
+                } else {
+                    subtopics(typing: nil)
                 }
-                #endif
-                .frame(maxWidth: .infinity)
-            FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, style: style)
-            subtopics(typing: nil)
-                .accessibilityIdentifier("Subtopics section")
-                .padding(.top, 2)
-            tags(typing: nil)
-                .accessibilityIdentifier("Tags section")
-                .padding(.top, 2)
-            FilingTitleField(title: titleBinding, style: style) { docked = .title }
-                .padding(.top, 6)
-            FilingNoteField(note: noteBinding, date: noteDateBinding, style: style) { docked = .note }
-                .padding(.top, 12)
+            }
+            .accessibilityIdentifier("Subtopics section")
+            .padding(.top, 2)
+            Group {
+                if typing.field == .tagField {
+                    FilingDockedLabel(text: "TAGS", field: .tagField, style: style)
+                } else {
+                    tags(typing: nil)
+                }
+            }
+            .accessibilityIdentifier("Tags section")
+            .padding(.top, 2)
+            Group {
+                if typing.field == .title {
+                    FilingDockedLabel(text: "TITLE", field: .title, style: style)
+                } else {
+                    FilingTitleField(title: titleBinding, style: style) { docked = .title }
+                }
+            }
+            .padding(.top, 6)
+            Group {
+                if typing.field == .note {
+                    FilingDockedLabel(text: "NOTE", field: .note, style: style)
+                } else {
+                    FilingNoteField(note: noteBinding, date: noteDateBinding, style: style) { docked = .note }
+                }
+            }
+            .padding(.top, 12)
             SideQuestRow(quests: quests, selected: state.questIDs, style: style, edge: Self.gutter,
                          onToggle: { state.toggleQuest($0) }, onNew: onNewQuest)
                 .padding(.top, 18)
@@ -188,7 +225,9 @@ struct FilingScreen<Header: View>: View {
                 .frame(width: 44, height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: Tokens.thumbRadius, style: .continuous))
             VStack(alignment: .leading, spacing: 0) {
-                Text(shown.isEmpty ? bookmark.title : shown)
+                // No title of the person's own: the one the card shows, not
+                // the raw stored one ("Name on X: \"…\"").
+                Text(shown.isEmpty ? cardTitle : shown)
                     .textRole(.cardTitle, color: Tokens.ink)
                     .lineLimit(1)
                 (Text(meta) + Text(rowNote.map { " · \($0)" } ?? ""))
@@ -205,6 +244,10 @@ struct FilingScreen<Header: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("Saved row")
         .animation(.easeOut(duration: 0.2), value: shown)
+    }
+
+    private var cardTitle: String {
+        bookmark.face == .words ? bookmark.wordsCardTitle : bookmark.displayTitle
     }
 
     // MARK: Sections
@@ -290,11 +333,11 @@ struct FilingScreen<Header: View>: View {
 
     // MARK: Done
 
-    /// A tag half-typed in the field is entered (it is on screen, so it is
-    /// what the person meant), the title and note are written, then the host
-    /// closes.
+    /// A tag half-typed in the field is entered (it is on screen, on
+    /// "+ Tag", so it is what the person meant), the title and note are
+    /// written, then the host closes.
     private func done() {
-        if docked == .tagField, !tagQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if !tagQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             _ = state.enterTag(tagQuery)
             tagQuery = ""
         }

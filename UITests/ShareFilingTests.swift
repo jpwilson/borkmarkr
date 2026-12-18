@@ -90,12 +90,31 @@ final class ShareFilingTests: XCTestCase {
 
     /// Scrolls the page until `element` can be tapped clear of Done.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         for _ in 0..<5 {
             if element.exists, element.isHittable, element.frame.maxY <= done.frame.minY - 8 { break }
             app.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 0.8)
         }
+    }
+
+    /// The final button, and every button that says what it says.
+    private func finish(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["filing-finish"]
+    }
+
+    private func finishes(_ app: XCUIApplication) -> [XCUIElement] {
+        app.buttons.matching(identifier: "filing-finish").allElementsBoundByIndex
+    }
+
+    /// Never in reach while the keyboard is up (the keyboard's own return
+    /// key, which a title field calls "Done", aside).
+    private func assertNoFinish(_ app: XCUIApplication, _ when: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        let keys = app.keyboards.firstMatch
+        let top = keys.exists ? keys.frame.minY : app.frame.maxY
+        let inReach = finishes(app).filter { $0.isHittable && $0.frame.maxY <= top }
+        XCTAssertTrue(inReach.isEmpty, "The final button is in reach (\(when))", file: file, line: line)
     }
 
     func testShareSheetWalk() throws {
@@ -106,7 +125,7 @@ final class ShareFilingTests: XCTestCase {
         app.launch()
 
         // 1. At rest: the post's title, the wheel, both rails, one Done.
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         XCTAssertTrue(done.waitForExistence(timeout: 30), "No Done")
         XCTAssertTrue(wheel(app).waitForExistence(timeout: 10), "No wheel")
         Thread.sleep(forTimeInterval: 2.5)   // past the nudges
@@ -115,7 +134,8 @@ final class ShareFilingTests: XCTestCase {
         XCTAssertTrue(row.exists, "No saved row")
         XCTAssertTrue(row.label.contains(Self.caption), "The saved row doesn't show the post's title: \(row.label)")
         XCTAssertTrue(row.label.contains("kaylawalks"), "The saved row doesn't show the creator: \(row.label)")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Done'")).count, 1, "Not exactly one Done")
+        XCTAssertEqual(app.buttons.matching(identifier: "filing-finish").count, 1, "Not exactly one final button")
+        XCTAssertEqual(done.label, "Bookmark", "The share sheet's final button doesn't say Bookmark")
         let top = done.frame.minY
         for (name, element) in [("wheel", wheel(app)), ("subtopics", any(app, "Subtopics section")),
                                 ("tags", any(app, "Tags section"))] {
@@ -144,7 +164,7 @@ final class ShareFilingTests: XCTestCase {
         at(90).press(forDuration: 0.15, thenDragTo: at(0), withVelocity: 250, thenHoldForDuration: 0.3)
         Thread.sleep(forTimeInterval: 1.0)
         XCTAssertEqual(wheelIndex(app), start + 2, "A quarter turn didn't move two")
-        waitFor(any(app, "Status line"), labelContaining: "Filed by you")
+        waitFor(any(app, "Status line"), labelContaining: "Your pick")
         keep("03-spun")
 
         // Back to Fitness (the guess) through "All topics", for its subtopics.
@@ -158,6 +178,13 @@ final class ShareFilingTests: XCTestCase {
         let mobility = chip(app, startingWith: "Mobility")
         XCTAssertTrue(mobility.waitForExistence(timeout: 5), "No Mobility under Fitness")
         mobility.tap()
+        // A touch selects; the list stays until "Use …".
+        let use = app.buttons["picker-use"]
+        waitFor(use, labelContaining: "Use Fitness › Mobility")
+        XCTAssertTrue(app.buttons["Back to the wheel"].exists, "The list closed on a touch")
+        XCTAssertTrue(chip(app, startingWith: "Mobility").isSelected, "Mobility not selected in the list")
+        keep("04b-all-topics-chosen")
+        use.tap()
         waitFor(any(app, "Readout"), labelContaining: "Fitness › Mobility", timeout: 6)
         Thread.sleep(forTimeInterval: 0.8)
         keep("05-picked-fitness-mobility")
@@ -185,7 +212,7 @@ final class ShareFilingTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(subSearch.exists, "Return with no match closed the search")
         waitFor(any(app, "Readout"), labelContaining: "Fitness › \(name)")
-        app.buttons["Close search"].tap()
+        app.buttons["Close keyboard"].tap()
         waitGone(app.keyboards.firstMatch, "Keyboard after closing the subtopic search")
         Thread.sleep(forTimeInterval: 0.6)
 
@@ -212,18 +239,32 @@ final class ShareFilingTests: XCTestCase {
         settledAbove(app, message, "Added line")
         settledAbove(app, app.buttons["#\(fresh), tag"], "#\(fresh)")
         keep("07-tag-added")
-        app.typeText("\n")
-        waitGone(app.keyboards.firstMatch, "Keyboard after Return on empty")
-        Thread.sleep(forTimeInterval: 0.6)
 
-        // 6. Title and note.
-        let marker = "Zz share \(Int.random(in: 100...999))"
+        // With the keyboard up the page is there and live, and the final
+        // button is not: Subtopics above the dock, Title one tap away.
+        Thread.sleep(forTimeInterval: 0.6)
+        let dockTop = field.frame.minY
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went after adding a tag")
+        assertNoFinish(app, "the tag field open")
+        XCTAssertTrue(any(app, "Readout").isHittable, "No readout while typing")
+        XCTAssertLessThanOrEqual(any(app, "Subtopics section").frame.maxY, dockTop, "Subtopics under the dock")
         let titleButton = any(app, "Title")
-        reveal(app, titleButton)
+        if titleButton.frame.maxY > dockTop {
+            let start = any(app, "Tags section").coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -(titleButton.frame.maxY - dockTop + 24))),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(titleButton.isHittable, "Title isn't in reach while typing")
+
+        // 6. Title (the typing moves there in one tap) and note.
+        let marker = "Zz share \(Int.random(in: 100...999))"
         titleButton.tap()
         let title = any(app, "Title field")
         XCTAssertTrue(title.waitForExistence(timeout: 5), "No title field")
+        waitGone(field, "The tag field after moving to Title")
         settledAbove(app, title, "Title field")
+        assertNoFinish(app, "typing the title")
         let current = title.value as? String ?? ""
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
         typeSlowly(app, marker, keeping: title, "Title field")
@@ -240,8 +281,8 @@ final class ShareFilingTests: XCTestCase {
         settledAbove(app, note, "Note field")
         typeSlowly(app, "For later", keeping: note, "Note field")
         keep("09-note-typing")
-        app.buttons["Hide keyboard"].tap()
-        waitGone(app.keyboards.firstMatch, "Keyboard after Hide keyboard")
+        app.buttons["Close keyboard"].tap()
+        waitGone(app.keyboards.firstMatch, "Keyboard after Close keyboard")
         Thread.sleep(forTimeInterval: 0.6)
         keep("10-before-done")
 

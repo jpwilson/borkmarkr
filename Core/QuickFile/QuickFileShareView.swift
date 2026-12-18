@@ -14,8 +14,9 @@ import SwiftUI
 /// `InboxFilingWriter`). **Nothing is timed and nothing closes by itself:**
 /// the sheet stays until Done or a swipe.
 ///
-/// **Typing** happens in `FilingDock`, just above the keyboard, with the
-/// saved row and a one-line readout above it.
+/// **Typing** happens in `FilingDock`, just above the keyboard (no final
+/// button while it is up), with the page still above it and live, the wheel
+/// folded into a one-line readout.
 ///
 /// **"All topics"** (the wheel's magnifier) swaps the screen for
 /// `QuickFileMoreList` in place (no second sheet in an extension); a pick
@@ -80,14 +81,15 @@ struct QuickFileShareView: View {
             state.wheel.onMore = { showMore() }
         }
         .onChange(of: docked) { _, now in
-            guard now == nil else { return }
-            subQuery = ""
-            tagQuery = ""
-            echo = nil
+            // The typing moved or the keyboard closed: the title and note
+            // are written; a search is over; a half-typed tag stays (it is
+            // entered with the bookmark, and shows on "+ Tag").
+            if now != .subtopicSearch { subQuery = "" }
+            if now != .tagField { echo = nil }
             state.commitText()
         }
         .onChange(of: tagQuery) { _, now in
-            session.draftTag = docked == .tagField ? now : ""
+            session.draftTag = now
         }
         .onChange(of: state.wheel.unwrapped, initial: true) { _, _ in preloadArt() }
     }
@@ -96,19 +98,13 @@ struct QuickFileShareView: View {
         VStack(spacing: 0) {
             header
                 .padding(.horizontal, Self.gutter)
-            FilingDock(docked: $docked, gutter: Self.gutter) {
-                page
-            } whileTyping: {
-                VStack(spacing: 10) {
-                    savedRow
-                    FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, compact: true, style: style)
-                }
-                .padding(.horizontal, Self.gutter)
-                .padding(.top, 8)
+            FilingDock(docked: $docked, gutter: Self.gutter) { typing in
+                page(typing)
             } dock: { typing in
                 docked(typing)
             } bar: {
-                FilingDoneBar(style: style, gutter: Self.gutter, action: done)
+                FilingDoneBar(style: style, gutter: Self.gutter, title: QuickFileCopy.bookmark,
+                              identifier: QuickFileCopy.finishID, action: done)
             }
             .background {
                 // The resting size: the keyboard doesn't change it.
@@ -141,31 +137,64 @@ struct QuickFileShareView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private var page: some View {
+    /// The whole page, always; while a field is docked the wheel folds into
+    /// the one-line readout and the docked section shows only its label
+    /// (`FilingDock`).
+    private func page(_ typing: FilingPageTyping) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             savedRow
-            FilingStatusLine(status: state.status, aiSuggestion: state.aiSuggestion?.line, style: style,
-                             onAI: { state.applySuggestion() })
-                // One fixed height, so an arriving "AI suggests" chip never
-                // pushes the wheel down.
-                .frame(height: 30)
-                .zIndex(1)
-                .padding(.top, 4)
-            QuickFileWheelView(wheel: state.wheel, style: style, diameter: wheelDiameter,
-                               actions: [QuickFileWheelAction(QuickFileCopy.done, perform: done)])
-                .id(ObjectIdentifier(state.wheel))
-                .frame(maxWidth: .infinity)
-            FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, style: style)
-            subtopics(typing: nil)
-                .accessibilityIdentifier("Subtopics section")
-                .padding(.top, 2)
-            tags(typing: nil)
-                .accessibilityIdentifier("Tags section")
-                .padding(.top, 2)
-            FilingTitleField(title: titleBinding, style: style) { docked = .title }
-                .padding(.top, 6)
-            FilingNoteField(note: noteBinding, date: noteDateBinding, style: style) { docked = .note }
-                .padding(.top, 12)
+            if typing.isTyping {
+                FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, compact: true, style: style,
+                              onTap: typing.closeToWheel)
+                    .padding(.top, 6)
+            } else {
+                FilingStatusLine(status: state.status, aiSuggestion: state.aiSuggestion?.line, style: style,
+                                 onAI: { state.applySuggestion() })
+                    // One fixed height, so an arriving "AI suggests" chip never
+                    // pushes the wheel down.
+                    .frame(height: 30)
+                    .zIndex(1)
+                    .padding(.top, 4)
+                QuickFileWheelView(wheel: state.wheel, style: style, diameter: wheelDiameter,
+                                   actions: [QuickFileWheelAction(QuickFileCopy.bookmark, perform: done)])
+                    .id(ObjectIdentifier(state.wheel))
+                    .frame(maxWidth: .infinity)
+                FilingReadout(topicID: liveTopic, subtopic: liveSubtopic, style: style)
+            }
+            Group {
+                if typing.field == .subtopicSearch {
+                    FilingDockedLabel(text: "SUBTOPICS", field: .subtopicSearch, style: style)
+                } else {
+                    subtopics(typing: nil)
+                }
+            }
+            .accessibilityIdentifier("Subtopics section")
+            .padding(.top, 2)
+            Group {
+                if typing.field == .tagField {
+                    FilingDockedLabel(text: "TAGS", field: .tagField, style: style)
+                } else {
+                    tags(typing: nil)
+                }
+            }
+            .accessibilityIdentifier("Tags section")
+            .padding(.top, 2)
+            Group {
+                if typing.field == .title {
+                    FilingDockedLabel(text: "TITLE", field: .title, style: style)
+                } else {
+                    FilingTitleField(title: titleBinding, style: style) { docked = .title }
+                }
+            }
+            .padding(.top, 6)
+            Group {
+                if typing.field == .note {
+                    FilingDockedLabel(text: "NOTE", field: .note, style: style)
+                } else {
+                    FilingNoteField(note: noteBinding, date: noteDateBinding, style: style) { docked = .note }
+                }
+            }
+            .padding(.top, 12)
         }
         .padding(.horizontal, Self.gutter)
         .padding(.top, 2)
@@ -176,7 +205,11 @@ struct QuickFileShareView: View {
     /// title (following the Title field), and where it came from.
     private var savedRow: some View {
         let shown = state.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let title = shown.isEmpty ? session.saved.title : shown
+        let saved = session.saved
+        let title = shown.isEmpty
+            ? SavedContent.title(saved.title, body: saved.text,
+                                 platform: (saved.platform ?? Platform.detect(from: saved.url)).rawValue)
+            : shown
         return HStack(spacing: 12) {
             Group {
                 if let topicID = liveTopic {
@@ -306,7 +339,7 @@ struct QuickFileShareView: View {
     /// are written, the filing becomes the person's, then the host closes.
     private func done() {
         guard !session.closed else { return }
-        session.draftTag = docked == .tagField ? tagQuery : ""
+        session.draftTag = tagQuery
         tagQuery = ""
         onDone(session.done())
     }

@@ -5,8 +5,14 @@ import SwiftUI
 /// `TopicPickerSheet` reads SwiftData through `@Query`, which the extension
 /// must never open, so this is the light version: every topic, searched and
 /// ordered exactly as the picker orders them (`TopicPickerQuery.shown`), each
-/// opening into its subtopics as one-tap chips. No adding, renaming or
-/// deleting here; that stays in the app. A pick here counts as filing.
+/// opening into its subtopics as chips. No adding, renaming or deleting
+/// here; that stays in the app.
+///
+/// **A touch chooses; only the button finishes**, as in the app's list:
+/// touching a subtopic or "Just Fitness" selects it and the list stays. The
+/// pinned "Use Sports › Cycling" hands the choice back (`onPick`) and returns
+/// to the wheel; "Back to the wheel" changes nothing. With nothing chosen
+/// the button reads "Pick a topic" and does nothing.
 ///
 /// The app picker's two fixes, here too: a search shows its matches at the
 /// top (the list goes back to its top on every keystroke, so the best match
@@ -25,6 +31,8 @@ struct QuickFileMoreList: View {
 
     @State private var filter = ""
     @State private var expanded: String?
+    /// Chosen here, not yet confirmed: topic and subtopic (nil: just the topic).
+    @State private var choice: (topicID: String, subtopic: String?)?
 
     init(topics: [Topic], subs: @escaping (Topic) -> [String], style: QuickFileStyle = .system,
          current: String? = nil, currentSubtopic: String? = nil,
@@ -44,6 +52,16 @@ struct QuickFileMoreList: View {
     private static let builtIn = Set(Taxonomy.all.map(\.id))
 
     private var needle: String { filter.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// What is marked: the choice made here, else the screen's filing.
+    private var markedTopic: String? { choice?.topicID ?? current }
+    private var markedSubtopic: String? { choice != nil ? choice?.subtopic : currentSubtopic }
+
+    private var confirmTitle: String {
+        guard let choice else { return "Pick a topic" }
+        let name = QuickFileCopy.topicName(choice.topicID)
+        return "Use " + (choice.subtopic.map { "\(name) › \($0)" } ?? name)
+    }
 
     private var shown: [Topic] {
         TopicPickerQuery.shown(topics: topics, subs: { subs($0) }, filter: filter)
@@ -70,6 +88,17 @@ struct QuickFileMoreList: View {
                     .padding(.bottom, 24)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    FilingDoneBar(style: style, gutter: 16, title: confirmTitle, isEnabled: choice != nil,
+                                  identifier: "picker-use", hint: "Files it there and goes back to the wheel") {
+                        guard let choice else { return }
+                        onPick(choice.topicID, choice.subtopic)
+                    }
+                    .background(QuickFileStyle.paper)
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(QuickFileStyle.hairline).frame(height: 1)
+                    }
+                }
                 .onChange(of: filter) { _, _ in
                     // Searching opens the best match, so "yoga" is one tap
                     // from Fitness › Yoga, and the matches start at the top.
@@ -156,7 +185,7 @@ struct QuickFileMoreList: View {
                     Text(topic.name)
                         .font(style.ui(15, .semibold))
                         .foregroundStyle(QuickFileStyle.ink)
-                    if topic.id == current {
+                    if topic.id == markedTopic {
                         Image(systemName: "checkmark")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(palette.deep)
@@ -188,13 +217,14 @@ struct QuickFileMoreList: View {
             if open {
                 QuickFileFlow(spacing: 8) {
                     pickChip(QuickFileCopy.just(topic.id), palette: palette, muted: true, hit: false,
-                             selected: topic.id == current && currentSubtopic == nil) {
-                        onPick(topic.id, nil)
+                             selected: topic.id == markedTopic && markedSubtopic == nil) {
+                        choice = (topic.id, nil)
                     }
                     ForEach(list, id: \.self) { sub in
                         pickChip(sub, palette: palette, muted: false, hit: hits.contains(sub),
-                                 selected: topic.id == current && isCurrent(sub)) {
-                            onPick(topic.id, sub)
+                                 selected: topic.id == markedTopic && isMarked(sub)) {
+                            // The selected one again: its topic, no subtopic.
+                            choice = topic.id == markedTopic && isMarked(sub) ? (topic.id, nil) : (topic.id, sub)
                         }
                     }
                 }
@@ -206,8 +236,8 @@ struct QuickFileMoreList: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(QuickFileStyle.hairline, lineWidth: 1))
     }
 
-    private func isCurrent(_ sub: String) -> Bool {
-        currentSubtopic?.caseInsensitiveCompare(sub) == .orderedSame
+    private func isMarked(_ sub: String) -> Bool {
+        markedSubtopic?.caseInsensitiveCompare(sub) == .orderedSame
     }
 
     /// `selected`: the screen's current subtopic, deep and white with a check.

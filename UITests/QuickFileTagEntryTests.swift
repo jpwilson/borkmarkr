@@ -111,7 +111,7 @@ final class QuickFileTagEntryTests: XCTestCase {
         // 1. "+ Tag" is in reach above the pinned Done.
         let add = app.buttons["New tag"]
         XCTAssertTrue(add.waitForExistence(timeout: 30), "No + Tag")
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done")
         Thread.sleep(forTimeInterval: 0.8)
         keep(app, "1-rest")
@@ -134,10 +134,19 @@ final class QuickFileTagEntryTests: XCTestCase {
         XCTAssertTrue(app.buttons["#zztwo, tag"].exists, "#zztwo gone")
         XCTAssertTrue(done.exists, "The sheet closed")
 
-        // 6. A tag being typed, then Done: the sheet closes, with the tag.
+        // 6. A tag half-typed: while the keyboard is up there is no final
+        // button; "Close keyboard" keeps the text (on "+ Tag"), and the
+        // final button closes the sheet with it.
         add.tap()
         XCTAssertTrue(app.textFields["New tag"].waitForExistence(timeout: 5), "No tag field")
         app.typeText("zzthree")
+        XCTAssertFalse(done.exists && done.isHittable, "The final button is in reach while typing")
+        app.buttons["Close keyboard"].tap()
+        let goneAgain = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.keyboards.firstMatch)
+        wait(for: [goneAgain], timeout: 5)
+        XCTAssertTrue(done.waitForExistence(timeout: 3), "The final button didn't come back")
+        XCTAssertEqual(add.value as? String, "#zzthree, not added yet", "The half-typed tag isn't kept on + Tag")
+        keep(app, "7b-half-typed-kept")
         done.tap()
         // The app's tab bar is its own dock of buttons, covered by the sheet.
         let library = app.buttons["Library"].firstMatch
@@ -154,7 +163,7 @@ final class QuickFileTagEntryTests: XCTestCase {
         app.launch()
         let add = app.buttons["New tag"]
         XCTAssertTrue(add.waitForExistence(timeout: 30), "No + Tag")
-        let done = app.buttons["Done"]
+        let done = app.buttons["filing-finish"]
         XCTAssertTrue(done.waitForExistence(timeout: 5), "No Done")
         Thread.sleep(forTimeInterval: 0.8)
         keep(app, "s1-rest")

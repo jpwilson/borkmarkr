@@ -56,6 +56,7 @@ struct DetailSheet: View {
                     hero
                     VStack(alignment: .leading, spacing: 12) {
                         titleBlock
+                        postBlock
                         breadcrumb
                     }
                     journeyRow
@@ -109,7 +110,7 @@ struct DetailSheet: View {
         .sheet(isPresented: $showingSingleShare) {
             SingleShareSheet(bookmark:bookmark).environment(\.accent,accent)
         }
-        .confirmationDialog("Delete this bork?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+        .confirmationDialog("Delete this bookmark?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: softDelete)
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -140,27 +141,37 @@ struct DetailSheet: View {
         editing = true
     }
 
+    /// The post's picture, larger, when it has one; the topic's clay art
+    /// when it has neither a picture nor words. A post with only words gets
+    /// the clay art as a compact cover (`wordsCoverHeight`), its words, the
+    /// post itself, shown under the title (`postBlock`).
+    /// A words post's clay cover: compact (the owner wants covers compact),
+    /// where a picture gets 220.
+    static let wordsCoverHeight: CGFloat = 140
+
     @ViewBuilder
     private var hero: some View {
-        if bookmark.isTextPost {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    PlatformBadge(platform: bookmark.platform, size: 26, pageURL: bookmark.url)
-                    Text(bookmark.displayAuthor ?? bookmark.platform.name)
-                        .textRole(.meta)
+        let face = bookmark.face
+        if face == .words {
+            ClayCover(topicID: bookmark.categoryID)
+                .frame(height: Self.wordsCoverHeight)
+                .overlay(alignment: .topLeading) {
+                    PlatformBadge(platform: bookmark.platform, size: 26)
+                        .padding(12)
                 }
-                Text(bookmark.text ?? bookmark.title)
-                    .textRole(.body, color: Tokens.bodyOnWhite)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .cardSurface()
+                .clipShape(RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous)
+                        .strokeBorder(Tokens.hairline, lineWidth: 1)
+                )
         } else {
             // The card's cover, larger: picture over the topic's clay art,
             // the platform mark top-left, the duration bottom-right.
             CoverImage(url: bookmark.imageURL, topicID: bookmark.categoryID)
                 .frame(height: 220)
+                .overlay {
+                    if face == .video { PlayDisc(size: 44) }
+                }
                 .overlay(alignment: .topLeading) {
                     PlatformBadge(platform: bookmark.platform, size: 26)
                         .padding(12)
@@ -189,7 +200,7 @@ struct DetailSheet: View {
                     // The same title the card shows. The raw one is often
                     // `Name on Instagram: "caption"` or a title made from
                     // the URL; editing still writes the stored title.
-                    Text(bookmark.displayTitle)
+                    Text(shownTitle)
                         .textRole(.sectionTitle, color: Tokens.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
@@ -214,6 +225,52 @@ struct DetailSheet: View {
                 }
             }
             .padding(.top, 2)
+        }
+    }
+
+    /// The card's title, except that when the post's words are shown below
+    /// it, a title that is only those words again gives way to "Name on X".
+    private var shownTitle: String {
+        bookmark.postWords == nil ? bookmark.displayTitle : bookmark.wordsCardTitle
+    }
+
+    /// What the post says, under its title: who wrote it, when, and the
+    /// words with their line breaks. X's embed gives only the start of a
+    /// long post, ending in "…"; then the way to the rest is offered.
+    @ViewBuilder
+    private var postBlock: some View {
+        if let words = bookmark.postWords {
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    PostAuthorRow(bookmark: bookmark, palette: palette, badge: 22, avatar: 30, nameSize: 15)
+                    if let posted = bookmark.postedDate {
+                        Text("Posted \(posted.formatted(.dateTime.day().month(.abbreviated).year()))")
+                            .textRole(.meta)
+                    }
+                }
+                Text(words)
+                    .textRole(.body, color: Tokens.bodyOnWhite)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("Detail words")
+                if PostContent.isTruncated(words) {
+                    Button {
+                        BorkOpener.open(bookmark, in: context, using: openURL)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text("Read the rest on \(bookmark.platform.name)")
+                            Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+                        }
+                        .font(Typo.ui(14, .semibold))
+                        .foregroundStyle(accent.deep)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface()
         }
     }
 
@@ -389,7 +446,7 @@ struct DetailSheet: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Liked \(RelativeDate.full(bookmark.savedAt)) · from \(bookmark.platform.name)")
                 .textRole(.meta)
-            if let posted = bookmark.postedAt {
+            if let posted = bookmark.postedDate {
                 Text("Posted \(RelativeDate.full(posted))")
                     .textRole(.meta)
             } else if bookmark.platform == .instagram || bookmark.platform == .tiktok {
@@ -414,7 +471,7 @@ struct DetailSheet: View {
                 footerIcon("square.and.arrow.up", color: Tokens.ink)
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Share this bork")
+            .accessibilityLabel("Share this bookmark")
 
             Button {
                 BorkOpener.open(bookmark, in: context, using: openURL)

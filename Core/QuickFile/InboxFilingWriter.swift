@@ -80,6 +80,10 @@ final class InboxFilingWriter: FilingWriter {
         draft.tagsRemoved = values.tagsRemoved.isEmpty ? nil : values.tagsRemoved
         if values.tagsEdited == true { draft.tagsEdited = true }
         if values.title != baseline.title || (values.titleEdited == true && baseline.titleEdited != true) {
+            // A post whose words live only in its title keeps them.
+            if let words = PostContent.wordsToKeep(replacingTitle: base.title, with: values.title, text: base.text) {
+                draft.text = words
+            }
             draft.title = values.title
             draft.titleEdited = true
         }

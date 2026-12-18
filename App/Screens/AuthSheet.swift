@@ -81,7 +81,7 @@ struct AuthSheet: View {
     private var emailStage: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(mode == .signUp
-                 ? "Your borks only exist on this phone right now. Enter your email and we'll send a six-digit code — that's the whole sign-up. Your borks get backed up and follow you to every device."
+                 ? "Your bookmarks only exist on this phone right now. Enter your email and we'll send a six-digit code — that's the whole sign-up. Your bookmarks get backed up and follow you to every device."
                  : "Enter the email you signed up with and we'll send a six-digit code.")
                 .textRole(.body, color: Tokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -179,8 +179,8 @@ struct AuthSheet: View {
                     Text(account.email ?? email)
                         .textRole(.cardTitle, color: Tokens.ink)
                     Text(mode == .signUp
-                         ? "Account made. Your borks are backing up now."
-                         : "Your borks are backing up now.")
+                         ? "Account made. Your bookmarks are backing up now."
+                         : "Your bookmarks are backing up now.")
                         .textRole(.meta)
                 }
                 Spacer(minLength: 0)

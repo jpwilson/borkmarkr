@@ -124,7 +124,73 @@ final class FilingStateTests: XCTestCase {
         XCTAssertEqual(writer.writes.count, before + 1)
         XCTAssertEqual(writer.last?.topicID, state.wheel.selection.item.topicID)
         XCTAssertEqual(writer.last?.source, "user")
+        XCTAssertEqual(state.status, .picked, "a pick before Done is “Your pick”, not “Filed by you”")
+        XCTAssertEqual(state.status.line, "Your pick")
+    }
+
+    // MARK: The status line before Done
+
+    func testAPickIsYourPickUntilDone() {
+        let writer = FakeWriter()
+        let state = adding(gptURL, gptTitle, writer: writer)
+        state.pick(topicID: "fitness", subtopic: "Mobility")
+        XCTAssertEqual(state.status, .picked)
+        XCTAssertEqual(state.status.symbol, "hand.tap")
+        XCTAssertEqual(writer.last?.source, "user", "what is written does not change")
+        state.done()
         XCTAssertEqual(state.status, .yours)
+    }
+
+    func testAnUntouchedSaveYouFiledIsFiledByYou() {
+        let writer = FakeWriter()
+        let record = FilingValues(topicID: "health", subtopic: "Sleep", source: "user",
+                                  tags: [], title: gptTitle)
+        let state = editing(record, url: gptURL, writer: writer)
+        XCTAssertEqual(state.status, .yours)
+        XCTAssertEqual(state.status.line, "Filed by you")
+        state.toggleTag("desk")
+        XCTAssertEqual(state.status, .yours, "a tag is no change of filing")
+        state.setSubtopic("Naps")
+        XCTAssertEqual(state.status, .picked, "changed on this screen: “Your pick”")
+    }
+
+    // MARK: Topics and subtopics made in the topic list
+
+    func testARefreshedCatalogShowsSubtopicsMadeInTheList() {
+        let writer = FakeWriter()
+        let state = adding(gptURL, gptTitle, writer: writer)
+        state.pick(topicID: "fitness")
+        let before = state.subtopicCount
+        XCTAssertFalse(state.allSubtopics.contains("Zz new one"))
+        // The list made "Zz new one" under Fitness, and a new topic with two.
+        let custom: [String: [String]] = ["fitness": ["Zz new one"], "zztopic": ["Alpha", "Beta"]]
+        let topic = Topic(id: "zztopic", name: "Zztopic", hue: 120, subs: [])
+        state.refresh(catalog: QuickFileRefineSource(
+            subs: { id in (Taxonomy.category(id: id)?.subs ?? []) + (custom[id] ?? []) },
+            used: { _ in [] }, recentTags: { _, _ in [] }),
+            topics: Taxonomy.all + [topic])
+        XCTAssertEqual(state.subtopicCount, before + 1)
+        XCTAssertTrue(state.subtopicChips.contains { $0.name == "Zz new one" })
+        XCTAssertTrue(state.topics.contains { $0.id == "zztopic" })
+        state.pick(topicID: "zztopic", subtopic: "Alpha")
+        XCTAssertEqual(state.subtopic, "Alpha")
+        XCTAssertEqual(state.subtopicChips.map(\.name).sorted(), ["Alpha", "Beta"])
+        XCTAssertEqual(writer.last?.topicID, "zztopic")
+        XCTAssertEqual(writer.last?.subtopic, "Alpha")
+    }
+
+    func testTheSelectedSubtopicIsInTheRowWhenTheCatalogLacksIt() {
+        let writer = FakeWriter()
+        let state = adding(gptURL, gptTitle, writer: writer)
+        // Picked from the list, which made it; this catalog never heard of it.
+        state.pick(topicID: "fitness", subtopic: "Zz unknown")
+        XCTAssertEqual(state.subtopic, "Zz unknown")
+        XCTAssertTrue(state.allSubtopics.contains("Zz unknown"))
+        XCTAssertTrue(state.subtopicChips.contains { $0.name == "Zz unknown" })
+        XCTAssertEqual(state.readout, "Fitness › Zz unknown")
+        // Spinning away leaves the old topic's subtopic behind.
+        state.pick(topicID: "health")
+        XCTAssertFalse(state.allSubtopics.contains("Zz unknown"))
     }
 
     func testDoneConfirmsTheUntouchedGuess() {
@@ -429,6 +495,51 @@ final class FilingStateTests: XCTestCase {
         XCTAssertEqual(writer.last?.note, "")
         XCTAssertNil(writer.last?.noteDate)
         XCTAssertEqual(writer.last?.title, Categorizer.fallbackTitle(for: blandURL), "an empty title falls back")
+    }
+
+    /// I2: a title the app made from the post ("Name on X: …") is not
+    /// offered as the person's: the field opens empty, nothing is written
+    /// by opening and closing it, a typed title is stored, and a field typed
+    /// into and emptied again keeps the stored title.
+    func testATitleMadeFromThePostOpensEmpty() {
+        let url = URL(string: "https://x.com/agentnotes/status/2133000000000000001")!
+        let made = "Agent Notes on X: \"Teams of agents beat one big agent.\n\nGive every agent a brief.\""
+        let record = FilingValues(topicID: "ai", subtopic: nil, source: "user", tags: [],
+                                  title: made, titleEdited: false)
+        let writer = FakeWriter()
+        let state = editing(record, url: url, writer: writer)
+        XCTAssertEqual(state.title, "", "the made title is not put in the field")
+        state.commitText()
+        XCTAssertEqual(state.values.title, made, "opening and closing changes nothing")
+        XCTAssertEqual(state.values.titleEdited, false)
+
+        state.setTitle("Agent teams")
+        state.commitText()
+        XCTAssertEqual(writer.last?.title, "Agent teams")
+        XCTAssertEqual(writer.last?.titleEdited, true)
+
+        state.setTitle("")
+        state.commitText()
+        XCTAssertEqual(writer.last?.title, made, "emptied again: the stored title stays")
+        XCTAssertEqual(writer.last?.titleEdited, false)
+
+        // A title the person wrote, or a real page title, shows as before.
+        let own = FilingValues(topicID: "ai", subtopic: nil, source: "user", tags: [],
+                               title: "Agent Notes on X", titleEdited: true)
+        XCTAssertEqual(editing(own, url: url, writer: FakeWriter()).title, "Agent Notes on X")
+        let page = FilingValues(topicID: "ai", subtopic: nil, source: "user", tags: [],
+                                title: "How to build agent teams", titleEdited: false)
+        XCTAssertEqual(editing(page, url: url, writer: FakeWriter()).title, "How to build agent teams")
+    }
+
+    func testATitleTypedReturnIsANewLineBreakOnly() {
+        // The field writes its value back as it takes focus: not Return.
+        let stored = "First line\n\nsecond"
+        XCTAssertEqual(FilingTitleInput.apply(old: stored, new: stored).returned, false)
+        XCTAssertEqual(FilingTitleInput.apply(old: stored, new: stored + "x").text, stored + "x")
+        let typed = FilingTitleInput.apply(old: "My title", new: "My title\n")
+        XCTAssertTrue(typed.returned)
+        XCTAssertEqual(typed.text, "My title")
     }
 
     func testCloseWritesTextStillWaitingForItsPause() {

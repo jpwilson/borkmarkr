@@ -388,8 +388,8 @@ enum DebugSeed {
                category: "fitness", sub: "Mobility", tags: ["hips", "desk", "daily"],
                duration: 312, note: "Do this before long runs.", opens: 7, openedDaysAgo: 1,
                image: Cover.mobility),
-        Sample(url: "https://x.com/hubermanclips/status/180233",
-               title: "Magnesium glycinate thread", author: "@hubermanclips",
+        Sample(url: "https://x.com/sleepnotes/status/180233",
+               title: "Magnesium glycinate thread", author: "@sleepnotes",
                platform: .x, kind: .thread, category: "health", sub: "Sleep",
                tags: ["magnesium", "sleep"],
                text: "Magnesium glycinate is the most over-recommended and least understood sleep supplement. A short thread on what the actual evidence says, and who it genuinely helps:"),
@@ -581,6 +581,21 @@ enum DebugSeed {
                platform: .tiktok, kind: .clip, category: "tech", sub: "Productivity",
                tags: ["shortcuts"], duration: 39, days: 55,
                image: Cover.mobility),
+        // Text-only X posts as a 1.5 save of one has them: no picture, the
+        // words in the title X's embed gives ("Name on X: …", line breaks
+        // and all) or in the text. They wear the words face. Real-shaped
+        // post IDs, so "Posted …" is read from them. Appended so no other
+        // sample's age moves.
+        Sample(url: "https://x.com/agentnotes/status/2133000000000000001",
+               title: "Agent Notes on X: \"Teams of agents beat one big agent, but only if each has one job.\n\nGive every agent a written brief, a way to check its own work, and a person who reads the result.\"",
+               author: "@agentnotes", platform: .x, kind: .thread,
+               category: "ai", sub: "Agents", tags: ["agents"], days: 1),
+        Sample(url: "https://x.com/promptfield/status/2132500000000000000",
+               title: "Prompts worth keeping", author: "@promptfield",
+               platform: .x, kind: .thread, category: "ai", sub: "Prompting",
+               tags: ["prompting"],
+               text: "9 prompts worth trying this week:\n\n1. The bill explainer: paste a bill and ask what changed since last month.\n2. The second opinion: ask it to argue against your plan.\n3. The checklist: turn any how-to into steps you can tick…",
+               days: 2),
     ]
 }
 #endif

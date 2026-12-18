@@ -86,6 +86,9 @@ final class WheelListTests: XCTestCase {
         XCTAssertEqual(QuickFileCopy.status(topicID: nil, yours: false, guess: guess, input: input), .notFiled)
         XCTAssertEqual(QuickFileCopy.Status.notFiled.line, "Not filed yet. Spin to pick a topic.")
         XCTAssertEqual(QuickFileCopy.status(topicID: "ai", yours: true, guess: guess, input: input).line, "Filed by you")
+        XCTAssertEqual(QuickFileCopy.status(topicID: "ai", yours: true, picked: true, guess: guess, input: input).line,
+                       "Your pick")
+        XCTAssertEqual(QuickFileCopy.status(topicID: nil, yours: true, picked: true, guess: guess, input: input), .notFiled)
         let status = QuickFileCopy.status(topicID: "ai", yours: false, guess: guess, input: input)
         XCTAssertEqual(status, .guess(reason: "the title mentions “gpt”"))
         XCTAssertEqual(status.line, "Our guess for this post")

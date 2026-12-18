@@ -44,23 +44,43 @@ enum LinkPreview {
     private static let maxBytes = 64 * 1024
     private static let timeout: TimeInterval = 8
 
-    static func fetch(for url: URL) async -> Result {
+    /// - Parameter pageWait: how long an X post waits for X's page once
+    ///   its oEmbed has answered.
+    static func fetch(for url: URL, pageWait: Duration = .milliseconds(1500)) async -> Result {
         // Both at once: one after the other, each with its own timeout, a
         // login-walled page kept the Add sheet on "Reading the link…" for
         // up to sixteen seconds.
-        async let oembedTask = fetchOEmbed(for: url)
-        async let ogTask = fetchOpenGraph(for: url)
-        let oembed = await oembedTask
+        let ogTask = Task { await fetchOpenGraph(for: url) }
+        return await withTaskCancellationHandler {
+            await fetch(url, page: ogTask, pageWait: pageWait)
+        } onCancel: {
+            ogTask.cancel()
+        }
+    }
 
-        // TikTok's and X's oEmbed say everything their pages would, and those
-        // pages are login walls anyway — don't wait on them.
-        if let oembed, [.tiktok, .x].contains(Platform.detect(from: url)) {
+    private static func fetch(_ url: URL, page ogTask: Task<Result?, Never>, pageWait: Duration) async -> Result {
+        let platform = Platform.detect(from: url)
+        let oembed = await fetchOEmbed(for: url)
+
+        // TikTok's oEmbed says everything its page would, and that page is a
+        // login wall anyway — don't wait on it.
+        if let oembed, platform == .tiktok {
+            ogTask.cancel()
             return oembed
+        }
+
+        // X's oEmbed has the words, the name and the handle but no picture.
+        // X's page has the picture (a photo, a video's poster, or for a
+        // text-only post the author's avatar) and the exact time. It is
+        // waited on briefly, never long.
+        if let oembed, platform == .x {
+            let og = await value(of: ogTask, within: pageWait)
+            return mergedX(oembed: oembed, page: og)
         }
 
         // YouTube's oEmbed has no upload date, so it is merged with Open
         // Graph / JSON-LD to fill in "posted".
-        let og = await ogTask
+        let og = await ogTask.value
         var result = oembed ?? og ?? Result()
         if result.title == nil { result.title = og?.title }
         if result.author == nil { result.author = og?.author }
@@ -71,6 +91,33 @@ enum LinkPreview {
         return result
     }
 
+    /// An X post read both ways: words, name and handle from oEmbed; the
+    /// picture, the time and any video length from X's page. The page's own
+    /// title and description ("Name (@handle) on X") are not used.
+    static func mergedX(oembed: Result, page: Result?) -> Result {
+        var result = oembed
+        if let image = page?.imageURL { result.imageURL = image }
+        if let posted = page?.publishedAt { result.publishedAt = posted }
+        if result.durationSeconds == nil { result.durationSeconds = page?.durationSeconds }
+        return result
+    }
+
+    /// A task's answer, or `nil` once `limit` has passed (the task is then
+    /// cancelled).
+    private static func value(of task: Task<Result?, Never>, within limit: Duration) async -> Result? {
+        await withTaskGroup(of: Result?.self) { group in
+            group.addTask { await task.value }
+            group.addTask {
+                try? await Task.sleep(for: limit)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            task.cancel()
+            return first
+        }
+    }
+
     /// `fetch`, but never longer than `limit`: `nil` when time ran out.
     ///
     /// For the Add sheet, which someone is watching. A login wall or a slow
@@ -78,8 +125,12 @@ enum LinkPreview {
     /// opens on what the link itself says, and the bork's preview is filled
     /// in after it is saved, the way a share's is.
     static func fetch(for url: URL, within limit: Duration) async -> Result? {
-        await withTaskGroup(of: Result?.self) { group in
-            group.addTask { await fetch(for: url) }
+        // An X post's page gets a share of the limit, not all of it, so a
+        // slow page costs the picture rather than the whole read. The
+        // Library reads it again later with the full wait.
+        let pageWait = min(.milliseconds(1500), limit / 3)
+        return await withTaskGroup(of: Result?.self) { group in
+            group.addTask { await fetch(for: url, pageWait: pageWait) }
             group.addTask {
                 try? await Task.sleep(for: limit)
                 return nil

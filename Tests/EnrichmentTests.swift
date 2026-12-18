@@ -24,4 +24,26 @@ final class EnrichmentTests: XCTestCase {
         XCTAssertFalse(EnrichmentPolicy.due(version:nil,attempts:1,lastAttempt:.now))
         XCTAssertTrue(EnrichmentPolicy.due(version:nil,attempts:1,lastAttempt:.now.addingTimeInterval(-3601)))
     }
+    /// X and Threads saves read at version 2 are read once more, for their
+    /// picture and date; everything else stays done.
+    func testXAndThreadsAreReadOnceMore() {
+        XCTAssertEqual(EnrichmentPolicy.version(for: .x), 3)
+        XCTAssertEqual(EnrichmentPolicy.version(for: .threads), 3)
+        XCTAssertEqual(EnrichmentPolicy.version(for: .instagram), 2)
+        let post = Bookmark(url: URL(string: "https://x.com/sample/status/2133000000000000001")!, title: "t")
+        post.enrichmentVersion = 2; post.enrichmentAttempts = 1
+        XCTAssertTrue(post.needsPreview)
+        post.enrichmentVersion = 3
+        XCTAssertFalse(post.needsPreview)
+        let page = Bookmark(url: URL(string: "https://example.com/a")!, title: "t")
+        page.enrichmentVersion = 2; page.enrichmentAttempts = 1
+        XCTAssertFalse(page.needsPreview)
+    }
+    /// A copy from the server never lowers how far a save has been read.
+    func testSyncNeverLowersTheVersion() {
+        XCTAssertEqual(EnrichmentPolicy.merged(local: 3, remote: 2), 3)
+        XCTAssertEqual(EnrichmentPolicy.merged(local: 2, remote: 3), 3)
+        XCTAssertEqual(EnrichmentPolicy.merged(local: nil, remote: 2), 2)
+        XCTAssertNil(EnrichmentPolicy.merged(local: 3, remote: nil))
+    }
 }

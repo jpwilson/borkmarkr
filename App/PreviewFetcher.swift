@@ -173,15 +173,18 @@ final class PreviewFetcher: ObservableObject {
         if SavedContent.excerpt(result.description) != nil ||
             (result.title != nil && !Self.isDerivedTitle(result.title!, url: url) &&
              result.title?.range(of: #" on (X|Instagram|Threads)$"#, options: .regularExpression) == nil) {
-            bookmark.enrichmentVersion = EnrichmentPolicy.version
+            bookmark.enrichmentVersion = EnrichmentPolicy.version(for: bookmark.platform)
         }
 
-        if let image = result.imageURL {
-            bookmark.imageURLString = image.absoluteString
-        }
+        // A real picture is never replaced by the author's avatar.
+        bookmark.imageURLString = PostContent.keptImage(current: bookmark.imageURLString,
+                                                        incoming: result.imageURL?.absoluteString)
+        // Stored with its line breaks: the detail sheet shows the post as
+        // it was written. (`excerpt` still decides whether it is words at
+        // all, and the 4,000-character cap.)
         if SavedContent.excerpt(bookmark.text) == nil,
-           let excerpt = SavedContent.excerpt(result.description) {
-            bookmark.text = excerpt
+           let description = result.description, SavedContent.excerpt(description) != nil {
+            bookmark.text = String(description.trimmingCharacters(in: .whitespacesAndNewlines).prefix(4_000))
         }
         // Replace only a stand-in ("instagram.com", a platform name). The
         // old test compared against `url.host`, which keeps its "www." while

@@ -2,25 +2,33 @@ import Foundation
 
 /// User-facing wording, in one place.
 ///
-/// A saved link is a **bork**. Not a "save", not a "bookmark" — the product
-/// needs its own noun, and "1 save" reads like a verb every time. You bork
-/// something, you've got 400 borks, you share a bork.
+/// A saved link is a **bookmark**: the owner's own word for it (16 Dec 2026,
+/// "It should say 'bookmark a link'"), and the one people already use. This
+/// reverses the earlier decision to call it a "bork"; that word is gone from
+/// everything a person reads. It survives only where nobody sees it — type
+/// and function names (`Copy.borks`, `BorkActions`), accessibility
+/// identifiers the UI tests use (`bork-card`), stored keys, the bundle ID and
+/// the App Group — and in the `TopicShare` message, which is pinned to
+/// `docs/browse.js` and changes together with the web's.
+///
+/// The submit button is "Save". You bookmark something, you've got 400
+/// bookmarks, you share a bookmark.
 ///
 /// Centralised because renaming a core noun across a dozen screens by hand is
 /// how you end up with three of them in the shipped build.
 enum Copy {
-    /// "bork" / "borks"
+    /// "bookmark" / "bookmarks"
     static func borks(_ count: Int) -> String {
-        count == 1 ? "bork" : "borks"
+        count == 1 ? "bookmark" : "bookmarks"
     }
 
-    /// "1 bork" / "26 borks"
+    /// "1 bookmark" / "26 bookmarks"
     static func countedBorks(_ count: Int) -> String {
         "\(count) \(borks(count))"
     }
 
-    static let saveVerb = "Bork it"
-    static let searchPlaceholder = "Search everything you've borked"
+    static let saveVerb = "Save"
+    static let searchPlaceholder = "Search your bookmarks"
 
     /// The human noun for a Mission. Code stays `Mission` (schema).
     static func sideQuests(_ count: Int) -> String {
@@ -41,19 +49,19 @@ enum Copy {
 
     /// Library insights card — a question, not a label.
     static let insightsQuestion = "What are you finding interesting?"
-    static let insightsFallback = "Your week of borks, read back to you"
+    static let insightsFallback = "Your week of bookmarks, read back to you"
 
-    /// The side-quest guide. Seb did not know what a side quest was, so every
-    /// surface says the same thing in plain words: a topic files what a bork
-    /// *is*, a quest is *why* you kept it.
-    static let sideQuestOneLiner = "Topics file what a bork is. A side quest is why you kept it."
-    static let sideQuestCoachLine = "Name a goal, pull in the borks that help, tick things off."
+    /// The side-quest guide. People did not know what a side quest was, so
+    /// every surface that offers one says the same thing in plain words, the
+    /// web included: a goal you are collecting for, with an example.
+    static let sideQuestOneLiner = "A side quest is a goal you're collecting bookmarks for, like “Run a faster 10k”."
+    static let sideQuestCoachLine = "Name a goal, pull in the bookmarks that help, tick things off."
     static let howSideQuestsWork = "How side quests work"
     static let sideQuestExplainerHeading = "A side quest is\nwhy you kept it."
-    static let sideQuestExplainerBody = "Topics file what a bork is — Fitness, Recipes, Money. A side quest is the goal behind the pile, and it can pull borks from any topic."
+    static let sideQuestExplainerBody = "Topics file what a bookmark is — Fitness, Recipes, Money. A side quest is the goal behind the pile, and it can pull bookmarks from any topic."
     static let sideQuestGuideSteps: [(title: String, detail: String)] = [
         ("Name a goal", "Become a faster runner. Decide on a van. Sleep properly. A quest is a reason, not another folder."),
-        ("Pull in the borks that help", "From any topic — a reel, a thread and an article can sit on one quest."),
+        ("Pull in the bookmarks that help", "From any topic — a reel, a thread and an article can sit on one quest."),
         ("Tick things off", "Add steps and tick them. Give it a daily habit only if the goal needs one."),
     ]
     static let tryOneOfThese = "TRY ONE OF THESE"

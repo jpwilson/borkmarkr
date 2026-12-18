@@ -57,6 +57,10 @@ final class BookmarkFilingWriter: FilingWriter {
             if values.tagsEdited == true { set(\.tagsEdited, true) }
         }
         if values.title != last.title || values.titleEdited != last.titleEdited {
+            // A post whose words live only in its title keeps them.
+            if let words = PostContent.wordsToKeep(replacingTitle: bork.title, with: values.title, text: bork.text) {
+                set(\.text, Optional(words))
+            }
             set(\.title, values.title)
             if values.titleEdited == true { set(\.titleEdited, true) }
         }
@@ -202,6 +206,22 @@ enum FilingHost {
             library: library(bookmarks), writer: writer)
         keepSubtopics(state, context: context)
         return state
+    }
+
+    /// After the topic list ("All topics") closes, confirmed or not, and
+    /// before its pick is applied: the screen learns the topics and
+    /// subtopics made there. Read live from `context`, not from a view's
+    /// `@Query` arrays, which may not have caught up yet.
+    static func refresh(_ state: FilingState, context: ModelContext) {
+        let topicsNow = (try? context.fetch(FetchDescriptor<CustomTopic>(
+            predicate: #Predicate { $0.deletedAt == nil }))) ?? []
+        let subsNow = (try? context.fetch(FetchDescriptor<CustomSubtopic>(
+            predicate: #Predicate { $0.deletedAt == nil }))) ?? []
+        let bookmarks = (try? context.fetch(FetchDescriptor<Bookmark>(
+            predicate: #Predicate { $0.deletedAt == nil }))) ?? []
+        state.refresh(
+            catalog: catalog(bookmarks: bookmarks, customTopics: topicsNow, customSubtopics: subsNow),
+            topics: topics(custom: topicsNow))
     }
 
     /// "+ Add “…” as a subtopic" keeps a `CustomSubtopic`, as the topic

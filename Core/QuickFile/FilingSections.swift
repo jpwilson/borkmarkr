@@ -17,7 +17,7 @@ enum FilingFocus: Hashable, Sendable {
 }
 
 /// Handed to the docked section: which field, the focus to bind it to, and
-/// how to close the dock (focus goes, the page comes back).
+/// how to close the keyboard (focus goes, the dock goes, the page stays).
 struct FilingTyping {
     let field: FilingFocus
     let focus: FocusState<FilingFocus?>.Binding
@@ -27,47 +27,73 @@ struct FilingTyping {
     func keep() { focus.wrappedValue = field }
 }
 
+/// Handed to the page: which field is docked (nil: none, the keyboard is
+/// down), and how the page's readout closes the keyboard and brings the
+/// wheel back into view.
+struct FilingPageTyping {
+    let field: FilingFocus?
+    let closeToWheel: () -> Void
+
+    var isTyping: Bool { field != nil }
+}
+
 /// The page, with typing kept above the keyboard.
 ///
 /// The 1.4 lesson (DECISIONS.md, "Typing a tag under the wheel"): keyboard
 /// avoidance inside a ScrollView is not stable once text changes, and a
 /// field there slid behind the keys. So no field that takes typing ever
-/// lives in the ScrollView. While `docked` names a field:
-/// - the scroll content is `whileTyping` (a one-line readout), not the page,
-///   so nothing in the scroll view moves under the keyboard;
-/// - `dock` draws that field's section in the bottom safe-area inset,
-///   directly above `bar` (the Done bar), and the inset rides on the
-///   keyboard;
-/// - focus lands in the field as it appears (and again on the next turns if
+/// lives in the ScrollView: the field being typed in is drawn in the bottom
+/// safe-area inset, which rides on the keyboard.
+///
+/// The page never goes away (I2, the owner: "it locks you in"). While
+/// `docked` names a field:
+/// - the page stays in the scroll view, live. The host folds the wheel
+///   away (the readout stands in for it; a tap on it closes the keyboard
+///   and scrolls back to the wheel) and draws the docked section's label in
+///   its place (`FilingDockedLabel`), its field and chips being in the
+///   dock. Every other chip in the page still works without closing
+///   anything, and a tap on another field's place moves the typing there
+///   with the keyboard up;
+/// - `dock` draws that field's section in the bottom inset, and the final
+///   button (`bar`) is not drawn: over the keyboard there is only the field
+///   and its chips. The bar comes back when the keyboard goes;
+/// - the page scrolls so the section being worked on shows above the dock
+///   under the section before it (`reveal`);
+/// - focus lands in the field as it docks (and again on the next turns if
 ///   it didn't take); if it still has no focus after about a second the
 ///   dock closes, so the page is never left with a field and no keyboard;
-/// - losing focus for any reason (Return on an empty tag field, ✕, "Hide
-///   keyboard", a drag down, a tap on the page, the app going away) closes
-///   the dock and the page comes back, scrolled the least that shows the
-///   section again (sections mark themselves with `.id(FilingFocus)`).
+/// - losing focus for any reason ("Close keyboard", Return where it ends
+///   typing, a drag down, the app going away) closes the dock, scrolled the
+///   least that shows the section again (sections mark themselves with
+///   `.id(FilingFocus)`), or back to the wheel when the readout closed it.
 ///
-/// The host owns `docked` (the sections' "open" buttons set it) and clears
-/// its search texts when it goes back to nil. The bar and the docked section
-/// share one paper background with a hairline on top.
-struct FilingDock<Page: View, WhileTyping: View, Docked: View, Bar: View>: View {
+/// The host owns `docked` (the sections' "open" buttons set it). The dock
+/// and the bar share one paper background with a hairline on top.
+struct FilingDock<Page: View, Docked: View, Bar: View>: View {
     @Binding var docked: FilingFocus?
     var gutter: CGFloat
-    let page: Page
-    let whileTyping: WhileTyping
+    let page: (FilingPageTyping) -> Page
     let dock: (FilingTyping) -> Docked
     let bar: Bar
 
     @FocusState private var focus: FilingFocus?
+    /// The field focus is being moved into (a dock just opened or changed
+    /// field): a focus loss then is the hand-over, not the person closing.
+    @State private var landing: FilingFocus?
+    /// The readout closed the keyboard: scroll to the wheel, not the section.
+    @State private var toWheel = false
+
+    private static var top: String { "FilingDock.top" }
+    /// About a keyboard and a dock.
+    private static var typingRoom: CGFloat { 480 }
 
     init(docked: Binding<FilingFocus?>, gutter: CGFloat = 20,
-         @ViewBuilder page: () -> Page,
-         @ViewBuilder whileTyping: () -> WhileTyping,
+         @ViewBuilder page: @escaping (FilingPageTyping) -> Page,
          @ViewBuilder dock: @escaping (FilingTyping) -> Docked,
          @ViewBuilder bar: () -> Bar) {
         self._docked = docked
         self.gutter = gutter
-        self.page = page()
-        self.whileTyping = whileTyping()
+        self.page = page
         self.dock = dock
         self.bar = bar()
     }
@@ -75,14 +101,17 @@ struct FilingDock<Page: View, WhileTyping: View, Docked: View, Bar: View>: View 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                if docked == nil {
-                    page
-                } else {
-                    whileTyping
-                        .frame(maxWidth: .infinity, alignment: .top)
-                        .containerRelativeFrame(.vertical, alignment: .top)
-                        .contentShape(Rectangle())
-                        .onTapGesture(perform: close)
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 0).id(Self.top)
+                    page(FilingPageTyping(field: docked, closeToWheel: closeToWheel))
+                    if docked != nil {
+                        // `scrollTo` doesn't count the room the keyboard and
+                        // the dock take at the bottom, so without this a
+                        // section low on a short page can't be brought up.
+                        Color.clear
+                            .frame(height: Self.typingRoom)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -92,12 +121,14 @@ struct FilingDock<Page: View, WhileTyping: View, Docked: View, Bar: View>: View 
                     if let field = docked {
                         dock(FilingTyping(field: field, focus: $focus, close: close))
                             .padding(.horizontal, gutter)
-                            .padding(.top, 12)
+                            .padding(.top, 10)
+                            .padding(.bottom, 8)
                             .id(DockedID(field: field))
-                            .onAppear { land(field) }
+                            .transition(.opacity)
+                    } else {
+                        bar
                             .transition(.opacity)
                     }
-                    bar
                 }
                 .background {
                     QuickFileStyle.paper
@@ -108,30 +139,68 @@ struct FilingDock<Page: View, WhileTyping: View, Docked: View, Bar: View>: View 
             .onChange(of: focus) { _, now in
                 guard now == nil, let field = docked else { return }
                 // A field may drop focus for a moment on Return and take it
-                // back (`FilingTyping.keep`); only a loss that lasts closes.
+                // back (`FilingTyping.keep`), or while the typing moves to
+                // another field; only a loss that lasts closes.
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(150))
-                    if focus == nil, docked == field { close() }
+                    if focus == nil, docked == field, landing != field { close() }
                 }
             }
             .onChange(of: docked) { old, new in
-                guard new == nil else { return }
+                if let new {
+                    // Focus goes in at once (the field may not be drawn yet:
+                    // `land` tries again), so a loss on the hand-over from
+                    // another field is not taken for the person closing.
+                    land(new)
+                    // Docked, or the typing moved: the section and the ones
+                    // around it above the dock (`lead`), once laid out and
+                    // again once the keyboard is up.
+                    Task { @MainActor in
+                        await Task.yield()
+                        reveal(new, proxy)
+                        try? await Task.sleep(for: .milliseconds(450))
+                        guard docked == new else { return }
+                        withAnimation(.easeOut(duration: 0.2)) { reveal(new, proxy) }
+                    }
+                    return
+                }
                 focus = nil
+                let wheel = toWheel
+                toWheel = false
                 guard let old else { return }
-                // Once the page is back, and again once the keyboard has
+                // Once the wheel is back, and again once the keyboard has
                 // gone (a no-op when the section is already in view).
                 Task { @MainActor in
                     await Task.yield()
-                    proxy.scrollTo(old)
+                    if wheel { proxy.scrollTo(Self.top, anchor: .top) } else { proxy.scrollTo(old) }
                     try? await Task.sleep(for: .milliseconds(400))
                     guard docked == nil else { return }
-                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(old) }
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        if wheel { proxy.scrollTo(Self.top, anchor: .top) } else { proxy.scrollTo(old) }
+                    }
                 }
             }
         }
     }
 
+    /// What tops the page while `field` is docked: the section before it,
+    /// so the one being worked on sits under its neighbour, with the next
+    /// one after it. Subtopics and Tags are near the top, so the page shows
+    /// from the saved row and the readout.
+    ///
+    /// Anchored at the top: the bottom of what shows depends on the
+    /// keyboard and the dock, and a `scrollTo` anchor counts the area
+    /// behind them.
+    private func reveal(_ field: FilingFocus, _ proxy: ScrollViewProxy) {
+        switch field {
+        case .subtopicSearch, .tagField: proxy.scrollTo(Self.top, anchor: .top)
+        case .title: proxy.scrollTo(FilingFocus.tagField, anchor: .top)
+        case .note: proxy.scrollTo(FilingFocus.title, anchor: .top)
+        }
+    }
+
     private func land(_ field: FilingFocus) {
+        landing = field
         focus = field
         Task { @MainActor in
             await Task.yield()
@@ -139,6 +208,7 @@ struct FilingDock<Page: View, WhileTyping: View, Docked: View, Bar: View>: View 
             try? await Task.sleep(for: .milliseconds(250))
             if docked == field, focus != field { focus = field }
             try? await Task.sleep(for: .milliseconds(750))
+            if landing == field { landing = nil }
             if docked == field, focus != field { close() }
         }
     }
@@ -147,6 +217,11 @@ struct FilingDock<Page: View, WhileTyping: View, Docked: View, Bar: View>: View 
         focus = nil
         guard docked != nil else { return }
         withAnimation(.easeOut(duration: 0.2)) { docked = nil }
+    }
+
+    private func closeToWheel() {
+        toWheel = true
+        close()
     }
 }
 
@@ -181,20 +256,54 @@ struct FilingLabel: View {
     }
 }
 
-/// "Hide keyboard", for the docked title and note (whose Return is a line).
-private struct HideKeyboardButton: View {
+/// "Close keyboard": at the right end of every docked field, the one way
+/// to finish typing that is always on screen. What was typed stays where it
+/// is. Never the final button (over a keyboard, "Done" means this).
+struct CloseKeyboardButton: View {
     let action: () -> Void
+
+    static let label = "Close keyboard"
 
     var body: some View {
         Button(action: action) {
             Image(systemName: "keyboard.chevron.compact.down")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(QuickFileStyle.inkSecondary)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(QuickFileStyle.ink)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(QuickFilePressStyle())
-        .accessibilityLabel("Hide keyboard")
+        .accessibilityLabel(Self.label)
+        .accessibilityIdentifier(Self.label)
+    }
+}
+
+/// The page's copy of the section whose field is in the dock: its label
+/// only, so the chips (or the field) are drawn once, in the dock, and the
+/// page keeps its order and its anchor for scrolling.
+struct FilingDockedLabel: View {
+    let text: String
+    let field: FilingFocus
+    var style: QuickFileStyle = .system
+
+    @ScaledMetric(relativeTo: .caption) private var size: CGFloat = 12.5
+
+    var body: some View {
+        HStack(spacing: 8) {
+            FilingLabel(text: text, style: style)
+            Spacer(minLength: 8)
+            Text("Typing below")
+                .font(style.ui(size * 1.05, .medium))
+                .foregroundStyle(QuickFileStyle.inkSecondary)
+            Image(systemName: "arrow.down")
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(QuickFileStyle.inkSecondary)
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(text.capitalized), typing below")
+        .accessibilityIdentifier("Docked label")
+        .filingAnchor(field, inPage: true)
     }
 }
 
@@ -498,12 +607,15 @@ struct TagSection: View {
         typing.keep()
     }
 
+    /// "+ Tag"; "+ #runn" while a half-typed tag waits in the field (the
+    /// keyboard was closed on it: it is entered with the bookmark, and a tap
+    /// opens the field on it again).
     private var newTagChip: some View {
         Button(action: onOpen) {
             HStack(spacing: 3) {
                 Image(systemName: "plus")
                     .font(.system(size: chipFont * 0.95, weight: .medium))
-                Text("Tag")
+                Text(cleaned.map { "#\($0)" } ?? "Tag")
                     .font(style.ui(chipFont * 0.97, .semibold))
                     .lineLimit(1)
             }
@@ -517,6 +629,7 @@ struct TagSection: View {
         .buttonStyle(QuickFilePressStyle())
         .fixedSize()
         .accessibilityLabel(QuickFileCopy.newTag)
+        .accessibilityValue(cleaned.map { "#\($0), not added yet" } ?? "")
     }
 
     private func addChip(_ tag: String) -> some View {
@@ -541,8 +654,9 @@ struct TagSection: View {
         .accessibilityIdentifier("Add tag chip")
     }
 
-    /// On: ink, white, a faded "#". Off: sand, ink, a secondary "#". ✨
-    /// before the "#" when the app put it there.
+    /// On: ink, white, a leading ✓ (as on a picked subtopic), a faded "#".
+    /// Off: sand, ink, a secondary "#". ✨ before the "#" when the app put it
+    /// there, on or off.
     private func tagChip(_ chip: FilingOrder.TagChip) -> some View {
         let pulse = pulsed?.outcome.tag == chip.tag ? pulsed?.token ?? 0 : 0
         let fresh: Int = {
@@ -551,6 +665,12 @@ struct TagSection: View {
         }()
         return Button { onToggle(chip.tag) } label: {
             HStack(spacing: 4) {
+                if chip.isOn {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: chipFont * 0.8, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                        .padding(.trailing, 1)
+                }
                 if chip.sparkle {
                     Image(systemName: "sparkles")
                         .font(.system(size: chipFont * 0.78, weight: .semibold))
@@ -698,18 +818,47 @@ struct FilingStatusLine: View {
 
 /// "Fitness › Mobility", big, in Bricolage, under the wheel; it follows the
 /// wheel as it turns. Just "Fitness" without a subtopic, "Not filed yet"
-/// without a topic. `compact` is the one line the page keeps while a field
-/// is docked.
+/// without a topic. `compact` is the one line that stands in for the wheel
+/// while a field is docked; given `onTap`, a tap on it closes the keyboard
+/// and brings the wheel back.
 struct FilingReadout: View {
     let topicID: String?
     let subtopic: String?
     var compact = false
     var style: QuickFileStyle = .system
+    var onTap: (() -> Void)?
 
     @ScaledMetric(relativeTo: .title2) private var big: CGFloat = 26
     @ScaledMetric(relativeTo: .headline) private var small: CGFloat = 17
 
     var body: some View {
+        if let onTap {
+            Button(action: onTap) {
+                HStack(spacing: 8) {
+                    line
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: "chevron.up.circle")
+                        .font(.system(size: small, weight: .medium))
+                        .foregroundStyle(QuickFileStyle.inkSecondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(QuickFilePressStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Closes the keyboard and shows the wheel")
+            .accessibilityIdentifier("Readout")
+        } else {
+            line
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("Readout")
+        }
+    }
+
+    @ViewBuilder
+    private var line: some View {
         let size = compact ? small : big
         Group {
             if let topicID {
@@ -728,10 +877,7 @@ struct FilingReadout: View {
         .lineLimit(compact ? 1 : 2)
         .minimumScaleFactor(0.75)
         .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("Readout")
+        .frame(maxWidth: onTap == nil ? .infinity : nil)
         .animation(.easeOut(duration: 0.15), value: subtopic)
     }
 }
@@ -741,35 +887,38 @@ struct FilingReadout: View {
 /// "TITLE" and the save's title. In the page, a field-shaped button showing
 /// it (up to two lines); a tap docks the real field with the cursor in it.
 /// Docked (`typing` set), up to three lines; Return (no line breaks in a
-/// title) or "Hide keyboard" closes.
+/// title) or "Close keyboard" closes.
 struct FilingTitleField: View {
     @Binding var title: String
     var typing: FilingTyping?
     var style: QuickFileStyle = .system
     let onOpen: () -> Void
 
+    /// An empty title: the save has none of its own yet (a title the app
+    /// made from the post is not offered as one, `FilingState`).
+    static let placeholder = "Add your own title"
+
     @ScaledMetric(relativeTo: .body) private var font: CGFloat = 16.5
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                FilingLabel(text: "TITLE", style: style)
-                Spacer()
-                if let typing { HideKeyboardButton(action: typing.close) }
-            }
-            .frame(minHeight: typing == nil ? 0 : 44)
+            FilingLabel(text: "TITLE", style: style)
             if let typing {
-                TextField("Title", text: lineless(typing), axis: .vertical)
-                    .font(style.ui(font, .medium))
-                    .foregroundStyle(QuickFileStyle.ink)
-                    .lineLimit(1...3)
-                    .submitLabel(.done)
-                    .focused(typing.focus, equals: .title)
-                    .modifier(FieldSurface(focused: true, style: style))
-                    .accessibilityIdentifier("Title field")
+                HStack(spacing: 4) {
+                    TextField(Self.placeholder, text: lineless(typing), axis: .vertical)
+                        .font(style.ui(font, .medium))
+                        .foregroundStyle(QuickFileStyle.ink)
+                        .lineLimit(1...3)
+                        .submitLabel(.done)
+                        .focused(typing.focus, equals: .title)
+                        .modifier(FieldSurface(focused: true, style: style))
+                        .accessibilityIdentifier("Title field")
+                    CloseKeyboardButton(action: typing.close)
+                        .padding(.trailing, -8)
+                }
             } else {
                 Button(action: onOpen) {
-                    Text(title.isEmpty ? "Add a title" : title)
+                    Text(title.isEmpty ? Self.placeholder : title)
                         .font(style.ui(font, .medium))
                         .foregroundStyle(title.isEmpty ? QuickFileStyle.inkSecondary : QuickFileStyle.ink)
                         .lineLimit(2)
@@ -779,7 +928,7 @@ struct FilingTitleField: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Title")
-                .accessibilityValue(title)
+                .accessibilityValue(title.isEmpty ? Self.placeholder : title)
                 .accessibilityHint("Double-tap to edit")
                 .accessibilityIdentifier("Title")
             }
@@ -787,25 +936,38 @@ struct FilingTitleField: View {
         .filingAnchor(.title, inPage: typing == nil)
     }
 
-    /// Return closes instead of breaking the line.
+    /// Return closes instead of breaking the line (`FilingTitleInput`).
     private func lineless(_ typing: FilingTyping) -> Binding<String> {
         Binding {
             title
         } set: { new in
-            if new.contains("\n") {
-                title = new.replacingOccurrences(of: "\n", with: "")
-                typing.close()
-            } else {
-                title = new
-            }
+            let change = FilingTitleInput.apply(old: title, new: new)
+            if change.text != title { title = change.text }
+            if change.returned { typing.close() }
         }
+    }
+}
+
+/// What a change in the title field means.
+///
+/// Return is a new line break, not any line break: a stored title can hold
+/// some (X's `Name on X: "…\n\n…"`), and the field writes its value back as
+/// it takes focus. 1.5 (27) took that write-back for Return: the field
+/// closed the moment it opened and the title lost its line breaks.
+enum FilingTitleInput {
+    /// `returned`: a line break was typed (the field closes); the text is
+    /// then the old one, without it.
+    static func apply(old: String, new: String) -> (text: String, returned: Bool) {
+        let breaks = { (s: String) in s.reduce(0) { $1 == "\n" ? $0 + 1 : $0 } }
+        if breaks(new) > breaks(old) { return (old, true) }
+        return (new, false)
     }
 }
 
 /// "NOTE": a text box, "Why did you keep this?", no switch. Text in the box
 /// is the note; an empty box is no note. In the page it shows the note (up
 /// to five lines) and, only when there is text, the date control. Docked it
-/// grows to five lines and scrolls past that; "Hide keyboard" closes (Return
+/// grows to five lines and scrolls past that; "Close keyboard" closes (Return
 /// is a new line).
 struct FilingNoteField: View {
     @Binding var note: String
@@ -823,20 +985,19 @@ struct FilingNoteField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                FilingLabel(text: "NOTE", style: style)
-                Spacer()
-                if let typing { HideKeyboardButton(action: typing.close) }
-            }
-            .frame(minHeight: typing == nil ? 0 : 44)
+            FilingLabel(text: "NOTE", style: style)
             if let typing {
-                TextField(Self.placeholder, text: $note, axis: .vertical)
-                    .font(style.ui(font, .regular))
-                    .foregroundStyle(QuickFileStyle.ink)
-                    .lineLimit(2...5)
-                    .focused(typing.focus, equals: .note)
-                    .modifier(FieldSurface(focused: true, style: style))
-                    .accessibilityIdentifier("Note field")
+                HStack(spacing: 4) {
+                    TextField(Self.placeholder, text: $note, axis: .vertical)
+                        .font(style.ui(font, .regular))
+                        .foregroundStyle(QuickFileStyle.ink)
+                        .lineLimit(2...5)
+                        .focused(typing.focus, equals: .note)
+                        .modifier(FieldSurface(focused: true, style: style))
+                        .accessibilityIdentifier("Note field")
+                    CloseKeyboardButton(action: typing.close)
+                        .padding(.trailing, -8)
+                }
             } else {
                 Button(action: onOpen) {
                     Text(hasText ? note : Self.placeholder)
@@ -872,12 +1033,23 @@ struct FilingNoteField: View {
 
 // MARK: - Done
 
-/// The one Done: a plain coral pill, full width, pinned at the bottom. No
-/// band, no timer; nothing closes by itself. `FilingDock` draws the paper
-/// and hairline behind it.
+/// The one final button: a plain coral pill, full width, pinned at the
+/// bottom, not drawn while the keyboard is up. No band, no timer; nothing
+/// closes by itself. `FilingDock` draws the paper and hairline behind it.
+/// It says "Bookmark" for a new bookmark (the Add sheet, the share sheet)
+/// and "Done" in "Edit save", always with the identifier
+/// `QuickFileCopy.finishID` ("filing-finish").
+///
+/// The topic lists' "Use Sports › Cycling" is the same pill with its own
+/// `title` (one line, truncated in the middle), `identifier` and `hint`;
+/// `isEnabled` false draws it faded and inert ("Pick a topic").
 struct FilingDoneBar: View {
     var style: QuickFileStyle = .system
     var gutter: CGFloat = 20
+    var title: String = QuickFileCopy.done
+    var isEnabled = true
+    var identifier: String? = nil
+    var hint: String = QuickFileCopy.doneHint
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var font: CGFloat = 17
@@ -887,18 +1059,24 @@ struct FilingDoneBar: View {
 
     var body: some View {
         Button(action: action) {
-            Text(QuickFileCopy.done)
+            Text(title)
                 .font(style.ui(min(font, 30), .semibold))
                 .foregroundStyle(Color.white)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .padding(.horizontal, 20)
                 .frame(maxWidth: .infinity)
                 .frame(height: max(54, min(font, 30) + 26))
                 .background(Capsule().fill(style.accent))
                 .overlay(QuickFileTopEdge(base: Capsule(), depth: 1.5).fill(Color.white.opacity(0.4)))
-                .shadow(color: Self.glow, radius: 10, y: 8)
+                .shadow(color: isEnabled ? Self.glow : .clear, radius: 10, y: 8)
+                .opacity(isEnabled ? 1 : 0.45)
                 .contentShape(Capsule())
         }
         .buttonStyle(QuickFilePressStyle())
-        .accessibilityHint(QuickFileCopy.doneHint)
+        .disabled(!isEnabled)
+        .accessibilityHint(hint)
+        .accessibilityIdentifier(identifier ?? "")
         .padding(.horizontal, gutter)
         .padding(.top, 12)
         .padding(.bottom, 8)

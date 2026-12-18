@@ -44,9 +44,9 @@ enum SaveLimitTests {
 
         // ── remaining ─────────────────────────────────────────────────────
         expect(SaveLimit.remaining(liveCount: 0, signedIn: false) == 20, "an empty library has all 20")
-        expect(SaveLimit.remaining(liveCount: 10, signedIn: false) == 10, "10 borks leaves 10")
-        expect(SaveLimit.remaining(liveCount: 19, signedIn: false) == 1, "19 borks leaves 1")
-        expect(SaveLimit.remaining(liveCount: 20, signedIn: false) == 0, "20 borks leaves none")
+        expect(SaveLimit.remaining(liveCount: 10, signedIn: false) == 10, "10 bookmarks leaves 10")
+        expect(SaveLimit.remaining(liveCount: 19, signedIn: false) == 1, "19 bookmarks leaves 1")
+        expect(SaveLimit.remaining(liveCount: 20, signedIn: false) == 0, "20 bookmarks leaves none")
         expect(
             SaveLimit.remaining(liveCount: 64, signedIn: false) == 0,
             "a library over the limit has zero left, never a negative number"
@@ -65,7 +65,7 @@ enum SaveLimitTests {
             expect(
                 SaveLimit.shouldWall(liveCount: count, signedIn: false)
                     == SaveLimit.mustWait(liveCount: count, signedIn: false),
-                "at \(count) borks the Add sheet and the inbox drain agree"
+                "at \(count) bookmarks the Add sheet and the inbox drain agree"
             )
         }
         expect(!SaveLimit.shouldWall(liveCount: 19, signedIn: false), "the 20th save goes through")
@@ -74,9 +74,9 @@ enum SaveLimitTests {
                "a library that signed out over the limit still cannot add")
         for count in [0, 19, 20, 21, 400] {
             expect(!SaveLimit.shouldWall(liveCount: count, signedIn: true),
-                   "signed in, \(count) borks never walls")
+                   "signed in, \(count) bookmarks never walls")
             expect(!SaveLimit.mustWait(liveCount: count, signedIn: true),
-                   "signed in, a share at \(count) borks never waits")
+                   "signed in, a share at \(count) bookmarks never waits")
         }
 
         // ── The Library card ──────────────────────────────────────────────
@@ -100,12 +100,12 @@ enum SaveLimitTests {
         )
         expect(
             SaveLimit.bannerHeadline(liveCount: 20, signedIn: false)
-                == "20 borks on this phone — sign up to keep saving.",
+                == "20 bookmarks on this phone — sign up to keep saving.",
             "at the limit the card asks"
         )
         expect(
             SaveLimit.bannerHeadline(liveCount: 64, signedIn: false)
-                == "64 borks on this phone — sign up to keep saving.",
+                == "64 bookmarks on this phone — sign up to keep saving.",
             "over the limit it counts the real library rather than insisting on 20"
         )
         expect(SaveLimit.bannerHeadline(liveCount: 60, signedIn: true) == nil,
@@ -122,15 +122,15 @@ enum SaveLimitTests {
                "signed in the card is a remark again")
 
         // ── The wall's own copy ───────────────────────────────────────────
-        expect(SaveLimit.wallHeadline(liveCount: 20) == "20 borks on this phone.",
+        expect(SaveLimit.wallHeadline(liveCount: 20) == "20 bookmarks on this phone.",
                "the wall's headline is the brief's headline")
-        expect(SaveLimit.wallHeadline(liveCount: 1) == "1 bork on this phone.",
-               "and it pluralises, however unlikely one bork is here")
+        expect(SaveLimit.wallHeadline(liveCount: 1) == "1 bookmark on this phone.",
+               "and it pluralises, however unlikely one bookmark is here")
         expect(SaveLimit.wallBody.contains("limit without an account"),
                "the body says what the limit is")
         expect(SaveLimit.wallBody.contains("bookmarker.lol"),
                "and what signing up actually buys")
-        expect(SaveLimit.privacyLead == "Your borks are always private.",
+        expect(SaveLimit.privacyLead == "Your bookmarks are always private.",
                "the privacy promise leads with the promise")
         expect(
             SaveLimit.privacyBody.contains("Never sold")
@@ -147,9 +147,9 @@ enum SaveLimitTests {
 
         // ── Waiting ───────────────────────────────────────────────────────
         expect(SaveLimit.waitingBanner(count: 0) == nil, "nothing waiting says nothing")
-        expect(SaveLimit.waitingBanner(count: 1) == "1 bork waiting — sign up to keep it.",
-               "one waiting bork is an it")
-        expect(SaveLimit.waitingBanner(count: 3) == "3 borks waiting — sign up to keep them.",
+        expect(SaveLimit.waitingBanner(count: 1) == "1 bookmark waiting — sign up to keep it.",
+               "one waiting bookmark is an it")
+        expect(SaveLimit.waitingBanner(count: 3) == "3 bookmarks waiting — sign up to keep them.",
                "three are a them")
 
         // ── Admission ─────────────────────────────────────────────────────
@@ -199,7 +199,7 @@ enum SaveLimitTests {
             )
             expect(
                 Set(admitted).isSubset(of: Set(queue)),
-                "at \(live) live, admission only ever returns borks that were waiting"
+                "at \(live) live, admission only ever returns bookmarks that were waiting"
             )
             // A library that is already over — someone who signed out of a
             // big account — is never made *worse* by an admission; it just
@@ -214,18 +214,18 @@ enum SaveLimitTests {
         let tied = [at(100), at(100), at(400)]
         expect(
             SaveLimit.admit(liveCount: 18, waiting: tied, signedIn: false) == [at(100), at(100)],
-            "two borks that arrived in the same instant are two borks"
+            "two bookmarks that arrived in the same instant are two bookmarks"
         )
 
         // ── The You tab ───────────────────────────────────────────────────
         expect(SaveLimit.youCount(liveCount: 17, signedIn: false) == "17 of 20", "You says 17 of 20")
         expect(SaveLimit.youCount(liveCount: 0, signedIn: false) == "0 of 20", "and 0 of 20 on day one")
         expect(SaveLimit.youCount(liveCount: 20, signedIn: false) == "20 of 20", "20 of 20 at the limit")
-        expect(SaveLimit.youCount(liveCount: 50, signedIn: false) == "50 borks on this phone",
+        expect(SaveLimit.youCount(liveCount: 50, signedIn: false) == "50 bookmarks on this phone",
                "past the limit it says the count, never 50 of 20")
         expect(SaveLimit.youCount(liveCount: 17, signedIn: true) == nil,
                "signed in there is nothing to be out of")
-        expect(SaveLimit.youLine.contains("Without an account: 20 borks"), "the You line names the limit")
+        expect(SaveLimit.youLine.contains("Without an account: 20 bookmarks"), "the You line names the limit")
         expect(SaveLimit.youLine.contains("unlimited"), "and what an account removes")
 
         // ── Saving a link you already have ────────────────────────────────
@@ -247,7 +247,7 @@ enum SaveLimitTests {
         expect(found("https://instagram.com/reel/b") == nil,
                "a link that isn't there is not a duplicate")
         expect(found("https://youtu.be/gone") == nil,
-               "a bork you deleted is not a duplicate — saving it again is a new save")
+               "a bookmark you deleted is not a duplicate — saving it again is a new save")
         expect(DuplicateSave.match(stableID: "anything", in: [Row](), id: \.id, deletedAt: \.deletedAt) == nil,
                "an empty library has no duplicates")
 
@@ -262,7 +262,7 @@ enum SaveLimitTests {
         expect(DuplicateSave.filedPhrase(topic: "Fitness", subtopic: nil) == "filed under Fitness",
                "a topic with no subtopic stops there")
         expect(DuplicateSave.filedPhrase(topic: nil, subtopic: nil) == "not filed yet",
-               "an unfiled bork says so rather than inventing a topic")
+               "an unfiled bookmark says so rather than inventing a topic")
 
         print(failures == 0 ? "\nAll save limit checks passed."
                             : "\n\(failures) save limit check(s) failed.")

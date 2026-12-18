@@ -633,7 +633,7 @@ struct NewMissionSheet: View {
             }
         }
         .sheet(isPresented: $showingPicker) {
-            TopicPickerSheet(categoryID: $categoryID, subcategory: .constant(nil))
+            TopicPickerSheet(categoryID: $categoryID, subcategory: .constant(nil), topicOnly: true)
                 .environment(\.accent, accent)
         }
         .presentationDetents([.large])
@@ -725,7 +725,7 @@ struct MissionDetailSheet: View {
                 return Suggestions(label: label, items: Array((same + nearby).prefix(10)))
             }
         }
-        return Suggestions(label: "RECENTLY BORKED", items: Array(unattached.prefix(10)))
+        return Suggestions(label: "RECENTLY SAVED", items: Array(unattached.prefix(10)))
     }
 
     var body: some View {
@@ -754,7 +754,7 @@ struct MissionDetailSheet: View {
                     }
 
                     if attached.isEmpty {
-                        Text("Nothing attached yet. Pull in the borks that actually help.")
+                        Text("Nothing attached yet. Pull in the bookmarks that actually help.")
                             .textRole(.body, color: Tokens.inkSecondary)
                     } else {
                         ForEach(Array(attached.enumerated()), id: \.element.id) { index, bookmark in
@@ -1181,7 +1181,7 @@ private enum QuestScreenshot {
     static var cannedBrief: QuestBrief.Brief? {
         guard CommandLine.arguments.contains("-questBrief") else { return nil }
         return QuestBrief.Brief(
-            summary: "You want hips and hamstrings that don't wreck your long runs. Seven borks, mostly mobility drills, and the physio session still on the list.",
+            summary: "You want hips and hamstrings that don't wreck your long runs. Seven bookmarks, mostly mobility drills, and the physio session still on the list.",
             steps: ["Warm up with the hip flow", "Book the physio appointment", "Run the hamstring set Tuesday and Friday"]
         )
     }

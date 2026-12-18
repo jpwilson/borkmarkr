@@ -91,7 +91,8 @@ enum Store {
             if draft.titleEdited == true { existing.titleEdited = true }
             if let duration = draft.durationSeconds { existing.durationSeconds = duration }
             if let note = draft.noteText { existing.noteText = note; existing.noteDate = draft.noteDate }
-            if let image = draft.imageURLString { existing.imageURLString = image }
+            existing.imageURLString = PostContent.keptImage(current: existing.imageURLString,
+                                                            incoming: draft.imageURLString)
             if let posted = draft.postedAt { existing.postedAt = posted }
             if draft.previewFetched {
                 existing.previewFetchedAt = .now
