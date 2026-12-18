@@ -24,7 +24,7 @@
 const BrowseSort = (() => {
   /* Chip labels. Identical on iOS — changing one here means changing
      `BrowseSort.title` there. That is an en dash in A–Z. */
-  const TITLES = { borks: "Most borks", recent: "Most recent", alpha: "A–Z" };
+  const TITLES = { borks: "Most saved", recent: "Most recent", alpha: "A–Z" };
   const ALL = ["borks", "recent", "alpha"];
   const FALLBACK = "borks";
 

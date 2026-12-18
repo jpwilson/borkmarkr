@@ -1,0 +1,84 @@
+name: Filing sections tests
+
+# The filing panel's rules (honest tags, the rails' order, the tag field, the
+# wheel's list) on both platforms. The Swift writes what it answers into
+# Scripts/fixtures/filing_sections_cases.json; the swiftc job fails when the
+# committed file is no longer what the Swift answers, and the node job holds
+# docs/tag-ledger.js and docs/filing-order.js to it.
+
+on:
+  pull_request:
+    paths:
+      - "Core/Platform.swift"
+      - "Core/TagRecency.swift"
+      - "Core/Taxonomy.swift"
+      - "Core/Categorizer.swift"
+      - "Core/FilingSuggest.swift"
+      - "Core/FilingMemory.swift"
+      - "Core/TopicPickerQuery.swift"
+      - "Core/QuickFile/QuickFileRefine.swift"
+      - "Core/QuickFile/QuickFileCopy.swift"
+      - "Core/QuickFile/FilingOrder.swift"
+      - "Core/QuickFile/TagLedger.swift"
+      - "Core/QuickFile/QuickFileWheel.swift"
+      - "Core/QuickFile/QuickFileWheelList.swift"
+      - "Scripts/gen_filing_sections_fixture.swift"
+      - "Scripts/test_filing_sections.mjs"
+      - "Scripts/fixtures/filing_sections_cases.json"
+      - "docs/tag-ledger.js"
+      - "docs/filing-order.js"
+      - "docs/filing-suggest.js"
+      - "docs/import.js"
+      - "docs/words.js"
+      - ".github/workflows/filing-sections-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Core/Platform.swift"
+      - "Core/TagRecency.swift"
+      - "Core/Taxonomy.swift"
+      - "Core/Categorizer.swift"
+      - "Core/FilingSuggest.swift"
+      - "Core/FilingMemory.swift"
+      - "Core/TopicPickerQuery.swift"
+      - "Core/QuickFile/QuickFileRefine.swift"
+      - "Core/QuickFile/QuickFileCopy.swift"
+      - "Core/QuickFile/FilingOrder.swift"
+      - "Core/QuickFile/TagLedger.swift"
+      - "Core/QuickFile/QuickFileWheel.swift"
+      - "Core/QuickFile/QuickFileWheelList.swift"
+      - "Scripts/gen_filing_sections_fixture.swift"
+      - "Scripts/test_filing_sections.mjs"
+      - "Scripts/fixtures/filing_sections_cases.json"
+      - "docs/tag-ledger.js"
+      - "docs/filing-order.js"
+      - "docs/filing-suggest.js"
+      - "docs/import.js"
+      - "docs/words.js"
+      - ".github/workflows/filing-sections-tests.yml"
+
+jobs:
+  swiftc:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the fixture is what the Swift answers
+        run: |
+          swiftc -parse-as-library -o /tmp/filing-sections \
+            Core/Platform.swift Core/TagRecency.swift Core/Taxonomy.swift Core/Categorizer.swift \
+            Core/FilingSuggest.swift Core/FilingMemory.swift Core/TopicPickerQuery.swift \
+            Core/QuickFile/QuickFileRefine.swift Core/QuickFile/QuickFileCopy.swift \
+            Core/QuickFile/FilingOrder.swift Core/QuickFile/TagLedger.swift \
+            Core/QuickFile/QuickFileWheel.swift Core/QuickFile/QuickFileWheelList.swift \
+            Scripts/gen_filing_sections_fixture.swift
+          /tmp/filing-sections --check Scripts/fixtures/filing_sections_cases.json
+
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Hold the web's filing rules to the fixture
+        run: node Scripts/test_filing_sections.mjs

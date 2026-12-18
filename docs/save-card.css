@@ -1,0 +1,186 @@
+/* Styles for docs/save-card.js: the one bookmark card (release/web-upscale
+   DESIGN.md section 3). White, hairline, radius 18, no shadow. A 4:3 cover
+   flush to the top (the post's picture; with no picture, half the topic's
+   clay art and half its words on the topic's tint; for a save with neither,
+   the topic's clay art), then the title in two
+   reserved lines, a lead in two reserved lines, and the filing line: a 20 px
+   medallion of the topic's art, "Topic › Sub", the date at the right. Every
+   card in a density is the same height. Each card carries --pt/--pd/--ps:
+   its topic's tint, deep and mid. Light theme only; tokens from tokens.css. */
+
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--surface);
+  border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden; cursor: pointer; color: var(--ink);
+  content-visibility: auto; contain-intrinsic-size: auto 260px;
+  scroll-margin: calc(var(--banner-h) + var(--nav-h) + 16px) 0 calc(var(--tabbar-h) + 40px); }
+.card:focus-visible { outline: 2.5px solid var(--coral); outline-offset: 3px; }
+
+/* ── Cover ── */
+.cover { position: relative; width: 100%; aspect-ratio: 4 / 3; background: var(--clay-ground); overflow: hidden; }
+.cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.cover > img.cv-art { object-position: 50% 50%; }
+/* PlatformBadge: the app's own colour, its mark in white. */
+.pbadge { width: 22px; height: 22px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 6px;
+  background: #0F1014; color: #fff; }
+.pbadge .pg { width: 12px; height: 12px; }
+.pbadge .pg-txt { font-size: 8px; }
+.pbadge[data-p="instagram"] { background: linear-gradient(135deg, #833AB4, #C13584 55%, #F77737); }
+.pbadge[data-p="tiktok"] { background: #0D0E12; color: #5CE8E4; }
+.pbadge[data-p="youtube"] { background: #CC1B2B; }
+.pbadge[data-p="shorts"] { background: #FF0033; }
+.pbadge[data-p="pinterest"] { background: #B8121F; }
+.pbadge[data-p="web"] { background: #48505C; }
+.pbadge + .pbadge { margin-left: -6px; box-shadow: 0 0 0 1.5px #fff; }
+.badges { position: absolute; left: 8px; top: 8px; z-index: 1; display: flex; }
+.sc-badges { display: flex; flex: 0 0 auto; }
+.dur-chip { position: absolute; right: 8px; bottom: 8px; z-index: 1; height: 20px; padding: 0 6px; border-radius: 6px;
+  background: rgba(25,21,16,.72); color: #fff; font: 600 11.5px/20px var(--font-body); font-variant-numeric: tabular-nums; }
+.selecting .dur-chip { display: none; }
+/* Video: a 36 px play disc in the middle. */
+.sc-play { position: absolute; left: 50%; top: 50%; z-index: 1; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+  border-radius: 50%; background: rgba(25,21,16,.62); box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); pointer-events: none; }
+.sc-play::after { content: ""; position: absolute; left: 14px; top: 11px; border-style: solid; border-width: 7px 0 7px 11px;
+  border-color: transparent transparent transparent #fff; }
+/* Bare: the topic's clay art, and what it is in a white pill. */
+.sc-pill { position: absolute; left: 8px; bottom: 8px; z-index: 1; max-width: calc(100% - 16px); height: 24px; padding: 0 10px;
+  border-radius: 999px; background: var(--surface); color: var(--ink); font: 600 12.5px/24px var(--font-body);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(25,21,16,.12); }
+
+/* Words, when there is no picture: the cover splits. Its top half is the
+   topic's clay art (a bare cover's art, crop and badge); its bottom half is
+   the post on the topic's tint: who wrote it, then the words with a fade. */
+.cover.sc-split { display: flex; flex-direction: column; background: var(--pt, var(--sand)); }
+.sc-art { position: relative; flex: 0 0 45%; min-height: 0; overflow: hidden; background: var(--clay-ground); }
+.sc-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+/* The words half is a size container, so a narrow card drops the @handle before it cuts the name. */
+.sc-words { container-type: inline-size; }
+@container (max-width: 279px) { .sc-handle { display: none; } }
+.sc-words { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 9px 12px 0;
+  background: var(--pt, var(--sand)); color: var(--ink); }
+.sc-who { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 0 0 auto; height: 24px; }
+.sc-av { position: relative; width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; overflow: hidden;
+  background: var(--surface); color: var(--pd, var(--sand-ink)); display: grid; place-items: center; }
+.sc-av i { font: 700 12px/1 var(--font-body); font-style: normal; }
+.sc .sc-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; }
+.sc-name { display: flex; align-items: baseline; gap: 5px; min-width: 0; font: 600 13px/18px var(--font-body); }
+.sc-name b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.sc-handle { color: var(--meta); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 10 auto; }
+.sc-text { flex: 1 1 auto; min-height: 0; overflow: hidden; font: 500 15px/21px var(--font-body); color: var(--ink);
+  white-space: pre-line; overflow-wrap: anywhere;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+
+/* ── Body ── */
+.sc .card-body { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px 11px; min-width: 0; }
+.sc .card-title { font: 600 15px/20px var(--font-body); height: 40px; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+/* The lead: the post's own first words, two lines kept whether or not there are any. */
+.sc-lead { font: 500 13px/18px var(--font-body); color: var(--ink-2); height: 18px; display: -webkit-box;
+  -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sc-lead.is-meta { color: var(--meta); }
+/* A words card's own title: one line. */
+.sc .card-title.sc-one { height: 20px; -webkit-line-clamp: 1; }
+
+/* Every Grid card is one height: cover 4:3 + body. A words card has a
+   shorter body (one title line or none, no grey line), so its cover grows by
+   exactly what the body does not use. The card is a size container so the
+   cover can be 75cqi (4:3 of its own width) plus that. */
+.sc-grid:not(.sc-tri) { container-type: inline-size; }
+/* Short posts in larger type, like a quote card (Grid only; SaveCard picks
+   the class by the words' length). Paragraphs sit half a line apart. */
+.sc-text p { margin: 0; }
+.sc-text p + p { margin-top: .5lh; }
+.sc-grid .sc-text.sc-size-l { font-size: 19px; line-height: 25px; }
+.sc-grid .sc-text.sc-size-m { font-size: 17px; line-height: 23px; }
+.sc-grid.sc-face-words:not(.sc-tri) .cover { aspect-ratio: auto; height: calc(75cqi + var(--sc-grow, 0px)); }
+.sc-fit-0 { --sc-grow: 66px; }   /* no title: title 40 + grey 18 + two gaps 8 */
+.sc-fit-1 { --sc-grow: 42px; }   /* one-line title (or a strip's line): 20 + 18 + 4 */
+.sc-strip.sc-fit-2 { --sc-grow: 19px; }
+/* The filing line: the topic's medallion, "Topic › Sub", the date at the right. */
+.card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px;
+  color: var(--meta); font: 500 12.5px/16px var(--font-body); }
+.sc-medal { position: relative; width: 20px; height: 20px; flex: 0 0 20px; border-radius: 50%; overflow: hidden;
+  background: var(--pt, var(--clay-ground)); box-shadow: 0 0 0 1px rgba(25,21,16,.06); }
+.sc-medal img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card-meta .filing-path { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.card-meta .date { flex: 0 0 auto; margin-left: auto; padding-left: 4px; color: var(--meta); font-size: inherit; font-variant-numeric: tabular-nums; }
+.card-meta .note-dot { flex: 0 0 auto; }
+.note-dot { color: var(--coral-deep); font-size: 12px; }
+.date { color: var(--meta); font-size: 13px; }
+.also { color: var(--meta); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Not filed yet: the one card that asks for something, and the way in to
+   filing just that one (docs/triage.js answers data-triage). */
+.file-it { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+  border: 1.5px dashed var(--dashed); border-radius: 999px; background: var(--surface); color: var(--coral-deep);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-it:hover { border-color: var(--coral); }
+.selecting [data-triage] { pointer-events: none; }
+
+/* ── Compact: square tiles ── */
+.card.tile { aspect-ratio: 1 / 1; contain-intrinsic-size: auto 150px; }
+.sc-compact .cover { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+.tile-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; align-items: flex-end; gap: 8px;
+  padding: 30px 9px 9px 10px; color: #fff;
+  background: linear-gradient(to top, rgba(25,21,16,.78), rgba(25,21,16,.34) 60%, rgba(25,21,16,0)); }
+.tile-t { flex: 1 1 auto; min-width: 0; font: 600 13px/17px var(--font-body); display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tile-cap .sc-medal { box-shadow: 0 0 0 1.5px #fff; }
+/* A words tile: the topic's clay art, the post's words as the caption (three lines). */
+.sc-compact .tile-t.sc-tile-words { font-weight: 500; -webkit-line-clamp: 3; }
+.sc-compact.sc-face-words .tile-cap { padding-top: 44px; }
+.tile .file-it { position: absolute; right: 8px; top: 8px; z-index: 2; }
+.selecting .tile .file-it { display: none; }
+
+/* ── List: one row per bookmark. Title with the filing at its right, the
+   lead, then who and when. ── */
+.sc-list.feed-row { flex-direction: row; align-items: center; gap: 12px; padding: 10px; min-width: 0; contain-intrinsic-size: auto 80px; }
+.sc-list .card-body { flex: 1; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 2px;
+  align-items: center; container-type: normal; }
+.sc-list .card-body > * { grid-column: 1 / -1; }
+.sc-list .card-title { grid-column: 1; grid-row: 1; height: auto; -webkit-line-clamp: 1; }
+.sc-list .card-meta { grid-column: 2; grid-row: 1; justify-self: end; max-width: 46vw; height: 20px; }
+.sc-list .card-meta .filing-path { flex: 0 1 auto; }
+.sc-list .card-tags { flex: 0 20 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-list .sc-lead { height: auto; -webkit-line-clamp: 1; }
+@media (max-width: 760px) {
+  .sc-list .card-body { grid-template-columns: minmax(0, 1fr); }
+  .sc-list .card-meta { grid-column: 1; grid-row: auto; justify-self: stretch; max-width: none; order: 0; }
+  .sc-list .card-tags { display: none; }
+}
+.sc-list .card-tags { font-size: 12.5px; font-weight: 500; color: var(--meta); }
+.sc-list .card-author { order: 0; display: flex; align-items: center; gap: 6px; color: var(--meta); font: 500 12.5px/16px var(--font-body); min-width: 0; }
+.sc-list .card-author > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sc-list .card-author .pbadge { width: 18px; height: 18px; border-radius: 5px; }
+.sc-list .card-author .pbadge .pg { width: 10px; height: 10px; }
+/* A thumb is the picture; else, for a post with words, the topic's clay art;
+   else the author's avatar (round), else a monogram on the tint. */
+.sc-thumb-art img { object-position: 50% 50%; }
+.sc-thumb-av, .sc-thumb-mono { border-radius: 50%; background: var(--pt, var(--sand)); color: var(--pd, var(--sand-ink));
+  display: grid; place-items: center; }
+.sc-thumb-av i, .sc-thumb-mono i { font: 700 22px/1 var(--font-head); font-style: normal; grid-area: 1 / 1; }
+.sc-thumb-av img { position: absolute; inset: 0; }
+
+/* ── A strip card (Revisit): the Grid card at 156 px ── */
+.recents .sc-strip { flex: 0 0 156px; content-visibility: visible; }
+.sc-strip .sc-words { padding: 8px 9px 0; gap: 5px; }
+.sc-strip .sc-text { font: 500 13px/18px var(--font-body); }
+.sc-strip .sc-handle { display: none; }
+.sc-strip .card-body { padding: 8px 10px 10px; }
+.sc-strip .card-title { font-size: 14px; line-height: 19px; height: 38px; }
+.sc-strip .card-title.sc-one { height: 19px; }
+
+/* ── The card in the triage deck ── */
+.sc-tri { display: flex; flex-direction: column; color: var(--ink); }
+.sc-tri .card-body { padding: 12px 16px 14px; }
+.sc-tri .card-title { font-size: 16px; line-height: 21px; height: 42px; }
+.sc-tri .sc-text { font-size: 16px; line-height: 23px; }
+.sc-tri .sc-words { padding: 12px 16px 0; gap: 8px; }
+
+/* ── At 390 px: two columns of about 170 ── */
+@media (max-width: 760px) {
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-words { padding: 8px 10px 0; gap: 5px; }
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text { font-size: 14px; line-height: 19px; }
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text.sc-size-l { font-size: 16px; line-height: 21px; }
+  .sc-grid:not(.sc-tri):not(.sc-strip) .sc-text.sc-size-m { font-size: 15px; line-height: 20px; }
+  .sc-grid:not(.sc-tri) .sc-handle { display: none; }
+  .sc .card-body { padding: 8px 10px 10px; }
+}

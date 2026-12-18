@@ -65,7 +65,7 @@ const ids = (option, entries) => BrowseSort.orderedIDs(option, entries);
 /* ══ BrowseSort ══════════════════════════════════════════════════════════ */
 
 group("Labels are a cross-platform contract", () => {
-  eq(BrowseSort.title("borks"), "Most borks", "the count option is Most borks");
+  eq(BrowseSort.title("borks"), "Most saved", "the count option reads Most saved (the key stays borks)");
   eq(BrowseSort.title("recent"), "Most recent", "the recency option is Most recent");
   eq(BrowseSort.title("alpha"), "A–Z", "the alphabetical option is A–Z, with an en dash");
   eq(BrowseSort.ALL.length, 3, "three options, no more");
