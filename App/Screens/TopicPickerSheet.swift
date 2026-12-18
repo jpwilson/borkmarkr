@@ -66,6 +66,14 @@ struct TopicPickerSheet: View {
     @State private var confirmingDeleteSub: CustomSubtopic?
     @State private var choice: Choice?
     @FocusState private var searchFocused: Bool
+    /// A topic or subtopic just made: the keyboard goes and the list
+    /// scrolls to its row (a new token each time).
+    @State private var made: Made?
+
+    private struct Made: Equatable {
+        let topicID: String
+        let token = UUID()
+    }
 
     private var merged: MergedTaxonomy {
         MergedTaxonomy(topics: customTopics, subtopics: customSubtopics)
@@ -195,6 +203,10 @@ struct TopicPickerSheet: View {
                         scrollToExpanded(proxy)
                     }
                     .onChange(of: expanded) { _, _ in scrollToExpanded(proxy) }
+                    .onChange(of: made) { _, made in
+                        guard let made else { return }
+                        reveal(made.topicID, proxy)
+                    }
                     .onChange(of: trimmedFilter) { _, needle in
                         showMatches(for: needle, proxy)
                     }
@@ -644,6 +656,8 @@ struct TopicPickerSheet: View {
         // While searching the list stays at its top (`showMatches`): the
         // first match is the open one.
         guard trimmedFilter.isEmpty else { return }
+        // Something was just made: `reveal` scrolls, once, without animating.
+        guard made == nil else { return }
         let target = expanded
         guard let target, shown.contains(where: { $0.id == target }) else { return }
         Task { @MainActor in
@@ -678,6 +692,28 @@ struct TopicPickerSheet: View {
         dismiss()
     }
 
+    /// Something was just made in this topic: the search gives up the
+    /// keyboard, so the row (at the bottom of the list, for a new topic) is
+    /// not left behind it and the pinned buttons, and `reveal` scrolls to it.
+    private func showMade(_ topicID: String) {
+        searchFocused = false
+        made = Made(topicID: topicID)
+    }
+
+    /// Once the keyboard has gone, the made row's top at the top of the
+    /// list, so its subtopics and "Add a subtopic" show under it (at the end
+    /// of the list the scroll stops at the bottom, the row above the pinned
+    /// buttons).
+    private func reveal(_ topicID: String, _ proxy: ScrollViewProxy) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            // Not animated: an animated scroll to a row the list can't
+            // bring to its top (the last one) never reports itself done.
+            proxy.scrollTo(topicID, anchor: .top)
+            made = nil
+        }
+    }
+
     private func addSubtopic(_ raw: String, to topic: Topic) {
         let formatted = TaxonomyName.formatted(raw)
         guard !formatted.isEmpty else { return }
@@ -693,6 +729,7 @@ struct TopicPickerSheet: View {
         }
         choice = Choice(topicID: topic.id, subtopic: topicOnly ? nil : (existingName ?? formatted))
         expanded = topic.id
+        showMade(topic.id)
     }
 
     private func addTopic(_ raw: String) {
@@ -703,6 +740,7 @@ struct TopicPickerSheet: View {
         if let existing = customTopics.first(where: { $0.name.caseInsensitiveCompare(formatted) == .orderedSame }) {
             choice = Choice(topicID: existing.id, subtopic: nil)
             expanded = existing.id
+            showMade(existing.id)
             newTopicName = ""
             Haptics.tap()
             return
@@ -711,6 +749,7 @@ struct TopicPickerSheet: View {
         if let builtin = Taxonomy.all.first(where: { $0.name.caseInsensitiveCompare(formatted) == .orderedSame }) {
             choice = Choice(topicID: builtin.id, subtopic: nil)
             expanded = builtin.id
+            showMade(builtin.id)
             newTopicName = ""
             Haptics.tap()
             return
@@ -726,6 +765,7 @@ struct TopicPickerSheet: View {
             try? context.save()
             choice = Choice(topicID: existing.id, subtopic: nil)
             expanded = existing.id
+            showMade(existing.id)
             newTopicName = ""
             Haptics.success()
             return
@@ -736,6 +776,7 @@ struct TopicPickerSheet: View {
         try? context.save()
         choice = Choice(topicID: topic.id, subtopic: nil)
         expanded = topic.id
+        showMade(topic.id)
         newTopicName = ""
         Haptics.success()
     }

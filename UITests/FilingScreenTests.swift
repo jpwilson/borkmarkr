@@ -109,11 +109,21 @@ final class FilingScreenTests: XCTestCase {
     /// An alert's "Add". Typing has just moved the keyboard, and a tap sent
     /// while the alert is still settling over it can miss, so wait, tap, and
     /// tap once more if the alert is still up.
+    ///
+    /// The simulator's keyboard can drop for a moment as `typeText` ends,
+    /// and the alert slides down and back up with it; a query made while
+    /// it moves finds no alert. So wait for "Add" to be there and in reach
+    /// (as a person waits for the alert to settle) before each tap.
     private func tapAdd(_ alert: XCUIElement) {
         Thread.sleep(forTimeInterval: 0.6)
-        alert.buttons["Add"].tap()
-        if !alert.waitForNonExistence(timeout: 2), alert.buttons["Add"].exists {
-            alert.buttons["Add"].tap()
+        for _ in 0..<2 {
+            let add = alert.buttons["Add"]
+            let ready = expectation(for: NSPredicate(format: "exists == true AND hittable == true"), evaluatedWith: add)
+            guard XCTWaiter().wait(for: [ready], timeout: 4) == .completed else { return }
+            Thread.sleep(forTimeInterval: 0.3)
+            guard add.exists, add.isHittable else { continue }
+            add.tap()
+            if alert.waitForNonExistence(timeout: 2) { return }
         }
     }
 
@@ -613,6 +623,12 @@ final class FilingScreenTests: XCTestCase {
         for sub in ["Alpha", "Beta"] {
             let add = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Add a subtopic'")).firstMatch
             XCTAssertTrue(add.waitForExistence(timeout: 3), "No “Add a subtopic”")
+            // What was just made is shown: the keyboard has gone and the
+            // row is in view, clear of the pinned buttons.
+            let inView = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: add)
+            XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 3), .completed, "“Add a subtopic” is not in view")
+            XCTAssertFalse(app.keyboards.firstMatch.exists, "The keyboard is still up after making \(sub == "Alpha" ? name : "Alpha")")
+            XCTAssertLessThanOrEqual(add.frame.maxY, use.frame.minY, "“Add a subtopic” is under the pinned buttons")
             add.tap()
             let alert = app.alerts.firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 5), "No “New subtopic” alert")
