@@ -45,7 +45,10 @@
       history.replaceState(null, "", location.pathname + location.search);
     }
   } catch (e) {}
-  posthog.init('phc_o34s8vv6TWjzDemdh39CAW8d4R52qFzVt2RZCnQEEKqx', {api_host: 'https://us.i.posthog.com', defaults: '2025-05-24'});
+  /* Someone who came through /get was already given an id there; keep it, so
+     the tap and what follows read as one person. */
+  var _did = null; try { _did = sessionStorage.getItem("bm.did"); } catch (e) {}
+  posthog.init('phc_o34s8vv6TWjzDemdh39CAW8d4R52qFzVt2RZCnQEEKqx', {api_host: 'https://us.i.posthog.com', defaults: '2025-05-24', ...(_did ? { bootstrap: { distinctID: _did } } : {})});
   /* Our own devices shouldn't count as traffic: visit /?internal=1 once on a
      device to opt that browser out forever; /?internal=0 to undo. */
   try {
@@ -614,6 +617,9 @@
   .pitch-cta { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; max-width: 420px; }
   .pitch-cta .btn { flex: 1 1 160px; width: auto; margin: 0; }
   @media (max-width: 480px) { .pitch-cta .btn { flex-basis: 100%; } }
+  /* Not an iPhone: the web app is the one they can use, so it leads. */
+  .not-ios .pitch-web { order: -1; background: var(--coral); color: #fff; box-shadow: none; }
+  .not-ios .pitch-store { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hairline); }
   .pitch-cta-sub { color: var(--meta); font-size: 13px; font-weight: 500; margin: 0 0 22px; }
   .pitch-art { width: 100%; max-width: 420px; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 45%;
     border-radius: var(--r-card); margin: 0; display: block;
@@ -637,12 +643,13 @@
     .auth-pitch { max-width: none; display: flex; flex-direction: column; }
     .auth-pitch .brand { margin-bottom: 20px; }
     /* The clay hero stays on a phone: a wide crop under the headline, not a 340 px square. */
-    .pitch-art { order: 1; max-width: none; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 45%; margin: 4px 0 20px; }
-    .pitch-kicker, .pitch-h1 { order: 0; }
-    .pitch-sub, .pitch-points, .pitch-cta, .pitch-cta-sub, .pitch-island { order: 2; }
+    /* What it is, then the buttons, then the picture: the first tap has to be on the first screen. */
+    .pitch-kicker, .pitch-h1, .pitch-sub, .pitch-cta, .pitch-cta-sub { order: 0; }
+    .pitch-art { order: 1; max-width: none; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 45%; margin: 22px 0 8px; }
+    .pitch-points, .pitch-island { order: 2; }
     .pitch-points { margin-bottom: 4px; }
     .pitch-island { margin: 18px 0 0; max-width: none; }
-    .pitch-cta { margin-top: 20px; max-width: none; }
+    .pitch-cta { margin-top: 0; max-width: none; }
     .pitch-cta-sub { margin-bottom: 0; }
     .auth-card { width: 100%; padding: 24px 20px; }
   }
@@ -1194,7 +1201,7 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
           Get the iPhone app
         </a>
-        <button class="btn ghost" data-act="choose-signup">Try it on the web</button>
+        <button class="btn ghost pitch-web" data-act="hero-web">Try it on the web</button>
       </div>
       <p class="pitch-cta-sub">Free on the App Store, iOS 17 or later. No account for your first 20 saves.</p>
       <a class="pitch-island" href="/palace">
@@ -1229,6 +1236,7 @@
       <button class="linkish" data-act="switch-mode"></button>
       <button class="linkish" data-act="back-choose">Back</button>
       <p class="err" id="auth-err" role="alert"></p>
+      <button class="btn" id="auth-make" data-act="make-account" hidden>Create an account with this email</button>
       <p class="hint">No password to make up or lose — the code is the whole thing.</p>
       <p class="consent">By continuing you agree to the <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.</p>
     </div>
@@ -2057,7 +2065,7 @@ function lsSet(k, v) {
 function humanError(e) {
   const m = String(e?.message || e || "");
   const st = Number(e?.status) || 0;
-  if (/signups not allowed/i.test(m)) return "No account with that email yet. Tap Sign up and we'll make one.";
+  if (/signups not allowed/i.test(m)) return "There's no account with that email yet.";
   if (e instanceof TypeError || /failed to fetch|load failed|networkerror|network request failed/i.test(m))
     return "You look offline — check your connection and try again.";
   if (st === 429 || /rate limit|too many|security purposes|after \d+ seconds/i.test(m))
@@ -2382,8 +2390,7 @@ function exitDemo() {
 }
 function exitDemoToSignup() {
   demoMode = false; authMode = "signup";
-  render(); renderAuth(); showAuthStage("email");
-  $("email-input").focus();
+  render(); openEmailForm("signup", "demo");
 }
 
 /* Everything that belongs to one signed-in person, back to zero. */
@@ -4359,9 +4366,33 @@ let authMode = "signup";
 let pendingEmail = "";
 let verifying = false;
 let resendTimer = null;
+/* Which device is asking. An iPad calls itself a Mac; a Mac has no touch screen. */
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+/* The browser inside X, Instagram, TikTok or Facebook. Google refuses to sign
+   anyone in there (error "disallowed_useragent"), so the button would be a dead
+   end: email leads instead. */
+const IN_APP = /Twitter|Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|; wv\)/i.test(navigator.userAgent);
+document.documentElement.classList.toggle("not-ios", !IS_IOS);
+/* Why sign-in failed, as a fixed word. Never the message: it can hold an email. */
+function errorKind(e) {
+  const m = String(e?.message || e || ""), st = Number(e?.status) || 0;
+  if (/signups not allowed/i.test(m)) return "no_account";
+  if (e instanceof TypeError) return "offline";
+  if (st === 429 || /rate limit|too many|security purposes/i.test(m)) return "too_many";
+  if (/expired|invalid.*(token|otp|code)|(token|otp|code).*invalid/i.test(m)) return "wrong_or_expired_code";
+  if (/email/i.test(m)) return "email_rejected";
+  return st ? `http_${st}` : "other";
+}
+function openEmailForm(mode, where) {
+  authMode = mode; $("auth-err").textContent = "";
+  renderAuth(); showAuthStage("email"); $("email-input").focus();
+  track("auth_form_opened", { mode, where, in_app: IN_APP });
+}
 function renderAuth() {
-  $("google-btn").hidden = !GOOGLE_ENABLED;
-  $("google-divider").hidden = !GOOGLE_ENABLED;
+  const google = GOOGLE_ENABLED && !IN_APP;
+  $("google-btn").hidden = !google;
+  $("google-divider").hidden = !google;
+  $("auth-make").hidden = true;
   $("auth-email-title").textContent = authMode === "signup" ? "Create your account" : "Sign in";
   $("auth-email-blurb").textContent = authMode === "signup"
     ? "Enter your email and we'll send a six-digit code — that's the whole sign-up."
@@ -4386,8 +4417,8 @@ function startResendCooldown(secs) {
 }
 async function sendCode({ resend = false } = {}) {
   const email = resend ? pendingEmail : $("email-input").value.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("auth-err").textContent = "That doesn't look like an email."; $("email-input").focus(); return; }
-  $("auth-err").textContent = ""; $("code-err").textContent = "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("auth-err").textContent = "That doesn't look like an email."; $("email-input").focus(); track("otp_failed", { mode: authMode, reason: "bad_email" }); return; }
+  $("auth-err").textContent = ""; $("code-err").textContent = ""; $("auth-make").hidden = true;
   const btn = resend ? $("resend-btn") : document.querySelector("[data-act=send-code]");
   const done = busy(btn, "Sending…");
   try {
@@ -4402,7 +4433,10 @@ async function sendCode({ resend = false } = {}) {
     track("otp_requested", { mode: authMode, resend });
   } catch (e) {
     done();
+    const reason = errorKind(e);
     (resend ? $("code-err") : $("auth-err")).textContent = humanError(e);
+    if (reason === "no_account" && !resend) $("auth-make").hidden = false;
+    track("otp_failed", { mode: authMode, resend, reason });
     if (resend) startResendCooldown(10);
   }
 }
@@ -4416,7 +4450,7 @@ async function verifyCode({ auto = false } = {}) {
   try {
     const d = await api("/auth/v1/verify", { method: "POST", auth: false, body: { email: pendingEmail, token: code, type: "email" } });
     adoptSession(d, pendingEmail, "email");
-  } catch (e) { $("code-err").textContent = humanError(e); $("code-input").select(); }
+  } catch (e) { $("code-err").textContent = humanError(e); $("code-input").select(); track("code_failed", { mode: authMode, reason: errorKind(e) }); }
   finally { done(); verifying = false; }
 }
 function adoptSession(d, emailHint, method) {
@@ -5754,8 +5788,17 @@ document.addEventListener("click", (e) => {
   }
   if (act === "demo-signup") { if (store.session) exitDemo(); else exitDemoToSignup(); return; }
   if (act === "demo-exit") { exitDemo(); return; }
-  if (act === "choose-signup") { authMode = "signup"; renderAuth(); showAuthStage("email"); $("email-input").focus(); }
-  if (act === "choose-signin") { authMode = "signin"; renderAuth(); showAuthStage("email"); $("email-input").focus(); }
+  if (act === "hero-web") {
+    // On a phone the card is further down: bring it up with every way in showing.
+    if (window.innerWidth <= 880) {
+      showAuthStage("choose"); renderAuth();
+      document.querySelector(".auth-card").scrollIntoView({ block: "start", behavior: REDUCED() ? "auto" : "smooth" });
+      track("auth_form_opened", { mode: "choose", where: "hero", in_app: IN_APP });
+    } else openEmailForm("signup", "hero");
+  }
+  if (act === "choose-signup") openEmailForm("signup", "card");
+  if (act === "choose-signin") openEmailForm("signin", "card");
+  if (act === "make-account") { authMode = "signup"; renderAuth(); track("auth_made_from_signin"); sendCode(); }
   if (act === "switch-mode") { authMode = authMode === "signup" ? "signin" : "signup"; $("auth-err").textContent = ""; renderAuth(); }
   if (act === "back-choose") { showAuthStage("choose"); $("auth-err").textContent = ""; }
   if (act === "back-email") { showAuthStage("email"); $("code-err").textContent = ""; clearInterval(resendTimer); $("email-input").focus(); }
@@ -6096,12 +6139,16 @@ const enrichmentQueue = new EnrichmentQueue({
         history.replaceState(null, "", location.pathname + location.search);
         adoptSession({ access_token: access, refresh_token: refresh, expires_in: h.get("expires_in"), user: u }, null, "google");
         return;
-      } catch { /* fall through to normal boot */ }
+      } catch (e) {   // fall through to normal boot, but say so
+        track("google_failed", { reason: "lookup_" + errorKind(e) });
+        $("choose-err").textContent = "Google sign-in didn't finish — try again, or use your email.";
+      }
     }
     history.replaceState(null, "", location.pathname + location.search);
   } else if (/^#(error|error_code|error_description)=/.test(hash) || hash.includes("&error=")) {
     const h = new URLSearchParams(hash.slice(1));
     const desc = (h.get("error_description") || "").replace(/\+/g, " ");
+    track("google_failed", { reason: /^[a-z_]{1,40}$/.test(h.get("error_code") || h.get("error") || "") ? (h.get("error_code") || h.get("error")) : "other" });
     $("choose-err").textContent = desc ? `Sign-in didn't go through: ${desc}` : "Sign-in didn't go through — try again.";
     history.replaceState(null, "", location.pathname + location.search);
   }
