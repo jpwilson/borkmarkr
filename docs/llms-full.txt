@@ -2765,7 +2765,7 @@ Get the app
 
 ## bookmarker — Privacy Policy
 
-Last updated 14 December 2026
+Last updated 23 December 2026
 
 bookmarker saves links you choose to save. This policy describes what is stored, where, and who can see it.
 
@@ -2783,7 +2783,7 @@ If you sign in, your saved links and your email address are stored on our server
 
 ### Your email address
 
-Signing in is how we verify who you are. We store your email address for the sole purpose of identifying your account and sending you a one-time sign-in code. There is no password. We do not send marketing email.
+Signing in is how we verify who you are. We use your email address to identify your account, to send you a one-time sign-in code, and to send you one welcome email after you create an account. The person who builds bookmarker is also told when someone joins and may write to you personally. There is no password. To stop any email other than sign-in codes, reply “stop” or write to hello@bookmarker.lol. We do not send newsletters or adverts, and we do not sell your address.
 
 ### What we do not do
 

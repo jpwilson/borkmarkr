@@ -7,10 +7,12 @@
 Paste each file's contents as the BODY of the matching template in
 Supabase → Authentication → Emails → Templates. Subjects are in SUBJECTS.
 Images are served from bookmarker.lol, so they render in any mail client.
+The welcome email is ours to send, not Supabase's: it is written to
+supabase/functions/notify/welcome.ts, which the notify function imports.
 No viewport meta on purpose: Supabase's mailer sends the body without
 quoted-printable escaping, so "=de" in "width=device-width" arrives mangled.
 """
-import sys, pathlib, re
+import json, sys, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "supabase" / "templates"
@@ -50,7 +52,16 @@ def screens(caption):
           <p style="margin:14px 0 0 0;text-align:center;font:400 13px/1.5 {FONT};color:{INK2};">{caption}</p>
         </td></tr>"""
 
-def layout(*, preheader, eyebrow, headline, sub, middle, note, screens_caption=None):
+def step(n, title, text):
+    return f"""
+              <tr><td style="padding:0 0 16px 0;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
+                <td valign="top" style="width:30px;"><div style="width:30px;height:30px;border-radius:15px;background:{CORAL};color:#ffffff;font:700 15px/30px {FONT};text-align:center;">{n}</div></td>
+                <td style="padding-left:14px;font:400 16px/1.5 {FONT};color:{INK2};"><strong style="color:{INK};">{title}</strong><br>{text}</td>
+              </tr></table></td></tr>"""
+
+CODE_FOOTER = "You're getting this because this address was entered in the bookmarker app. If that wasn't you, nothing happens &mdash; just ignore it."
+
+def layout(*, preheader, eyebrow, headline, sub, middle, note, screens_caption=None, footer=CODE_FOOTER):
     strip = screens(screens_caption) if screens_caption else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -85,7 +96,7 @@ def layout(*, preheader, eyebrow, headline, sub, middle, note, screens_caption=N
         <tr><td style="padding:26px 8px 0 8px;font:400 12px/1.6 {FONT};color:#A39A8D;">
           <a href="{SITE}" style="color:#A39A8D;text-decoration:none;font-weight:600;">bookmarker.lol</a>
           &nbsp;&middot;&nbsp; <a href="{SITE}/privacy" style="color:#A39A8D;">Privacy</a><br>
-          You're getting this because this address was entered in the bookmarker app. If that wasn't you, nothing happens &mdash; just ignore it.
+          {footer}
         </td></tr>
 
       </table>
@@ -159,6 +170,53 @@ TEMPLATES = {
     ),
 }
 
+WELCOME_SUBJECT = "You're in. Save one thing today"
+WELCOME_URL = SITE + "/?utm_source=email&utm_campaign=welcome"
+
+def welcome_html():
+    html = layout(
+        preheader="Save one thing today. Find it tomorrow.",
+        eyebrow="Welcome",
+        headline="You&rsquo;re in. Save one thing.",
+        sub="Hi, I&rsquo;m JP. I built bookmarker because I kept saving great posts and never finding them again. Here&rsquo;s the quickest way to see if it helps you:",
+        middle=step(1, "Pick one post you&rsquo;d hate to lose", "A recipe, a workout, a thread. Anything.")
+             + step(2, "Save it to bookmarker", "On iPhone, tap Share, then bookmarker. On the web, paste the link.")
+             + step(3, "Search for it tomorrow", "It&rsquo;s filed by topic, so you can find it without scrolling.")
+             + button("Open bookmarker", WELCOME_URL.replace("&", "&amp;")),
+        note=f'<span style="font-size:15px;color:{INK};">What were you hoping bookmarker would do for you? Just reply. I read every answer.<br><br>JP</span>',
+        screens_caption="Browse by topic. See it all. Search everything.",
+        footer="You&rsquo;re getting this because you made a bookmarker account. It&rsquo;s the only welcome email we send. Don&rsquo;t want to hear from us again? Reply &ldquo;stop&rdquo;.",
+    )
+    # The screenshot strip is 444 px wide, wider than a phone: let it shrink.
+    for a, b in (('width="136" height="296"', 'width="136"'),
+                 ("width:136px;height:296px;", "width:100%;max-width:136px;height:auto;"),
+                 ('<td style="padding:0 6px;">', '<td width="33%" align="center" style="padding:0 5px;">')):
+        assert html.count(a) == 3, a
+        html = html.replace(a, b)
+    return html
+
+WELCOME_TEXT = f"""Hi, I'm JP. I built bookmarker because I kept saving great posts and never finding them again. Here's the quickest way to see if it helps you:
+
+1. Pick one post you'd hate to lose. A recipe, a workout, a thread. Anything.
+2. Save it to bookmarker. On iPhone, tap Share, then bookmarker. On the web, paste the link.
+3. Search for it tomorrow. It's filed by topic, so you can find it without scrolling.
+
+Open bookmarker: {WELCOME_URL}
+
+What were you hoping bookmarker would do for you? Just reply. I read every answer.
+
+JP
+
+You're getting this because you made a bookmarker account. It's the only welcome email we send. Don't want to hear from us again? Reply "stop".
+"""
+
+def write_welcome():
+    out = ROOT / "supabase" / "functions" / "notify" / "welcome.ts"
+    body = "// Generated by Scripts/gen_email_templates.py. Edit the copy there, not here.\n"
+    for name, value in (("WELCOME_SUBJECT", WELCOME_SUBJECT), ("WELCOME_TEXT", WELCOME_TEXT), ("WELCOME_HTML", welcome_html())):
+        body += f"export const {name} = {json.dumps(value, ensure_ascii=False)};\n"
+    out.write_text(body)
+
 SAMPLE = {"{{ .Token }}": "482913", "{{ .NewEmail }}": "you@example.com", "{{ .ConfirmationURL }}": SITE, "{{ .Email }}": "old@example.com", "{{ .SiteURL }}": SITE}
 
 def main():
@@ -174,6 +232,9 @@ def main():
             for k, v in SAMPLE.items(): p = p.replace(k, v)
             (pdir / f"{name}.html").write_text(p)
         print(f"{name:18s} {len(html):6d} bytes  subject: {SUBJECTS[name]}")
+    write_welcome()
+    if preview: (pdir / "welcome.html").write_text(welcome_html())
+    print(f"{'welcome':18s} written to supabase/functions/notify/welcome.ts")
 
 if __name__ == "__main__":
     main()
