@@ -13,6 +13,7 @@ jobs:
       - run: node Scripts/test_search_parity.mjs
       - run: npm ci --ignore-scripts
       - run: npm run test:sync
+      - run: node --experimental-strip-types Scripts/test_account_welcome.mjs
       - run: node Scripts/test_quest_web_sync.mjs
       - run: node Scripts/test_taxonomy_sync.mjs
       - run: node Scripts/test_open_signals.mjs

@@ -1,9 +1,12 @@
 // bookmarker — email JP when something happens that a person should see:
 // someone joins the beta / reserves the founders price, or sends feedback
-// from the Help tab. Fired by database triggers (pg_net) on beta_signups and
-// feedback, authenticated by a shared token rather than a JWT because
+// from the Help tab, or makes an account. A new account also gets one welcome
+// email, an hour later (Resend holds it). Fired by database triggers (pg_net) on beta_signups,
+// feedback and auth.users (0022), authenticated by a shared token rather than a JWT because
 // Postgres is the caller. The token lives in NOTIFY_TOKEN (and in Vault for
 // the trigger side) — never in code. Sends through Resend.
+
+import { WELCOME_HTML, WELCOME_SUBJECT, WELCOME_TEXT } from "./welcome.ts";
 
 const TO = "jeanpaulwilson@gmail.com";
 const FROM = "bookmarker <hello@bookmarker.lol>";
@@ -13,6 +16,8 @@ interface Body {
   // signup
   email?: string;
   source?: string;
+  // account
+  provider?: string;
   // feedback
   feedback_kind?: string;
   message?: string;
@@ -57,6 +62,57 @@ function feedbackMail(b: Body) {
   };
 }
 
+interface Mail {
+  to: string[];
+  subject: string;
+  text: string;
+  html?: string;
+  reply_to?: string;
+  scheduled_at?: string;
+}
+
+const WELCOME_DELAY_MS = 60 * 60 * 1000;
+
+/** The two mails a new account causes: a note to JP now, a welcome in an hour. */
+function accountMails(b: Body): { alert: Mail; welcome: Mail } | null {
+  const email = str(b.email, 200);
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) return null;
+  const how = b.provider === "google" ? "Google" : b.provider === "email" ? "email code" : str(b.provider, 20) || "?";
+  return {
+    alert: {
+      to: [TO],
+      subject: `🎉 New account — ${email}`,
+      text: `Someone made a bookmarker account.\n\nEmail: ${email}\nHow:   ${how}\nWhen:  ${b.at ?? new Date().toISOString()}\n\nThe welcome email goes to them in about an hour. Reply to this to write to them yourself.\n\n— the notify function`,
+      reply_to: email,
+    },
+    welcome: {
+      to: [email],
+      subject: WELCOME_SUBJECT,
+      text: WELCOME_TEXT,
+      html: WELCOME_HTML,
+      reply_to: "hello@bookmarker.lol",
+      scheduled_at: new Date(Date.now() + WELCOME_DELAY_MS).toISOString(),
+    },
+  };
+}
+
+/** `once` is a Resend idempotency key: the same key never sends twice in 24 h. */
+async function send(key: string, mail: Mail, once?: string): Promise<boolean> {
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(once ? { "Idempotency-Key": once } : {}) },
+      body: JSON.stringify({ from: FROM, ...mail }),
+    });
+    const out = await r.text();
+    if (r.ok || (once && r.status === 409)) return true;   // 409: already sent
+    console.error("resend", r.status, out.slice(0, 300));
+  } catch (e) {
+    console.error("resend unreachable", String(e).slice(0, 200));
+  }
+  return false;
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method !== "POST") return new Response("POST only", { status: 405 });
   const token = Deno.env.get("NOTIFY_TOKEN");
@@ -68,17 +124,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   let body: Body;
   try { body = await req.json(); } catch { return new Response("bad json", { status: 400 }); }
-  const mail = body.kind === "feedback" ? feedbackMail(body) : signupMail(body);
-
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [TO], ...mail }),
-  });
-  const out = await r.text();
-  if (!r.ok) {
-    console.error("resend", r.status, out.slice(0, 300));
-    return new Response(JSON.stringify({ error: "resend failed" }), { status: 502 });
+  let ok: boolean;
+  if (body.kind === "account") {
+    const mails = accountMails(body);
+    const id = str(body.user_id, 40);
+    if (!mails || !id) return new Response("bad account", { status: 400 });
+    // Together, so a problem with one never holds back the other.
+    const sent = await Promise.all([send(key, mails.alert, `account-alert/${id}`), send(key, mails.welcome, `welcome/${id}`)]);
+    ok = sent.every(Boolean);
+  } else {
+    const mail = body.kind === "feedback" ? feedbackMail(body) : signupMail(body);
+    ok = await send(key, { to: [TO], ...mail });
   }
+  if (!ok) return new Response(JSON.stringify({ error: "resend failed" }), { status: 502 });
   return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
 });
