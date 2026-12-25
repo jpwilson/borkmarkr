@@ -277,6 +277,12 @@ struct RootView: View {
                 onFinish: { picked in
                     interestsRaw = picked.joined(separator: ",")
                     hasOnboarded = true
+                },
+                onSignIn: {
+                    hasOnboarded = true
+                    // A shared link waiting behind the tour comes first; its
+                    // sheet has its own Sign in.
+                    if pendingCollection == nil { presentWallAuth(.signIn) }
                 }
             )
             .environment(\.accent, accent)
@@ -491,7 +497,7 @@ struct RootView: View {
         // Let the wall finish dismissing; SwiftUI drops a presentation raised
         // into another sheet's transition.
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(420))
+            try? await Task.sleep(for: .milliseconds(600))
             showingWallAuth = true
         }
     }

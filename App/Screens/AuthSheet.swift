@@ -22,6 +22,10 @@ struct AuthSheet: View {
     @State private var stage = Stage.email
     @State private var busy = false
     @State private var message: String?
+    /// Seconds until another code may be asked for; 0 means now.
+    @State private var resendWait = 0
+    @State private var resendTimer: Task<Void, Never>?
+    @State private var resent = false
 
     enum Stage { case email, code, password, done }
 
@@ -82,7 +86,7 @@ struct AuthSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(mode == .signUp
                  ? "Your bookmarks only exist on this phone right now. Enter your email and we'll send a six-digit code — that's the whole sign-up. Your bookmarks get backed up and follow you to every device."
-                 : "Enter the email you signed up with and we'll send a six-digit code.")
+                 : "Enter the email you signed up with and we'll send a six-digit code. If you used Google on the web, enter that same Gmail address.")
                 .textRole(.body, color: Tokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -116,7 +120,8 @@ struct AuthSheet: View {
 
     private var codeStage: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Check \(email) for a six-digit code.")
+            Text(resent ? "We sent a new code to \(email). Use the newest one."
+                 : "We emailed a six-digit code to \(email). If it isn't there in a minute, look in spam.")
                 .textRole(.body, color: Tokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -135,10 +140,17 @@ struct AuthSheet: View {
             }
             .disabled(busy || code.count < 6)
 
+            Button(resendWait > 0 ? "Send a new code (\(resendWait)s)" : "Send a new code") {
+                Task { await resendCode() }
+            }
+            .buttonStyle(.clayQuiet)
+            .disabled(busy || resendWait > 0)
+
             Button("Use a different email") {
                 stage = .email
                 code = ""
                 message = nil
+                resent = false
             }
             .buttonStyle(.clayQuiet)
         }
@@ -219,11 +231,42 @@ struct AuthSheet: View {
         do {
             try await account.sendCode(to: email, createIfNew: mode == .signUp)
             withAnimation(Motion.gentle) { stage = .code }
+            startResendWait(30)
         } catch where Supabase.isUnknownAccount(error) {
             message = "No account with that email yet. Tap Sign up and we'll make one."
         } catch {
             message = plain(error, doing: "send the code",
                             otherwise: "Couldn't send the code. Check the email and try again.")
+        }
+    }
+
+    /// Another code to the same address. The old one stops working, so the
+    /// field is cleared and the screen says to use the newest.
+    private func resendCode() async {
+        busy = true; message = nil
+        defer { busy = false }
+        do {
+            try await account.sendCode(to: email, createIfNew: mode == .signUp)
+            code = ""
+            resent = true
+            startResendWait(30)
+        } catch {
+            message = plain(error, doing: "send a new code",
+                            otherwise: "Couldn't send a new code yet. Wait a moment and try again.")
+            startResendWait(10)
+        }
+    }
+
+    /// The same wait as the web (`startResendCooldown`).
+    private func startResendWait(_ seconds: Int) {
+        resendTimer?.cancel()
+        resendWait = seconds
+        resendTimer = Task { @MainActor in
+            while resendWait > 0 {
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+                resendWait -= 1
+            }
         }
     }
 
@@ -249,7 +292,7 @@ struct AuthSheet: View {
             withAnimation(Motion.gentle) { stage = .done }
         } catch {
             message = plain(error, doing: "check the code",
-                            otherwise: "That code didn't work. Check it, or use a different email to get a new one.")
+                            otherwise: "That code didn't work. Check it, or send a new one.")
         }
     }
 }
