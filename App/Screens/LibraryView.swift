@@ -213,7 +213,7 @@ struct LibraryView: View {
             ProSheet(origin: .milestone)
                 .environment(\.accent, accent)
         }
-        .sheet(isPresented: $showingAuth) {
+        .sheet(isPresented: $showingAuth) { [authMode] in
             if let account {
                 AuthSheet(account: account, mode: authMode)
                     .environment(\.accent, accent)
