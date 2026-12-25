@@ -382,7 +382,7 @@ struct SharedCollectionSheet: View {
         .presentationDetents([.large])
         .claySheet()
         .task { await load() }
-        .sheet(isPresented: $showingAuth) {
+        .sheet(isPresented: $showingAuth) { [authMode] in
             if let account {
                 AuthSheet(account: account, mode: authMode)
                     .environment(\.accent, accent)

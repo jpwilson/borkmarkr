@@ -246,7 +246,7 @@ struct RootView: View {
             )
             .environment(\.accent, accent)
         }
-        .sheet(isPresented: $showingWallAuth) {
+        .sheet(isPresented: $showingWallAuth) { [wallAuthMode] in
             AuthSheet(account: account, mode: wallAuthMode)
                 .environment(\.accent, accent)
         }
