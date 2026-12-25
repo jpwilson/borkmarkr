@@ -86,7 +86,7 @@ struct AuthSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(mode == .signUp
                  ? "Your bookmarks only exist on this phone right now. Enter your email and we'll send a six-digit code — that's the whole sign-up. Your bookmarks get backed up and follow you to every device."
-                 : "Enter the email you signed up with and we'll send a six-digit code. If you used Google on the web, enter that same Gmail address.")
+                 : "Enter the email you signed up with and we'll send a six-digit code. If you used Google on the web, enter that same address.")
                 .textRole(.body, color: Tokens.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
