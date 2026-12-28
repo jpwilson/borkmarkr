@@ -2363,3 +2363,8 @@ places that call a model, through `notify` (`_shared/ai-alert.mjs`):
 thinks first and that counts towards `max_tokens`, so requests ask for low
 effort and get 2,000 tokens of room on top of the answer. `temperature` is
 gone, because the model doesn't take it.
+
+**Topic drawings use `openai/gpt-image-2.6-flare`.** They had a second fault:
+OpenRouter had dropped `gpt-image-1`, and drawings were failing with 404 on
+4 December, two days before the key expired. Same master image and prompt; the
+first few drawings need the owner's eye.
