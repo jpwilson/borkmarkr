@@ -7,18 +7,18 @@
 // endpoint — the dedicated Image API at `/api/v1/images` rather than
 // `/chat/completions` — not because it speaks to a different vendor.
 //
-// The model is unchanged: OpenRouter routes `openai/gpt-image-1` to OpenAI's
-// own images endpoint, and `input_references` is that endpoint's edit path.
-// Same model, same master, same prompt — so scenes drawn after this switch
-// still match the ones drawn before it, which is the whole point of the
+// OpenRouter dropped `openai/gpt-image-1` by 4 December 2026 (it answers 404),
+// so this is its current successor. `input_references` is the edit path. The
+// master and the prompt are the same, which is what holds new scenes to the
 // locked style in Branding/ILLUSTRATION_STYLE.md.
 //
 // Both calls here are traced to Langfuse as "topic-art", the only feature
 // that draws: the judge through `completeJSON`, the drawing below.
 
+import { alertAIDown, causeOf } from "./ai-alert.mjs";
 import { Generation } from "./langfuse.ts";
 
-export const IMAGE_MODEL = "openai/gpt-image-1";
+export const IMAGE_MODEL = "openai/gpt-image-2.6-flare";
 
 const FEATURE = "topic-art";
 
@@ -205,6 +205,7 @@ export async function clayImage(name: string, subject: string): Promise<ImageRes
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) {
     console.error("OPENROUTER_API_KEY is not set");
+    alertAIDown({ feature: FEATURE, cause: "key" });
     return { error: "not-configured" };
   }
 
@@ -212,8 +213,11 @@ export async function clayImage(name: string, subject: string): Promise<ImageRes
   const body: Record<string, unknown> = {
     model: IMAGE_MODEL,
     prompt: clayPrompt(name, subject),
-    // gpt-image-1's 1:1 is the 1024x1024 the tiles were always drawn at.
     aspect_ratio: "1:1",
+    // Set, not left to the model: `auto` can cost more, and a PNG can pass
+    // MAX_IMAGE_BYTES and be thrown away after it is paid for.
+    quality: "medium",
+    output_format: "jpeg",
     n: 1,
   };
   if (master) {
@@ -226,7 +230,7 @@ export async function clayImage(name: string, subject: string): Promise<ImageRes
     FEATURE,
     IMAGE_MODEL,
     { prompt: body.prompt, reference: master ? REFERENCE_URL : null },
-    { aspect_ratio: body.aspect_ratio, n: body.n },
+    { aspect_ratio: body.aspect_ratio, quality: body.quality, n: body.n },
   );
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -247,6 +251,11 @@ export async function clayImage(name: string, subject: string): Promise<ImageRes
       const detail = (await response.text()).slice(0, 200);
       console.error("openrouter images", response.status, detail);
       generation.error = `openrouter ${response.status}: ${detail}`;
+      // The image API also answers 400 when it won't draw a subject, which is
+      // about that one topic and not an outage.
+      if (response.status !== 400) {
+        alertAIDown({ feature: FEATURE, cause: causeOf(response.status), status: response.status });
+      }
       // 401/403 is a key problem and retrying spends nothing but time.
       return { error: response.status === 401 || response.status === 403
         ? "not-authorised"

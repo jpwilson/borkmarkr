@@ -1,4 +1,4 @@
-// bookmarker — AI categorisation via OpenRouter (Claude Sonnet 5).
+// bookmarker — AI categorisation via OpenRouter (Claude Sonnet 5.6).
 //
 // The key is OPENROUTER_API_KEY on the function. It never ships in the app.
 //
@@ -23,7 +23,6 @@ const MAX_BODY = 1200;      // text + description together
 const MAX_SHORT = 120;      // author, url
 const MAX_HASHTAGS = 15;
 const MAX_TAGS = 10;
-const TEMPERATURE = 0.2;
 
 const SYSTEM = `You file saved links into a fixed taxonomy.
 
@@ -180,7 +179,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   ].filter(Boolean).join("\n");
 
   try {
-    const parsed = await completeJSON("categorize", SYSTEM, facts, 400, TEMPERATURE) as {
+    const parsed = await completeJSON("categorize", SYSTEM, facts, 400) as {
       topic?: unknown;
       subtopic?: unknown;
       tags?: unknown;

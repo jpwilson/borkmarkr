@@ -4424,7 +4424,7 @@ async function sendCode({ resend = false } = {}) {
   try {
     await api("/auth/v1/otp", { method: "POST", auth: false, body: { email, create_user: authMode === "signup" } });
     pendingEmail = email;
-    $("code-blurb").innerHTML = `We emailed a six-digit code to <b>${esc(email)}</b>. It's good for an hour.`;
+    $("code-blurb").innerHTML = `We emailed a six-digit code to <b>${esc(email)}</b>. It's good for an hour. Not there in a minute? Check your junk or spam folder.`;
     $("code-input").value = "";
     showAuthStage("code");
     done(); startResendCooldown(30);

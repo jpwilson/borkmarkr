@@ -58,7 +58,7 @@ ok(() => {
   assert.match(src, /\$\{ABOUT_RULE\}/);
   assert.match(src, /"reason": string, "about": string\|null \}/);
   assert.equal((src.match(/completeJSON\(/g) || []).length, 1, "one model call");
-  assert.match(src, /completeJSON\("categorize", SYSTEM, facts, 400, TEMPERATURE\)/, "same budget and temperature");
+  assert.match(src, /completeJSON\("categorize", SYSTEM, facts, 400\)/, "same answer budget");
   assert.match(src, /about: cleanAbout\(parsed\.about\),/);
   assert.match(src, /reason: null, about: null \}\)/, "the empty answer carries about: null");
   // The old checks are untouched.
