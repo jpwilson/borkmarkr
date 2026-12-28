@@ -6,6 +6,45 @@ claim is the most common avoidable rejection.
 
 ---
 
+## 1.5.1: paste these into the new version
+
+Name stays `Bookmarker: Save Links & Reels`.
+
+**Subtitle** (29/30)
+```
+Bookmark & search saved posts
+```
+
+**Keywords** (94/100)
+```
+instagram,tiktok,youtube,twitter,organizer,collection,favorites,read,later,import,video,shorts
+```
+*("bookmark" and "search" now sit in the subtitle. "video" replaces "videos",
+which left the subtitle; "ai" and "folder" went to make room.)*
+
+**Description**: one change. Replace the heading `SAVE FROM ANYWHERE, IN ONE TAP`
+and its first two sentences with:
+```
+SAVE FROM ANYWHERE, IN TWO TAPS
+Tap Share in Instagram, X, TikTok, YouTube or any other app and pick bookmarker, then press Bookmark.
+```
+*(1.5's share sheet waits for you to press Bookmark, and the promotional text
+already says two taps.)*
+
+**What's New in 1.5.1**
+```
+Signing in is clearer.
+
+- "Sign in" now always opens Sign in. It could open "Create your account" the first time you tapped it.
+- Didn't get the code? You can send a new one.
+- Already have an account? You can sign in from the very first screen.
+```
+
+**Also due:** App Information, Age Rating: answer **No** to Shared Location and
+to Dating and Relationships, before 15 Jan 2027.
+
+---
+
 ## App Information
 
 **Metadata that only moves with a build.** Name, Subtitle and Keywords are

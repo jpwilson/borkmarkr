@@ -5,6 +5,8 @@ import SwiftUI
 struct OnboardingView: View {
     @Binding var accentKey: String
     let onFinish: ([String]) -> Void
+    /// Someone who already has an account: leaves the tour for Sign in.
+    let onSignIn: () -> Void
 
     @State private var step = 0
     @State private var interests: Set<String> = []
@@ -227,16 +229,22 @@ struct OnboardingView: View {
     }
 
     private var footer: some View {
-        Button {
-            if step < 3 {
-                withAnimation(.easeOut(duration: 0.22)) { step += 1 }
-            } else {
-                onFinish(Array(interests))
+        VStack(spacing: 4) {
+            Button {
+                if step < 3 {
+                    withAnimation(.easeOut(duration: 0.22)) { step += 1 }
+                } else {
+                    onFinish(Array(interests))
+                }
+            } label: {
+                Text(step < 3 ? "Continue" : "Get started")
             }
-        } label: {
-            Text(step < 3 ? "Continue" : "Get started")
+            .buttonStyle(.clayPrimary)
+            if step == 0 {
+                Button("Already have an account? Sign in", action: onSignIn)
+                    .buttonStyle(.clayQuiet)
+            }
         }
-        .buttonStyle(.clayPrimary)
         .padding(.horizontal, Tokens.gutter)
         .padding(.bottom, 16)
     }

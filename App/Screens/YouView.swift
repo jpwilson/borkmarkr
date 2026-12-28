@@ -70,7 +70,7 @@ struct YouView: View {
         .sheet(isPresented: $showingImport) {
             ImportSheet { _ in }.environment(\.accent, accent)
         }
-        .sheet(isPresented: $showingAuth) {
+        .sheet(isPresented: $showingAuth) { [authMode] in
             AuthSheet(account: account, mode: authMode).environment(\.accent, accent)
         }
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete,

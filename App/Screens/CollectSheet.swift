@@ -110,7 +110,7 @@ struct CollectSheet: View {
             if CollectionsDebug.createNow, signedIn, stage == .form { await create() }
             #endif
         }
-        .sheet(isPresented: $showingAuth) {
+        .sheet(isPresented: $showingAuth) { [authMode] in
             if let account {
                 AuthSheet(account: account, mode: authMode)
                     .environment(\.accent, accent)
