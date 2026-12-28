@@ -2368,3 +2368,10 @@ gone, because the model doesn't take it.
 OpenRouter had dropped `gpt-image-1`, and drawings were failing with 404 on
 4 December, two days before the key expired. Same master image and prompt; the
 first few drawings need the owner's eye.
+
+**PostHog sees the cost of AI calls, never their content.** OpenRouter's
+broadcast sends each call to the shared PostHog project as `$ai_generation`.
+The destination must stay in Privacy Mode (no input, no output) and be limited
+to the bookmarker key, because docs/privacy.html promises both the first and
+that no person is attached. Chat calls carry `trace_name` (the feature) and
+`metadata_app = bookmarker`.

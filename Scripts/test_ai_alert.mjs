@@ -35,4 +35,5 @@ const read = (f) => fs.readFileSync(new URL(`../supabase/functions/${f}`, import
 for (const f of ["_shared/openrouter.ts", "_shared/clay.ts"]) assert.match(read(f), /alertAIDown\(\{ feature(: FEATURE)?, cause: causeOf\(response\.status\)/);
 assert.match(read("_shared/openrouter.ts"), /answerTokens \+ THINKING_ROOM/);
 assert.match(read("notify/index.ts"), /ai-down\/\$\{mail\.cause\}\/\$\{day\}/);
+assert.match(read("_shared/openrouter.ts"), /trace_name: feature/);
 console.log("ai alert: all passed");

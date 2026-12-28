@@ -50,6 +50,8 @@ export async function completeJSON(
         reasoning: { effort: EFFORT, exclude: true },
         max_tokens: maxTokens,
         response_format: { type: "json_object" },
+        // Labels for OpenRouter's PostHog broadcast. Never who asked.
+        trace: { trace_name: feature, generation_name: feature, app: "bookmarker" },
         messages,
       }),
     });
