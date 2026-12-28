@@ -16,6 +16,7 @@
 // Both calls here are traced to Langfuse as "topic-art", the only feature
 // that draws: the judge through `completeJSON`, the drawing below.
 
+import { alertAIDown, causeOf } from "./ai-alert.mjs";
 import { Generation } from "./langfuse.ts";
 
 export const IMAGE_MODEL = "openai/gpt-image-1";
@@ -205,6 +206,7 @@ export async function clayImage(name: string, subject: string): Promise<ImageRes
   const key = Deno.env.get("OPENROUTER_API_KEY");
   if (!key) {
     console.error("OPENROUTER_API_KEY is not set");
+    alertAIDown({ feature: FEATURE, cause: "key" });
     return { error: "not-configured" };
   }
 
@@ -247,6 +249,11 @@ export async function clayImage(name: string, subject: string): Promise<ImageRes
       const detail = (await response.text()).slice(0, 200);
       console.error("openrouter images", response.status, detail);
       generation.error = `openrouter ${response.status}: ${detail}`;
+      // The image API also answers 400 when it won't draw a subject, which is
+      // about that one topic and not an outage.
+      if (response.status !== 400) {
+        alertAIDown({ feature: FEATURE, cause: causeOf(response.status), status: response.status });
+      }
       // 401/403 is a key problem and retrying spends nothing but time.
       return { error: response.status === 401 || response.status === 403
         ? "not-authorised"

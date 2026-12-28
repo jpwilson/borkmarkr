@@ -2346,3 +2346,20 @@ drawing."
   title"), and the words are kept in the post's text. A topic made while the
   search keyboard was up was left behind the keyboard; the list now drops the
   keyboard and scrolls to it.
+
+## When the AI goes down, the owner is told (fix/ai-failure-alert)
+
+The OpenRouter key expired on 6 December 2026 and every AI feature fell back
+quietly for three weeks. Falling back is still right for the person saving a
+link. Now a failure that won't mend itself also emails the owner, from the two
+places that call a model, through `notify` (`_shared/ai-alert.mjs`):
+- the key is refused or missing, credit has run out, the model is gone, the
+  request is rejected, or an answer is cut off by our own token limit;
+- at most one email a day for each cause (a Resend idempotency key);
+- rate limits and server errors (429, 5xx) pass by themselves and don't email;
+- the email holds the feature, cause and status, never a link or a person.
+
+**The model is Claude Sonnet 5.6**, at the same price as Sonnet 5. It always
+thinks first and that counts towards `max_tokens`, so requests ask for low
+effort and get 2,000 tokens of room on top of the answer. `temperature` is
+gone, because the model doesn't take it.

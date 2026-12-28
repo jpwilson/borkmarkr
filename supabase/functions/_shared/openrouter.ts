@@ -1,24 +1,32 @@
 // Shared OpenRouter caller. The key lives in the function environment —
-// never in the iOS binary. Model is Claude Sonnet 5 as requested.
+// never in the iOS binary. Model is Claude Sonnet 5.6, the owner's choice.
 //
 // Every call is traced to Langfuse under the feature that made it, which is
 // why `feature` comes first and is required (see langfuse.ts). Without the
 // LANGFUSE_* keys the tracing is a no-op.
 
+import { alertAIDown, causeOf } from "./ai-alert.mjs";
 import { Generation } from "./langfuse.ts";
 
-export const MODEL = "anthropic/claude-sonnet-5";
+export const MODEL = "anthropic/claude-sonnet-5.6";
+
+// Sonnet 5.6 always thinks before it answers, and its thinking counts towards
+// max_tokens. Low effort keeps it short and quick; this is the room it gets on
+// top of what the caller allows for the answer. It is a ceiling, not a cost:
+// only tokens actually used are billed.
+const EFFORT = "low";
+const THINKING_ROOM = 2_000;
 
 export async function completeJSON(
   feature: string,
   system: string,
   user: string,
-  maxTokens = 700,
-  temperature = 0.4,
+  answerTokens = 700,
 ): Promise<unknown | null> {
   const apiKey = Deno.env.get("OPENROUTER_API_KEY");
   if (!apiKey) {
     console.error("OPENROUTER_API_KEY is not set");
+    alertAIDown({ feature, cause: "key" });
     return null;
   }
 
@@ -26,7 +34,8 @@ export async function completeJSON(
     { role: "system", content: `${system}\n\nReply with a single JSON object only.` },
     { role: "user", content: user },
   ];
-  const generation = new Generation(feature, MODEL, messages, { temperature, max_tokens: maxTokens });
+  const maxTokens = answerTokens + THINKING_ROOM;
+  const generation = new Generation(feature, MODEL, messages, { effort: EFFORT, max_tokens: maxTokens });
   try {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -38,7 +47,7 @@ export async function completeJSON(
       },
       body: JSON.stringify({
         model: MODEL,
-        temperature,
+        reasoning: { effort: EFFORT, exclude: true },
         max_tokens: maxTokens,
         response_format: { type: "json_object" },
         messages,
@@ -49,6 +58,7 @@ export async function completeJSON(
       const detail = await response.text();
       console.error("openrouter", response.status, detail);
       generation.error = `openrouter ${response.status}: ${detail.slice(0, 300)}`;
+      alertAIDown({ feature, cause: causeOf(response.status), status: response.status });
       return null;
     }
 
@@ -56,6 +66,10 @@ export async function completeJSON(
     generation.usage = payload?.usage;
     // "length" here is the usual reason a reply won't parse: maxTokens ran out.
     const finish = payload?.choices?.[0]?.finish_reason ?? "unknown";
+    if (finish === "length") {
+      console.error("openrouter answer cut off", feature, maxTokens);
+      alertAIDown({ feature, cause: "cut-off" });
+    }
     const text = payload?.choices?.[0]?.message?.content;
     generation.output = text;
     if (typeof text !== "string" || text.trim().length === 0) {

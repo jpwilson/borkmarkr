@@ -6,6 +6,7 @@
 // Postgres is the caller. The token lives in NOTIFY_TOKEN (and in Vault for
 // the trigger side) — never in code. Sends through Resend.
 
+import { aiDownMail } from "../_shared/ai-alert.mjs";
 import { WELCOME_HTML, WELCOME_SUBJECT, WELCOME_TEXT } from "./welcome.ts";
 
 const TO = "jeanpaulwilson@gmail.com";
@@ -25,6 +26,10 @@ interface Body {
   user_id?: string | null;
   context?: string | null;
   at?: string;
+  // ai_down (_shared/ai-alert.mjs)
+  feature?: string;
+  cause?: string;
+  status?: number | null;
 }
 
 const str = (v: unknown, max: number): string => (typeof v === "string" ? v : "").slice(0, max);
@@ -132,6 +137,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Together, so a problem with one never holds back the other.
     const sent = await Promise.all([send(key, mails.alert, `account-alert/${id}`), send(key, mails.welcome, `welcome/${id}`)]);
     ok = sent.every(Boolean);
+  } else if (body.kind === "ai_down") {
+    const mail = aiDownMail(body);
+    if (!mail) return new Response("bad alert", { status: 400 });
+    // One a day for each cause, however many people hit it.
+    const day = new Date().toISOString().slice(0, 10);
+    ok = await send(key, { to: [TO], subject: mail.subject, text: mail.text }, `ai-down/${mail.cause}/${day}`);
   } else {
     const mail = body.kind === "feedback" ? feedbackMail(body) : signupMail(body);
     ok = await send(key, { to: [TO], ...mail });
