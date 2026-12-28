@@ -370,6 +370,9 @@ enum Store {
 
     /// Gives TikTok and X borks another go at a preview, once per install.
     ///
+    /// v2 (December 2026): TikTok's oEmbed stopped giving captions, and
+    /// `LinkPreview` learned to read them from TikTok's page.
+    ///
     /// Both platforms gained a real preview source (their public oEmbed) after
     /// many borks had already spent their three attempts on login walls and
     /// been left as gradients with titles made from the URL. Only borks still
@@ -379,7 +382,7 @@ enum Store {
     /// never replaces a title or filing someone chose.
     @discardableResult
     static func retryOEmbedPreviews(in context: ModelContext, defaults: UserDefaults = .standard) -> Int {
-        let key = "enrichment.oembed.tiktok-x.v1"
+        let key = "enrichment.oembed.tiktok-x.v2"
         guard !defaults.bool(forKey: key) else { return 0 }
         let tiktok = Platform.tiktok.rawValue, x = Platform.x.rawValue
         let descriptor = FetchDescriptor<Bookmark>(predicate: #Predicate {

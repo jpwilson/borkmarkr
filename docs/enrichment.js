@@ -82,8 +82,8 @@ class EnrichmentBudget {
 }
 
 class EnrichmentQueue {
-  constructor({session,rows,preview,save,changed,clock=Date.now,budget=null}) {
-    Object.assign(this,{session,rows,preview,save,changed,clock});
+  constructor({session,rows,preview,save,changed,gainedWords=null,clock=Date.now,budget=null}) {
+    Object.assign(this,{session,rows,preview,save,changed,gainedWords,clock});
     this.budget=budget || new EnrichmentBudget({clock});
     this.busy=false; this.attempted=new Map(); this.stopped=new Set();
   }
@@ -121,7 +121,11 @@ class EnrichmentQueue {
           const current=this.rows().find(r=>r.id===row.id);
           if (!current || current.deleted_at || current.updated_at!==stamp) return;
           const saved=await this.save(current,result,stamp);
-          if (this.session()?.user_id===owner && saved?.length) { this.changed(saved); status.updated++; }
+          if (this.session()?.user_id===owner && saved?.length) {
+            this.changed(saved); status.updated++;
+            // Words at last: a background read may now be filed. A forced one has its sheet open.
+            if (!force && !Enrichment.hasWords(row) && Enrichment.hasWords(saved[0])) this.gainedWords?.(saved[0]);
+          }
         } catch (e) {
           status.failed++; /* local cooldown; server retains prior data */
           if (e?.status===401 || e?.status===429) { this.stopped.add(owner); status.stopped=true; }

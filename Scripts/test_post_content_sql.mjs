@@ -10,6 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 const read = (f) => fs.readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8");
 const m16 = read("0016_enrichment_provenance.sql");
 const m21 = read("0021_post_content.sql");
+const m23 = read("0023_tiktok_author.sql");
 let checks = 0;
 const ok = (fn) => { fn(); checks++; };
 
@@ -40,9 +41,10 @@ const truncationReplaces = (stored, next) => (!stored ? !!next : bodyCompletes(s
 ok(() => {
   const definers = fs.readdirSync(new URL("../supabase/migrations/", import.meta.url))
     .filter((f) => /create or replace function public\.apply_bookmark_preview/.test(read(f)));
-  assert.deepEqual(definers, ["0016_enrichment_provenance.sql", "0021_post_content.sql"]);
+  assert.deepEqual(definers, ["0016_enrichment_provenance.sql", "0021_post_content.sql", "0023_tiktok_author.sql"]);
   const header = (s) => s.match(/create or replace function public\.apply_bookmark_preview\([^)]*\)\s*returns[^$]*\$\$/)[0].replace(/\s+/g, " ");
   assert.equal(header(m21), header(m16), "same signature, return type, language, security invoker, search_path");
+  assert.equal(header(m23), header(m16), "0023 keeps it too");
   for (const line of [
     "revoke all on function public.apply_bookmark_preview(text,timestamptz,jsonb) from public;",
     "grant execute on function public.apply_bookmark_preview(text,timestamptz,jsonb) to authenticated;",
@@ -110,6 +112,8 @@ grant usage on schema public,auth to authenticated; grant select,update on bookm
 await db.exec(m16);
 await db.exec(m21);
 await db.exec(m21);
+await db.exec(m23);
+await db.exec(m23);
 checks++;
 
 const cols = (await db.query("select column_name from information_schema.columns where table_name='bookmarks'")).rows.map((r) => r.column_name);
@@ -168,6 +172,17 @@ checks++;
   }
   const d = await apply({}, { posted_at: "2026-11-02T10:15:00+01:00", enrichment_version: 3 });
   assert.equal(new Date(d.posted_at).toISOString(), "2026-11-02T09:15:00.000Z");
+  checks++;
+}
+
+// 0023: a TikTok host gives way to the creator; a person, or an empty answer, never does.
+{
+  const author = async (was, next) => (await apply({ author: was }, { author: next, enrichment_version: 2 })).author;
+  assert.equal(await author("vt.tiktok.com", "@maker"), "@maker");
+  assert.equal(await author("tiktok.com", "@maker"), "@maker");
+  assert.equal(await author("vt.tiktok.com", ""), "vt.tiktok.com");
+  assert.equal(await author("@someone", "@maker"), "@someone");
+  assert.equal(await author("nottiktok.com", "@maker"), "nottiktok.com");
   checks++;
 }
 

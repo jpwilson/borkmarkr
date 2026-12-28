@@ -172,7 +172,7 @@ final class PreviewFetcher: ObservableObject {
         bookmark.enrichmentAttempts = (bookmark.enrichmentAttempts ?? 0) + 1
         if SavedContent.excerpt(result.description) != nil ||
             (result.title != nil && !Self.isDerivedTitle(result.title!, url: url) &&
-             result.title?.range(of: #" on (X|Instagram|Threads)$"#, options: .regularExpression) == nil) {
+             result.title?.range(of: #" on (X|Instagram|Threads|TikTok)$"#, options: .regularExpression) == nil) {
             bookmark.enrichmentVersion = EnrichmentPolicy.version(for: bookmark.platform)
         }
 
@@ -287,6 +287,6 @@ final class PreviewFetcher: ObservableObject {
     private static func isDerivedTitle(_ title: String, url: URL?) -> Bool {
         guard let url else { return true }
         let derived = Categorizer.fallbackTitle(for: url)
-        return title == derived || title.isEmpty
+        return title == derived || title.isEmpty || title == "TikTok - Make Your Day"
     }
 }

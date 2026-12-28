@@ -132,4 +132,15 @@ await ok(async () => {
   assert.equal(previews, 0);
 });
 
+// ── TikTok: the host and the page's own name give way; a person's title doesn't
+await ok(async () => {
+  const pv = { title: "Five tools #ai", author: "@maker", description: "Five tools #ai", image_url: null };
+  const url = "https://vt.tiktok.com/ZSabc123/";
+  const read = (row) => R.read({ url, platform: "tiktok", ...row }, { fallbackTitle: "@ZSabc123 on TikTok", preview: async () => pv });
+  assert.deepEqual(await read({ title: "@ZSabc123 on TikTok", author: "vt.tiktok.com" }), { body_text: "Five tools #ai", author: "@maker", title: "Five tools #ai" });
+  assert.equal((await read({ title: "TikTok - Make Your Day" })).title, "Five tools #ai");
+  assert.ok(!("title" in await read({ title: "My name for it", author: "@me" })));
+  assert.ok(!("author" in await read({ title: "My name for it", author: "@me" })));
+});
+
 console.log(`Post reader: ${checks} groups passed (merge, oEmbed down, non-X, 401/429, no shorter overwrite).`);

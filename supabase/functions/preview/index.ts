@@ -13,6 +13,7 @@
 
 import { checkURL, fetchCapped, meta, titleTag } from "../_shared/fetchguard.ts";
 import { buildXPreview, parsePage, parseSyndication, statusId, syndicationURL } from "../_shared/x-post.mjs";
+import { buildTikTokPreview, isTikTok, PAGE_BYTES } from "../_shared/tiktok-post.mjs";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -77,6 +78,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         });
       } catch { /* fall through to OG */ }
     }
+  }
+
+  // TikTok: the caption, creator and cover sit deep in the page, not in tags.
+  if (isTikTok(url)) {
+    const page = await fetchCapped(url, PAGE_BYTES);
+    return json(page ? buildTikTokPreview({ html: page.html, finalURL: page.finalURL }) : empty);
   }
 
   // X posts: the page X serves to our User-Agent (full text in its sr-only

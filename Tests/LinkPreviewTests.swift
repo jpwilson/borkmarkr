@@ -74,6 +74,23 @@ final class LinkPreviewTests: XCTestCase {
         XCTAssertEqual(PostContent.keptImage(current: photo, incoming: nil), photo)
     }
 
+    /// TikTok's page: the post when it is the one the address names, else
+    /// only the creator, and never "TikTok - Make Your Day".
+    func testTikTokPageGivesCaptionCreatorAndCover() throws {
+        let html = #"<title>TikTok - Make Your Day</title><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">{"__DEFAULT_SCOPE__":{"webapp.video-detail":{"itemInfo":{"itemStruct":{"id":"77","desc":"Five tools #ai","createTime":"1792542087","author":{"uniqueId":"maker"},"video":{"duration":62,"cover":"https:\u002F\u002Fp16.example\u002Fc.jpg"}}}}}}</script>"#
+        let post = try XCTUnwrap(LinkPreview.parseTikTokPage(html: html, landed: URL(string: "https://www.tiktok.com/@maker/video/77")!))
+        XCTAssertEqual(post.title, "Five tools #ai")
+        XCTAssertEqual(post.description, "Five tools #ai")
+        XCTAssertEqual(post.author, "@maker")
+        XCTAssertEqual(post.imageURL?.absoluteString, "https://p16.example/c.jpg")
+        XCTAssertEqual(post.durationSeconds, 62)
+        XCTAssertEqual(post.publishedAt?.timeIntervalSince1970, 1_792_542_087)
+        let other = try XCTUnwrap(LinkPreview.parseTikTokPage(html: html, landed: URL(string: "https://www.tiktok.com/@else/video/78")!))
+        XCTAssertEqual(other.title, "@else on TikTok")
+        XCTAssertNil(other.description)
+        XCTAssertNil(LinkPreview.parseTikTokPage(html: html, landed: URL(string: "https://www.tiktok.com/")!))
+    }
+
     /// X and TikTok IDs carry the time the post went up.
     func testPostedDateFromTheID() throws {
         let x = PostContent.postedAt(from: URL(string: "https://x.com/sample/status/2133000000000000001"))

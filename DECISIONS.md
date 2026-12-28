@@ -2375,3 +2375,18 @@ The destination must stay in Privacy Mode (no input, no output) and be limited
 to the bookmarker key, because docs/privacy.html promises both the first and
 that no person is attached. Chat calls carry `trace_name` (the feature) and
 `metadata_app = bookmarker`.
+
+## TikToks are read from TikTok's page (feat/tiktok-names)
+
+By 27 December 2026 TikTok's oEmbed had stopped giving the caption, creator and
+cover: only a player to embed. Every TikTok kept a name made from its link code
+("@ZS1abc on TikTok"), had no words to sort by, and stayed unfiled.
+- The public page still holds the post as JSON, about 400 KB in, so TikTok links
+  alone get a 1 MB read (`_shared/tiktok-post.mjs`, `parseTikTokPage`). Same
+  honest User-Agent, no sign-in. It is undocumented and can change; then the
+  address a share link lands on still names the creator.
+- The post is used only when its id is the one in the address, and TikTok's page
+  title ("TikTok - Make Your Day") is never a save's name.
+- On the web, a save with no topic that gains words in the background is now sent
+  to the categoriser once, as the phone already did. It stays a guess.
+- No new "pick a topic" prompt: the sort card already asks about what is left.

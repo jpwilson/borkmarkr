@@ -13,6 +13,11 @@ const PostReader = (() => {
   const MAX_TEXT = 4000;
   const JUNK = /^(log in to|sign in to|join instagram|see instagram photos|create an account|javascript is not available|something went wrong)/i;
 
+  /* What a save holds before its page is read: the link's own host as its
+     author, or the name TikTok gives every page. Ours to replace. */
+  const TIKTOK_HOST = /^([a-z]+\.)?tiktok\.com$/i;
+  const PAGE_NAME = /^TikTok - Make Your Day$/i;
+
   const isXPost = (url) => {
     try {
       const u = new URL(url);
@@ -63,8 +68,9 @@ const PostReader = (() => {
     const had = String(row.image_url ?? "").trim();
     if (img && img !== had && (!had || !PC.isAvatar(img))) patch.image_url = img;
 
-    // Author: only where none is stored (the RPC keeps a stored one anyway).
-    if (!String(row.author ?? "").trim()) {
+    // Author: only where none is stored, or only TikTok's host (the RPC keeps any other).
+    const by = String(row.author ?? "").trim();
+    if (!by || TIKTOK_HOST.test(by)) {
       const name = ox?.name || (pv.author && !PC.isSiteName(pv.author) ? String(pv.author).trim() : "");
       const handle = ox?.handle || (pv.author_handle ? String(pv.author_handle).replace(/^@/, "") : "");
       const who = name && handle ? `${name} (@${handle})` : name || (handle ? "@" + handle : "");
@@ -74,7 +80,7 @@ const PostReader = (() => {
     // Title: only an empty one or the one made from the address, never a
     // title the person typed.
     const title = String(row.title ?? "").trim();
-    if (row.title_edited !== true && (!title || title === fallbackTitle)) {
+    if (row.title_edited !== true && (!title || title === fallbackTitle || PAGE_NAME.test(title))) {
       const t = (typeof pv.title === "string" && pv.title.trim()) || (ox?.name ? `${ox.name} on X` : "");
       if (t && t !== title) patch.title = PC.decode(t).trim();
     }

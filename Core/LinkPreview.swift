@@ -19,8 +19,8 @@ import Foundation
 /// **What doesn't work, honestly.** Instagram gates its oEmbed endpoint behind
 /// app review and serves a login wall to unauthenticated requests, so an
 /// Instagram post usually returns no metadata and keeps the gradient cover.
-/// (An earlier version of this note said the same of TikTok; TikTok's public
-/// oEmbed needs no key and returns the caption, creator and cover.) Nothing
+/// TikTok's oEmbed stopped giving the caption, creator and cover in December
+/// 2026; the public page still holds them (`parseTikTokPage`). Nothing
 /// here scrapes past a login or pretends to be a browser; that would break
 /// their terms and would be fragile anyway. The honest position is: good
 /// previews where the platform publishes them, graceful gradients where it
@@ -50,7 +50,9 @@ enum LinkPreview {
         // Both at once: one after the other, each with its own timeout, a
         // login-walled page kept the Add sheet on "Reading the link…" for
         // up to sixteen seconds.
-        let ogTask = Task { await fetchOpenGraph(for: url) }
+        let ogTask = Task {
+            Platform.detect(from: url) == .tiktok ? await fetchTikTokPage(url) : await fetchOpenGraph(for: url)
+        }
         return await withTaskCancellationHandler {
             await fetch(url, page: ogTask, pageWait: pageWait)
         } onCancel: {
@@ -62,8 +64,8 @@ enum LinkPreview {
         let platform = Platform.detect(from: url)
         let oembed = await fetchOEmbed(for: url)
 
-        // TikTok's oEmbed says everything its page would, and that page is a
-        // login wall anyway — don't wait on it.
+        // When TikTok's oEmbed has the caption there is no need for its
+        // page. Since December 2026 it usually hasn't, and the page has.
         if let oembed, platform == .tiktok {
             ogTask.cancel()
             return oembed
@@ -251,6 +253,52 @@ enum LinkPreview {
         return landed
     }
 
+    // MARK: - TikTok's page
+
+    /// The post sits as JSON about 400KB into TikTok's page, which has no
+    /// Open Graph tags. Mirrors supabase/functions/_shared/tiktok-post.mjs.
+    private static let tikTokPageBytes = 1024 * 1024
+
+    private static func fetchTikTokPage(_ url: URL) async -> Result? {
+        guard let (data, landed) = try? await loadPage(url, limit: tikTokPageBytes) else { return nil }
+        return parseTikTokPage(html: String(decoding: data, as: UTF8.self), landed: landed)
+    }
+
+    /// Caption, creator, cover, length and date, when the page's post is the
+    /// one its address names. Otherwise the address still names the creator.
+    /// Never the page's own title, "TikTok - Make Your Day".
+    static func parseTikTokPage(html: String, landed: URL) -> Result? {
+        let parts = landed.pathComponents.filter { $0 != "/" }
+        var result = Result()
+        var handle = Platform.handle(in: landed)
+        if parts.count >= 3, ["video", "photo"].contains(parts[1]),
+           let item = tikTokItem(in: html), item["id"] as? String == parts[2] {
+            result.description = (item["desc"] as? String)?.trimmed
+            if let id = ((item["author"] as? [String: Any])?["uniqueId"] as? String)?.trimmed { handle = "@" + id }
+            let video = item["video"] as? [String: Any]
+            let photos = (item["imagePost"] as? [String: Any])?["images"] as? [[String: Any]]
+            let photo = ((photos?.first?["imageURL"] as? [String: Any])?["urlList"] as? [String])?.first
+            result.imageURL = ((video?["cover"] as? String)?.trimmed ?? photo).flatMap(URL.init(string:))
+            if let seconds = (video?["duration"] as? NSNumber)?.intValue, seconds > 0 { result.durationSeconds = seconds }
+            let made = (item["createTime"] as? NSNumber)?.doubleValue ?? Double(item["createTime"] as? String ?? "") ?? 0
+            if made > 0 { result.publishedAt = Date(timeIntervalSince1970: made) }
+        }
+        result.author = handle
+        result.title = result.description ?? handle.map { "\($0) on TikTok" }
+        return result.title == nil ? nil : result
+    }
+
+    private static func tikTokItem(in html: String) -> [String: Any]? {
+        guard let id = html.range(of: #"id="__UNIVERSAL_DATA_FOR_REHYDRATION__""#),
+              let open = html.range(of: ">", range: id.upperBound..<html.endIndex),
+              let close = html.range(of: "</script>", range: open.upperBound..<html.endIndex),
+              let json = try? JSONSerialization.jsonObject(with: Data(html[open.upperBound..<close.lowerBound].utf8)) as? [String: Any],
+              let scope = json["__DEFAULT_SCOPE__"] as? [String: Any],
+              let detail = scope["webapp.video-detail"] as? [String: Any],
+              let info = detail["itemInfo"] as? [String: Any] else { return nil }
+        return info["itemStruct"] as? [String: Any]
+    }
+
     // MARK: - Open Graph
 
     private static func fetchOpenGraph(for url: URL) async -> Result? {
@@ -368,6 +416,11 @@ enum LinkPreview {
     // MARK: - Networking
 
     private static func load(_ url: URL) async throws -> Data {
+        try await loadPage(url, limit: maxBytes).data
+    }
+
+    /// The first `limit` bytes, and the address they came from in the end.
+    private static func loadPage(_ url: URL, limit: Int) async throws -> (data: Data, landed: URL) {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
         // Identify honestly. Spoofing a browser UA to get past a block is both
@@ -381,12 +434,12 @@ enum LinkPreview {
         }
 
         var data = Data()
-        data.reserveCapacity(maxBytes)
+        data.reserveCapacity(limit)
         for try await byte in bytes {
             data.append(byte)
-            if data.count >= maxBytes { break }
+            if data.count >= limit { break }
         }
-        return data
+        return (data, response.url ?? url)
     }
 }
 

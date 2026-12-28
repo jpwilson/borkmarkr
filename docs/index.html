@@ -2786,7 +2786,7 @@ const SITE_NAMES = new Set(["x","x.com","twitter","twitter.com","x (formerly twi
 const cleanAuthor = (a) => {
   if (!a) return null;
   const t = a.trim().toLowerCase();
-  return SITE_NAMES.has(t) || /^[a-z0-9-]+\.(com|net|org|co|io|lol)$/.test(t) ? null : a.trim();
+  return SITE_NAMES.has(t) || /^([a-z]+\.tiktok|[a-z0-9-]+)\.(com|net|org|co|io|lol)$/.test(t) ? null : a.trim();
 };
 
 /* Who a post belongs to, read from its URL — the app's Platform.handle(in:).
@@ -5222,6 +5222,15 @@ async function triageAsk(row) {
     } }));
   } catch { return null; }
 }
+/* A save with no topic whose words arrived in the background: ask once, as the
+   phone does. It stays a guess ("automatic"), and any change made meanwhile wins. */
+async function fileAfterRead(row) {
+  if (row.filing_source !== "automatic" || topicFor(row.category_id)) return;
+  const answer = await triageAsk(row), cur = borks.get(row.id);
+  if (!answer || !cur || cur.deleted_at || cur.updated_at !== row.updated_at) return;
+  commit({ ...cur, category_id: answer.topic, subcategory: answer.subtopic }, cur);
+  askTopicArt([answer.topic]);
+}
 /* More… in triage: the same picker, opened over the deck. */
 function triagePick(row, c, done) {
   picks.edit = { topic: c ? c.categoryID : (topicFor(row.category_id) ? row.category_id : null),
@@ -6119,7 +6128,8 @@ const enrichmentQueue = new EnrichmentQueue({
     skipPreview: !usePreview, preview: url => api("/functions/v1/preview",{method:"POST",body:{url}}) }),
   save: (row, patch, stamp) => api("/rest/v1/rpc/apply_bookmark_preview", {method:"POST",body:{
     p_id:row.id,p_expected:stamp,p_preview:Enrichment.payload(row,patch)}}),
-  changed: rows => { absorb(rows); persist(); render(); }
+  changed: rows => { absorb(rows); persist(); render(); },
+  gainedWords: row => fileAfterRead(row)
 });
 /* ── /region:enrichment ── */
 (async function boot() {
