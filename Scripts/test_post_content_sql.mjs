@@ -10,6 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 const read = (f) => fs.readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8");
 const m16 = read("0016_enrichment_provenance.sql");
 const m21 = read("0021_post_content.sql");
+const m23 = read("0023_tiktok_author.sql");
 let checks = 0;
 const ok = (fn) => { fn(); checks++; };
 
@@ -108,8 +109,16 @@ create table bookmarks(id text,owner_id uuid,title text,body_text text,image_url
 alter table bookmarks enable row level security; create policy own on bookmarks for all to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
 grant usage on schema public,auth to authenticated; grant select,update on bookmarks to authenticated;`);
 await db.exec(m16);
+await db.exec(m23);   // 0021 is optional: 0023 must work on 0016 alone
+{
+  const { prosrc, prosecdef } = (await db.query("select prosrc, prosecdef from pg_proc where proname='apply_bookmark_preview'")).rows[0];
+  assert.equal(prosecdef, false);
+  assert.ok(prosrc.includes("tiktok"));
+}
 await db.exec(m21);
 await db.exec(m21);
+await db.exec(m23);
+await db.exec(m23);
 checks++;
 
 const cols = (await db.query("select column_name from information_schema.columns where table_name='bookmarks'")).rows.map((r) => r.column_name);
@@ -168,6 +177,17 @@ checks++;
   }
   const d = await apply({}, { posted_at: "2026-11-02T10:15:00+01:00", enrichment_version: 3 });
   assert.equal(new Date(d.posted_at).toISOString(), "2026-11-02T09:15:00.000Z");
+  checks++;
+}
+
+// 0023: a TikTok host gives way to the creator; a person, or an empty answer, never does.
+{
+  const author = async (was, next) => (await apply({ author: was }, { author: next, enrichment_version: 2 })).author;
+  assert.equal(await author("vt.tiktok.com", "@maker"), "@maker");
+  assert.equal(await author("tiktok.com", "@maker"), "@maker");
+  assert.equal(await author("vt.tiktok.com", ""), "vt.tiktok.com");
+  assert.equal(await author("@someone", "@maker"), "@someone");
+  assert.equal(await author("nottiktok.com", "@maker"), "nottiktok.com");
   checks++;
 }
 

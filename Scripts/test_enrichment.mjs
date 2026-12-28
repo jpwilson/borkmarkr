@@ -37,6 +37,15 @@ assert.equal(c.rules.due({...xRow,enrichment_version:3,body_text:"Words of the p
 assert.equal(c.rules.due({...xRow,enrichment_version:3,body_text:"Words of the post.",enrichment_attempts:3}),false);
 // Order: X lacking a picture, then other X, then the rest; newest first in each.
 assert.equal(c.rules.order([{id:"x-pic-new",platform:"x",image_url:"a",saved_at:"2026-12-12"},{id:"w",platform:"web",saved_at:"2026-12-13"},{id:"x-bare-old",platform:"x",saved_at:"2026-01-01"},{id:"x-bare-new",platform:"x",saved_at:"2026-12-01"}]).map(r=>r.id).join(),"x-bare-new,x-bare-old,x-pic-new,w");
+// gainedWords: once, when a background read brings the first words; not on a forced read, or with no new words.
+{
+  const heard=[], row={id:"t",platform:"tiktok",url:"https://vt.tiktok.com/ZS1/",title:"@ZS1 on TikTok",updated_at:"s"};
+  const run=async(r,save,opts)=>{const q=new c.Queue({session:()=>({user_id:"o"}),rows:()=>[r],budget:{take:()=>true},preview:async()=>({}),save,changed:()=>{},gainedWords:x=>heard.push(x.id)});await q.run(opts);};
+  const worded=async r=>[{...r,body_text:"Five tools for makers"}];
+  await run({...row},worded); assert.equal(heard.length,1);
+  await run({...row},worded,{id:"t",force:true}); await run({...row},async r=>[{...r}]); await run({...row,body_text:"Had words"},worded);
+  assert.equal(heard.length,1);
+}
 // The daily budget: 150 background preview calls per account per local day.
 {
   const DAY=Date.UTC(2026,11,16,12); let clock=DAY;

@@ -126,12 +126,12 @@ export async function readBytes(res: Response, max: number): Promise<Uint8Array>
   return merged;
 }
 
-export async function readCapped(res: Response): Promise<string> {
-  return new TextDecoder("utf-8", { fatal: false }).decode(await readBytes(res, PAGE_MAX_BYTES));
+export async function readCapped(res: Response, max = PAGE_MAX_BYTES): Promise<string> {
+  return new TextDecoder("utf-8", { fatal: false }).decode(await readBytes(res, max));
 }
 
-/* First 64KB of an HTML page, or null if the site (or its redirect) is off limits. */
-export async function fetchCapped(url: URL): Promise<{ html: string; finalURL: URL } | null> {
+/* First 64KB (or `max`) of an HTML page, or null if the site (or its redirect) is off limits. */
+export async function fetchCapped(url: URL, max = PAGE_MAX_BYTES): Promise<{ html: string; finalURL: URL } | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
   try {
@@ -142,7 +142,7 @@ export async function fetchCapped(url: URL): Promise<{ html: string; finalURL: U
     if (!got) return null; // redirected somewhere we refuse to read
     const { res, url: finalURL } = got;
     if (!res.ok) return null;
-    return { html: await readCapped(res), finalURL };
+    return { html: await readCapped(res, max), finalURL };
   } catch {
     return null;
   } finally {

@@ -24,6 +24,9 @@ jobs:
       - run: node Scripts/test_quest_presentation.mjs
       - run: node Scripts/test_grounded_briefs.mjs
       - run: node Scripts/test_enrichment.mjs
+      - run: node Scripts/test_tiktok_post.mjs
+      - run: node Scripts/test_post_reader.mjs
+      - run: node Scripts/test_post_content_sql.mjs
       - run: node Scripts/test_single_share.mjs
       - run: node Scripts/test_collection_proxy.mjs
       - run: node Scripts/test_collection_page.mjs
