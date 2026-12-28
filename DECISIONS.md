@@ -2390,3 +2390,5 @@ cover: only a player to embed. Every TikTok kept a name made from its link code
 - On the web, a save with no topic that gains words in the background is now sent
   to the categoriser once, as the phone already did. It stays a guess.
 - No new "pick a topic" prompt: the sort card already asks about what is left.
+- Migration 0023 edits one line of the installed function, because the live
+  database runs 0016's version: 0021 is still an optional, unapplied step.

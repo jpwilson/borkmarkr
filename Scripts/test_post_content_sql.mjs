@@ -41,10 +41,9 @@ const truncationReplaces = (stored, next) => (!stored ? !!next : bodyCompletes(s
 ok(() => {
   const definers = fs.readdirSync(new URL("../supabase/migrations/", import.meta.url))
     .filter((f) => /create or replace function public\.apply_bookmark_preview/.test(read(f)));
-  assert.deepEqual(definers, ["0016_enrichment_provenance.sql", "0021_post_content.sql", "0023_tiktok_author.sql"]);
+  assert.deepEqual(definers, ["0016_enrichment_provenance.sql", "0021_post_content.sql"]);
   const header = (s) => s.match(/create or replace function public\.apply_bookmark_preview\([^)]*\)\s*returns[^$]*\$\$/)[0].replace(/\s+/g, " ");
   assert.equal(header(m21), header(m16), "same signature, return type, language, security invoker, search_path");
-  assert.equal(header(m23), header(m16), "0023 keeps it too");
   for (const line of [
     "revoke all on function public.apply_bookmark_preview(text,timestamptz,jsonb) from public;",
     "grant execute on function public.apply_bookmark_preview(text,timestamptz,jsonb) to authenticated;",
@@ -110,6 +109,12 @@ create table bookmarks(id text,owner_id uuid,title text,body_text text,image_url
 alter table bookmarks enable row level security; create policy own on bookmarks for all to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
 grant usage on schema public,auth to authenticated; grant select,update on bookmarks to authenticated;`);
 await db.exec(m16);
+await db.exec(m23);   // 0021 is optional: 0023 must work on 0016 alone
+{
+  const { prosrc, prosecdef } = (await db.query("select prosrc, prosecdef from pg_proc where proname='apply_bookmark_preview'")).rows[0];
+  assert.equal(prosecdef, false);
+  assert.ok(prosrc.includes("tiktok"));
+}
 await db.exec(m21);
 await db.exec(m21);
 await db.exec(m23);
