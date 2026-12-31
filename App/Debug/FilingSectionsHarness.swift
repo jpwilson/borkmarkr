@@ -57,9 +57,11 @@ struct FilingSectionsHarness: View {
             } dock: { typing in
                 docked(typing)
             } bar: {
-                FilingDoneBar(style: style, title: QuickFileCopy.bookmark, identifier: QuickFileCopy.finishID) {
-                    docked = nil
-                    log = "Done tapped"
+                if !tagExpanded {
+                    FilingDoneBar(style: style, title: QuickFileCopy.bookmark, identifier: QuickFileCopy.finishID) {
+                        docked = nil
+                        log = "Done tapped"
+                    }
                 }
             }
         }

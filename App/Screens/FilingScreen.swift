@@ -102,8 +102,10 @@ struct FilingScreen<Header: View>: View {
             } dock: { typing in
                 docked(typing)
             } bar: {
-                FilingDoneBar(style: style, gutter: Self.gutter, title: finishTitle,
-                              identifier: QuickFileCopy.finishID, action: done)
+                if !tagExpanded {
+                    FilingDoneBar(style: style, gutter: Self.gutter, title: finishTitle,
+                                  identifier: QuickFileCopy.finishID, action: done)
+                }
             }
             .background {
                 // The resting size: the keyboard doesn't change it.

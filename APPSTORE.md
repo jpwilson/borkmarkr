@@ -33,11 +33,14 @@ already says two taps.)*
 
 **What's New in 1.5.1**
 ```
-Signing in is clearer.
+Finding things again is much easier.
 
-- "Sign in" now always opens Sign in. It could open "Create your account" the first time you tapped it.
-- Didn't get the code? You can send a new one.
-- Already have an account? You can sign in from the very first screen.
+- Search by topic, tag, any word or date, and mix them: try "recipes december" or "last week". The best matches come first.
+- Tags: you now see the ten or so that fit, with autocomplete as you type and a full A to Z list.
+- TikToks keep their real caption, creator and picture, so they sort themselves properly.
+- Side quests are explained: use one for something with an end, like a teething baby, a house move or a 10k.
+- A new first-run guide that ends with your first save.
+- "Sign in" always opens Sign in, and you can send yourself a new code.
 ```
 
 **Also due:** App Information, Age Rating: answer **No** to Shared Location and

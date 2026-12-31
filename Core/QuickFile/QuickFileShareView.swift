@@ -110,8 +110,10 @@ struct QuickFileShareView: View {
             } dock: { typing in
                 docked(typing)
             } bar: {
-                FilingDoneBar(style: style, gutter: Self.gutter, title: QuickFileCopy.bookmark,
-                              identifier: QuickFileCopy.finishID, action: done)
+                if !tagExpanded {
+                    FilingDoneBar(style: style, gutter: Self.gutter, title: QuickFileCopy.bookmark,
+                                  identifier: QuickFileCopy.finishID, action: done)
+                }
             }
             .background {
                 // The resting size: the keyboard doesn't change it.

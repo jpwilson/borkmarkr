@@ -321,7 +321,6 @@ struct RootView: View {
                 if startingTabRaw != saved.rawValue { startingTabRaw = saved.rawValue }
             }
             #if DEBUG
-            if ScreenshotDefaults.replayTour { hasOnboarded = false }
             if DebugSeed.isRequested {
                 DebugSeed.run(in: context)
                 hasOnboarded = true
@@ -329,6 +328,7 @@ struct RootView: View {
                 let seededTopics = (try? context.fetch(FetchDescriptor<CustomTopic>())) ?? []
                 _ = MergedTaxonomy(topics: seededTopics.filter { $0.deletedAt == nil })
             }
+            if ScreenshotDefaults.replayTour { hasOnboarded = false }
             #endif
             ReviewPrompter.recordLaunch()
             #if DEBUG

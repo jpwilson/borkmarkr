@@ -6,7 +6,7 @@ final class OnboardingTests: XCTestCase {
     private func lastPage() -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-signedOut", "-startingTab", "library", "-replayTour"]
+        app.launchArguments = ["-seed", "-borks", "1", "-signedOut", "-startingTab", "library", "-replayTour"]
         app.launch()
         for page in 1...3 {
             let next = app.buttons["Continue"]
@@ -17,10 +17,15 @@ final class OnboardingTests: XCTestCase {
         return app
     }
 
+    /// The Add sheet's link field. It grows with its text, so it is a text view.
+    private func link(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == 'Paste any link'")).firstMatch
+    }
+
     func testPasteALinkOpensTheAddSheet() {
         let app = lastPage()
         app.buttons["Paste a link"].tap()
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10), "The Add sheet didn't open")
+        XCTAssertTrue(link(app).waitForExistence(timeout: 10), "The Add sheet didn't open")
         XCTAssertFalse(app.buttons["I'll do it later"].exists, "The tour is still there")
     }
 
@@ -28,6 +33,6 @@ final class OnboardingTests: XCTestCase {
         let app = lastPage()
         app.buttons["I'll do it later"].tap()
         XCTAssertTrue(app.staticTexts["Your library"].waitForExistence(timeout: 10), "No Library")
-        XCTAssertFalse(app.textFields.firstMatch.exists, "The Add sheet opened by itself")
+        XCTAssertFalse(link(app).exists, "The Add sheet opened by itself")
     }
 }
