@@ -196,6 +196,10 @@ enum ScreenshotDefaults {
     /// Consumer: YouView.
     static var openImport: Bool { contains("-importSheet") || contains("-import") }
 
+    /// `-replayTour` shows the first-run tour again. Not `-hasOnboarded NO`,
+    /// which also stops the tour from ever closing.
+    static var replayTour: Bool { contains("-replayTour") }
+
     /// `-onboardingPage 2` starts the first-run tour on that page (1-based).
     /// Consumer: OnboardingView.
     static var onboardingPage: Int? { value(for: "-onboardingPage").flatMap(Int.init) }

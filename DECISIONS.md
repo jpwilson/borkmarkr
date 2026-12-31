@@ -2438,3 +2438,13 @@ Browse with its Topics / Sources / Side quests controls, as if it had missed.
   goes back to the Library when that is where it started.
 - Both platforms answer to `Scripts/fixtures/search_cases.json`. English month
   names only, for now.
+
+## The tour ends in a first save (feat/1.5.1-onboarding)
+
+Four pages, in the order the app is used: what it is, how to save (Share, then
+bookmarker), how to find it again, and "Save your first one now". The last page
+used to ask for a colour and interests, then drop people into an empty Library.
+The colour is in You. Interests only reordered Browse; people who chose some
+keep them, and nobody is asked any more. "Paste a link" opens the Add sheet once
+the tour is gone, and "I'll do it later" opens the Library. The clipboard is not
+read by itself, because iOS would put up a permission prompt nobody asked for.
