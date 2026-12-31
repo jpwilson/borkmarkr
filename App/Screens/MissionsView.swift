@@ -568,7 +568,10 @@ struct NewMissionSheet: View {
                 .padding(.horizontal, Tokens.gutter)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    field(label: "WORKING ON", placeholder: "Become a faster runner · Which minivan · Learn pottery", text: $title)
+                    Text(Copy.sideQuestOneLiner)
+                        .textRole(.body, color: Tokens.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    field(label: "WHAT'S GOING ON", placeholder: "Get through teething", text: $title)
                     field(label: "DAILY HABIT — ONLY IF IT NEEDS ONE", placeholder: "Leave blank for research or exploring", text: $habit)
 
                     VStack(alignment: .leading, spacing: 6) {

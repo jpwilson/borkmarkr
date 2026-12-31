@@ -550,7 +550,11 @@ struct TopicPickerSheet: View {
                 FlowLayout(spacing: Tokens.chipGap) {
                     addChip(label: "Add a subtopic", palette: topic.palette) {
                         newSubtopicTopic = topic
-                        newSubtopicName = trimmedFilter
+                        // Empty, always: the search text is how they found
+                        // this topic ("mar" for Marketing), not a name for
+                        // something under it. The chip after this one is the
+                        // way to use what was typed.
+                        newSubtopicName = ""
                     }
                     if canAdd(trimmedFilter, to: topic), !trimmedFilter.isEmpty {
                         addChip(label: "Use \u{201C}\(trimmedFilter)\u{201D} as a subtopic",

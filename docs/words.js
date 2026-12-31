@@ -34,13 +34,13 @@ const Words = Object.freeze({
   savedTo: (path) => `Saved to ${path}`,
 
   // Side quests (§6).
-  sideQuestLine: "A side quest is a goal you're collecting bookmarks for, like “Run a faster 10k”.",
-  sideQuestWhy: "Topics say what a bookmark is. A side quest says why you kept it.",
-  sideQuestHint: "A goal this helps with. Optional.",
+  sideQuestLine: "A side quest is for something with an end: a teething baby, a house move, a 10k. What you'll always care about is a topic.",
+  sideQuestWhy: "Will it be over one day? Make a side quest. If you will always want it, it is a topic.",
+  sideQuestHint: "Something going on now that this helps with. Optional.",
   /** The three steps of "How side quests work": [heading, line]. */
   sideQuestSteps: Object.freeze([
-    Object.freeze(["Choose something you want to do.", "Get better at running, decide on a van, learn pottery."]),
-    Object.freeze(["Add the bookmarks that help.", "Bring posts from different apps together around that goal."]),
+    Object.freeze(["Name what's going on.", "Get through teething, move house, choose a van, run a 10k."]),
+    Object.freeze(["Add the bookmarks that help.", "Bring posts from different apps together around it."]),
     Object.freeze(["Turn a save into a next step.", "Write a small action, try it, then come back and tick it off."]),
   ]),
   sideQuests: "Side quests",

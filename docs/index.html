@@ -3146,8 +3146,8 @@ function questBlurb(count, topic, samples) {
   if (/market|social|hook|audience/.test(blob)) return `You've already saved the playbook — ${n} on hooks and timing. Don't leave them in a pile.`;
   if (/startup|business|founder/.test(blob)) return `${n} on starting up. Pick a thread before they go cold.`;
   if (/run|mobility|stretch/.test(blob)) return `${n} waiting to become a routine, not another saved stretch.`;
-  if (topic) return `You've already saved ${n} on ${topic.toLowerCase()}. A side quest is how they stop being a pile.`;
-  return `You've already saved ${n}. A side quest is how they stop being a pile.`;
+  if (topic) return `You've saved ${n} on ${topic.toLowerCase()}. Trying to get something done there? Give it a name.`;
+  return `You've saved ${n}. Trying to get something done? Give it a name.`;
 }
 /* Better names from the model, asked once per seed and remembered, so the
    name-quest quota isn't spent re-naming the same pile on every render. */
@@ -3190,7 +3190,7 @@ function startSeed(id) {
 const questStarterHTML = () => `
   <div class="quest-starter">
     <img src="/img/quests/rabbit.jpg" alt="" data-fb="remove">
-    <div><b>What are you working on?</b><p>A side quest is why you kept something — get better at running, pick a van, learn pottery.</p></div>
+    <div><b>What are you working on?</b><p>A side quest is for something with an end: a teething baby, a house move, a 10k.</p></div>
     <button class="btn-sm btn-coral" data-quest="">Start one</button>
   </div>`;
 
@@ -4641,7 +4641,9 @@ function renderPicker() {
   // answer opens itself: it is the row you were going to tap, and its
   // subtopics are the next question.
   if (needle && shown.length && !(tp.expanded && shown.some(t => t.id === tp.expanded))) tp.expanded = shown[0].id;
-  const draft = $("tp-new-name")?.value ?? needle;
+  // Empty at first: the search text is how they found the topic, not a name
+  // for something under it. The topic field does start from the search.
+  const draft = $("tp-new-name")?.value ?? "";
   const topicDraft = $("tp-new-topic")?.value ?? needle;
   // Nothing typed: the invitation (or the open name field) first. Typed:
   // what the search found, then the pinned footer — never an offer to make
