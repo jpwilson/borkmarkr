@@ -2419,3 +2419,22 @@ library made a row hundreds of chips long and "Show all" a wall of them.
 - The share sheet knows the 1,500 most-used tags (`FilingSnapshot`), as before.
 - The web has the same rule from the same fixture, and its "All tags" link now
   shows on phones too.
+
+## Search understands dates, combinations and what matters most (feat/1.5.1-search)
+
+People could not find things again: a month matched nothing, results came
+newest first however weak the match, and tapping the Library's search landed on
+Browse with its Topics / Sources / Side quests controls, as if it had missed.
+- **Every word has to fit, and a word can be a date.** "recipes december",
+  "12 dec", "teething last week". The date is the day it was saved or the
+  note's date. A date word also still means itself ("march"), and a short month
+  needs a number beside it, or "mar" on the way to "marketing" would be March.
+- **Dates are not in `searchBlob`.** It is stored, so that would need a
+  migration and would freeze a time zone.
+- **Best match first:** a topic, subtopic or tag of that name, then the title,
+  then parts of either, then the note; newest first among equals.
+- **Search is its own state of Browse**, titled Search, from the tap until
+  Cancel, with examples from the person's own library before they type. Cancel
+  goes back to the Library when that is where it started.
+- Both platforms answer to `Scripts/fixtures/search_cases.json`. English month
+  names only, for now.

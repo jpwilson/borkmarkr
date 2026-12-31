@@ -126,7 +126,6 @@ struct RootView: View {
                 case .library: LibraryView(
                     onAdd: requestAdd,
                     onSearch: {
-                        browseAxis = BrowseView.Axis.topics.rawValue
                         focusBrowseSearch = true
                         tab = .browse
                     },
@@ -146,6 +145,7 @@ struct RootView: View {
                     interests: interests,
                     pendingTopic: $pendingTopic,
                     focusSearch: $focusBrowseSearch,
+                    onSearchCancelled: { tab = .library },
                     account: account
                 )
                 case .revisit: RevisitView(account: account)

@@ -63,8 +63,8 @@ struct FilingSectionsHarness: View {
                 }
             }
         }
+        .opacity(tagExpanded ? 0 : 1)
         .background(QuickFileStyle.paper.ignoresSafeArea())
-        .accessibilityHidden(tagExpanded)
         .overlay {
             if tagExpanded {
                 TagLibraryList(chips: tagRail, style: style,

@@ -200,7 +200,9 @@ final class Bookmark {
     /// Built here rather than in the view so there is exactly one definition of
     /// "this bork's topic, for search purposes".
     var searchSubject: SearchSubject {
-        SearchSubject(blob: searchBlob, topicName: category?.name, subtopic: subcategory, tags: tags)
+        SearchSubject(blob: searchBlob, topicName: category?.name, subtopic: subcategory, tags: tags,
+                      title: title, note: noteText ?? "",
+                      dates: [savedAt] + (hasNote ? [noteDate].compactMap { $0 } : []))
     }
 
     /// A person or handle — never "Instagram", "X (formerly Twitter)" or

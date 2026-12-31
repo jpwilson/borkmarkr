@@ -9,6 +9,9 @@ on:
       - "App/Screens/BrowseView.swift"
       - "App/Screens/BrowseSearch.swift"
       - "Scripts/test_search.swift"
+      - "Scripts/test_search_parity.mjs"
+      - "Scripts/fixtures/search_cases.json"
+      - "docs/index.html"
       - ".github/workflows/search-tests.yml"
   push:
     branches: [main]
@@ -19,6 +22,9 @@ on:
       - "App/Screens/BrowseView.swift"
       - "App/Screens/BrowseSearch.swift"
       - "Scripts/test_search.swift"
+      - "Scripts/test_search_parity.mjs"
+      - "Scripts/fixtures/search_cases.json"
+      - "docs/index.html"
       - ".github/workflows/search-tests.yml"
 
 jobs:
@@ -31,3 +37,13 @@ jobs:
           swiftc -parse-as-library -o /tmp/search-tests \
             Core/Copy.swift Core/SearchScope.swift Scripts/test_search.swift
           /tmp/search-tests
+
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Hold the web's search to the same cases
+        run: node Scripts/test_search_parity.mjs

@@ -2282,15 +2282,78 @@ const SCOPES = [
   { key: "subtopics", one: "in the subtopic", many: "subtopics", of: (r) => [r.subcategory] },
   { key: "tags", one: "with the tag", many: "tags", of: (r) => r.tags || [] },
 ];
-/** Pure: does this row match these already-folded terms under these scopes? */
-function matchesQuery(row, terms, scopes) {
-  if (!terms.length) return true;
-  if (!scopes || !scopes.size) return terms.every(t => row._blob.includes(t));
-  const fields = [];
-  for (const s of SCOPES) if (scopes.has(s.key))
-    for (const v of s.of(row)) if (v) fields.push(fold(v));
-  if (!fields.length) return false;
-  return terms.every(t => fields.some(f => f.includes(t)));
+/* What a search asks for, as the iPhone reads it (Core/SearchScope.swift,
+   SearchPart and SearchDate): words and dates, all of them required. A date
+   ("december", "12 dec", "last week") matches the day it was saved or the
+   note's date, or the word itself. Scripts/fixtures/search_cases.json holds
+   the two together. */
+const SEARCH_JOINING = new Set(["in", "from", "on", "the", "a", "of", "for", "about", "with", "my", "saved"]);
+const SEARCH_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+function searchDate(t, now) {
+  const [a, b, c] = t;
+  const month = (w, short) => {
+    if (!w) return 0;
+    const i = SEARCH_MONTHS.indexOf(w);
+    return i >= 0 ? i + 1 : short && (w.length === 3 || w === "sept") ? SEARCH_MONTHS.findIndex(m => m.startsWith(w)) + 1 : 0;
+  };
+  const day = (w) => { const m = /^(\d{1,2})(st|nd|rd|th)?$/.exec(w || ""); return m && +m[1] >= 1 && +m[1] <= 31 ? +m[1] : 0; };
+  const year = (w) => /^20\d\d$/.test(w || "") ? +w : 0;
+  if (a === "today") return [{ from: 0, to: 0 }, 1];
+  if (a === "yesterday") return [{ from: 1, to: 1 }, 1];
+  if (a === "this" || a === "last") {
+    const last = a === "last", y = now.getFullYear(), m = now.getMonth() + 1;
+    if (b === "week") return [last ? { from: 1, to: 13 } : { from: 0, to: 6 }, 2];
+    if (b === "month") return [!last ? { month: m, year: y } : m === 1 ? { month: 12, year: y - 1 } : { month: m - 1, year: y }, 2];
+    if (b === "year") return [{ year: last ? y - 1 : y }, 2];
+  }
+  if (day(a) && month(b, true)) return year(c) ? [{ month: month(b, true), day: day(a), year: year(c) }, 3] : [{ month: month(b, true), day: day(a) }, 2];
+  if (month(a, true)) {
+    if (year(b)) return [{ month: month(a, true), year: year(b) }, 2];
+    if (day(b)) return year(c) ? [{ month: month(a, true), day: day(b), year: year(c) }, 3] : [{ month: month(a, true), day: day(b) }, 2];
+  }
+  if (month(a)) return [{ month: month(a) }, 1];
+  if (year(a)) return [{ year: year(a) }, 1];
+  return [null, 1];
+}
+function searchParts(query, now = new Date()) {
+  const all = fold(query).split(/\s+/).map(t => t.replace(/^#/, "")).filter(Boolean);
+  const wanted = all.filter(t => !SEARCH_JOINING.has(t)), terms = wanted.length ? wanted : all;
+  const parts = [];
+  for (let i = 0; i < terms.length;) {
+    const [date, used] = searchDate(terms.slice(i, i + 3), now);
+    parts.push({ words: terms.slice(i, i + used), date });
+    i += used;
+  }
+  return parts;
+}
+function searchDateFits(when, value, now) {
+  // A note's date is a plain day; read as UTC it would be the day before.
+  const d = new Date(/^\d{4}-\d\d-\d\d$/.test(value) ? `${value}T12:00:00` : value);
+  if (isNaN(d)) return false;
+  if (when.from !== undefined) {
+    const start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+    const days = Math.round((start(now) - start(d)) / 86400000);
+    return days >= when.from && days <= when.to;
+  }
+  return (!when.month || when.month === d.getMonth() + 1) && (!when.day || when.day === d.getDate())
+    && (!when.year || when.year === d.getFullYear());
+}
+const searchFields = (row, scopes) => SCOPES.filter(s => scopes.has(s.key)).flatMap(s => s.of(row)).filter(Boolean).map(fold);
+/** Pure: does this row match these parts under these scopes? */
+function matchesQuery(row, parts, scopes, now = new Date()) {
+  if (!parts.length) return true;
+  const fields = scopes && scopes.size ? searchFields(row, scopes) : [row._blob];
+  const dates = [row.saved_at, row.note_text && row.note_date].filter(Boolean);
+  return parts.every(p => p.words.every(w => fields.some(f => f.includes(w)))
+    || (p.date && dates.some(d => searchDateFits(p.date, d, now))));
+}
+/** Pure: the best place each part was found, for the order of the results. */
+function searchScore(row, parts) {
+  const names = searchFields(row, new Set(SCOPES.map(s => s.key)));
+  const title = fold(row.title), note = fold(row.note_text), words = title.split(/[^\p{L}\p{N}]+/u);
+  const place = (w) => names.includes(w) ? 40 : words.some(x => x.startsWith(w)) ? 30
+    : names.some(n => n.includes(w)) ? 20 : title.includes(w) ? 15 : note.includes(w) ? 10 : 0;
+  return parts.reduce((sum, p) => sum + Math.max(...p.words.map(place)), 0);
 }
 
 /* ── Opens ────────────────────────────────────────────────────────────────
@@ -4102,8 +4165,10 @@ function searchMeta(n, q, scopes) {
   return `${plural(n, "bookmark")} ${where}`;
 }
 function renderSearch(all) {
-  const terms = fold(query).split(/\s+/).filter(Boolean);
-  const matched = all.filter(r => matchesQuery(r, terms, searchScopes));
+  const parts = searchParts(query);
+  // Best match first; equals stay in the library's order, newest first.
+  const matched = all.filter(r => matchesQuery(r, parts, searchScopes))
+    .map(r => [searchScore(r, parts), r]).sort((a, b) => b[0] - a[0]).map(([, r]) => r);
   const items = platformItems(matched);
   if (searchPlatform && !items.some(i => i.key === searchPlatform)) searchPlatform = null;
   const rows = searchPlatform ? matched.filter(r => r.platform === searchPlatform) : matched;
@@ -4120,7 +4185,7 @@ function renderSearch(all) {
   if (!rows.length) {
     $("empty-search").innerHTML = searchScopes.size
       ? `Nothing with “${esc(query)}” in those fields.<br><button class="btn-sm btn-plain" data-act="clear-scopes">Clear scopes</button>`
-      : "No bookmarks match. Different search?";
+      : "No bookmarks match. Try fewer words, or a month like “december”.";
   }
   lastSearchCount = matched.length;
 }

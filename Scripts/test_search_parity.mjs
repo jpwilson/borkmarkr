@@ -1,3 +1,4 @@
+process.env.TZ = "UTC";   // the fixture's days
 import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
@@ -7,10 +8,22 @@ const c = vm.createContext({ fold, topicFor: id => ({ name: id }) });
 vm.runInContext(html.slice(html.indexOf("const SCOPES ="), html.indexOf("/* ── Opens")), c);
 const row = { _blob: "hip strength mobility cafe", tags: ["mobility"], subcategory: null };
 for (const query of ["hip mobility", "MOBILITY  hip", "café", ""]) {
-  assert.equal(c.matchesQuery(row, fold(query).split(/\s+/).filter(Boolean), new Set()), true);
+  assert.equal(c.matchesQuery(row, c.searchParts(query), new Set()), true);
 }
-assert.equal(c.matchesQuery(row, ["hip", "mobility"], new Set(["tags"])), false);
-assert.equal(c.matchesQuery(row, ["hip", "unknown"], new Set()), false);
+assert.equal(c.matchesQuery(row, c.searchParts("hip mobility"), new Set(["tags"])), false);
+assert.equal(c.matchesQuery(row, c.searchParts("hip unknown"), new Set()), false);
+// The shared cases: the iPhone answers the same (Scripts/test_search.swift).
+const cases = JSON.parse(fs.readFileSync("Scripts/fixtures/search_cases.json", "utf8"));
+const now = new Date(cases.now);
+const rows = cases.items.map(i => ({ id: i.id, title: i.title, category_id: i.topic, subcategory: i.subtopic, tags: i.tags,
+  note_text: i.note, saved_at: i.saved, _blob: fold([i.title, i.note, i.topic, i.subtopic, ...i.tags].filter(Boolean).join(" ")) }))
+  .sort((a, b) => b.saved_at.localeCompare(a.saved_at));
+for (const k of cases.cases) {
+  const parts = c.searchParts(k.query, now);
+  const got = rows.filter(r => c.matchesQuery(r, parts, new Set(k.scopes || []), now))
+    .map(r => [c.searchScore(r, parts), r]).sort((a, b) => b[0] - a[0]).map(([, r]) => r.id);
+  assert.deepEqual(got, k.expect, `“${k.query}” ${(k.scopes || []).join("+")}`);
+}
 const selector = {};
 c.esc = x => x;
 c.TAXONOMY = [{id:"z",name:"Zulu"},{id:"a",name:"Alpha"}];

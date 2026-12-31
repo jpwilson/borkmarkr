@@ -73,7 +73,7 @@ struct QuickFileShareView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
                 screen
-                    .accessibilityHidden(tagExpanded)
+                    .opacity(tagExpanded ? 0 : 1)
                     .transition(.opacity)
             }
             if tagExpanded {

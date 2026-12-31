@@ -17,6 +17,9 @@ enum ScreenshotDefaults {
     /// the capture shows results rather than the topic grid.
     static var searchQuery: String { value(for: "-query") ?? "" }
 
+    /// `-searchOpen`: Browse opens on the search screen with nothing typed.
+    static var searchOpen: Bool { contains("-searchOpen") }
+
     /// `-scopes "tags"` (or `"topics,tags"`) pre-selects the scope chips under
     /// the field. Scoped results are the thing 1.1 added and the thing a
     /// screenshot has to show; there is no launch state that produces them

@@ -11,6 +11,8 @@ struct BrowseView: View {
     /// Set by the Library's search row: switch to Browse *and* put the caret
     /// in the field, so the tap lands where the user was aiming.
     @Binding var focusSearch: Bool
+    /// Cancelling a search that began in the Library goes back there.
+    var onSearchCancelled: () -> Void = {}
     var account: Account? = nil
 
     @Environment(\.accent) private var accent
@@ -36,6 +38,10 @@ struct BrowseView: View {
     @State private var sources: Set<Platform> = []
     @State private var detail: Bookmark?
     @FocusState private var searchFocused: Bool
+    /// Searching, typed or not: from the tap on the field until Cancel. Not
+    /// the keyboard's focus, which scrolling drops.
+    @State private var searchOpen = !ScreenshotDefaults.searchQuery.isEmpty || ScreenshotDefaults.searchOpen
+    @State private var cameFromLibrary = false
     @StateObject private var semantic = SemanticIndex()
     @State private var related: [SemanticIndex.Hit] = []
 
@@ -110,7 +116,7 @@ struct BrowseView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(alignment: .leading, spacing: 0) {
-                ScreenHeader("Browse")
+                ScreenHeader(searchOpen ? "Search" : "Browse")
                     .padding(.horizontal, Tokens.gutter)
                     .padding(.top, 4)
 
@@ -118,8 +124,8 @@ struct BrowseView: View {
                     query: $query,
                     scopes: $scopes,
                     focus: $searchFocused,
-                    isSearching: isSearching,
-                    onCancel: clearSearch
+                    isSearching: searchOpen,
+                    onCancel: cancelSearch
                 )
                 .padding(.top, 16)
 
@@ -137,6 +143,12 @@ struct BrowseView: View {
                         )
                         .padding(.top, 6)
                         .padding(.bottom, Tokens.sectionGap)
+                    }
+                    .scrollDismissesKeyboard(.immediately)
+                } else if searchOpen {
+                    ScrollView {
+                        SearchTips(examples: searchExamples) { query = $0 }
+                            .padding(.top, 14)
                     }
                     .scrollDismissesKeyboard(.immediately)
                 } else {
@@ -194,6 +206,7 @@ struct BrowseView: View {
             consumeLaunchTopic()
         }
         .onChange(of: focusSearch) { _, _ in consumeFocusRequest() }
+        .onChange(of: searchFocused) { _, focused in if focused { searchOpen = true } }
         .task(id: query) {
             // Debounce: wait out the typist, then commit.
             try? await Task.sleep(for: .milliseconds(180))
@@ -256,29 +269,50 @@ struct BrowseView: View {
     /// only the two filters the view owns: the source chips, and — unscoped
     /// only — finding a bork by the name of a side quest it is on. Scoped means
     /// *these fields and no others*, and a quest title is not one of them.
+    ///
+    /// Best match first, newest first among equals.
     private var results: [Bookmark] {
         guard isSearching else { return [] }
+        let parts = SearchPart.parse(debounced)
 
-        let questHits: Set<String> = {
-            guard scopes.isEmpty else { return [] }
-            let needle = SearchText.fold(debounced)
-            return Set(
-                journeys
-                    .filter { SearchText.fold($0.title).contains(needle) }
-                    .flatMap(\.bookmarkIDs)
-            )
-        }()
-
-        return bookmarks.filter { item in
-            if !sources.isEmpty && !sources.contains(item.platform) { return false }
-            if questHits.contains(item.id) { return true }
-            return item.searchSubject.matches(query: debounced, scopes: scopes)
+        // The names of the side quests a bookmark is on, word by word like
+        // everything else, so "teething december" works.
+        var questNames: [String: String] = [:]
+        if scopes.isEmpty {
+            for quest in journeys {
+                let name = SearchText.fold(quest.title)
+                for id in quest.bookmarkIDs { questNames[id, default: ""] += " " + name }
+            }
         }
+
+        var hits: [(item: Bookmark, score: Int)] = []
+        for item in bookmarks where sources.isEmpty || sources.contains(item.platform) {
+            var subject = item.searchSubject
+            if let names = questNames[item.id] { subject.blob += names }
+            if subject.matches(parts: parts, scopes: scopes) { hits.append((item, subject.score(parts: parts))) }
+        }
+        // `bookmarks` is newest first and `sorted` keeps equals in order.
+        return hits.sorted { $0.score > $1.score }.map(\.item)
+    }
+
+    private var searchExamples: [String] {
+        let counts = Dictionary(grouping: bookmarks.filter { $0.category != nil }, by: { $0.categoryID ?? "" })
+        let biggest = counts.max { a, b in
+            a.value.count != b.value.count ? a.value.count < b.value.count : a.key > b.key
+        }?.value
+        let newest = biggest?.first
+        return SearchCopy.examples(
+            topic: newest?.category?.name,
+            month: newest.map { Calendar.current.component(.month, from: $0.savedAt) },
+            tag: biggest?.lazy.flatMap(\.tags).first { !Platform.isSiteName($0) }
+        )
     }
 
     private func consumeFocusRequest() {
         guard focusSearch else { return }
         path = NavigationPath()
+        searchOpen = true
+        cameFromLibrary = true
         searchFocused = true
         focusSearch = false
     }
@@ -311,8 +345,17 @@ struct BrowseView: View {
         ReviewPrompter.reached(.searchResultOpened, requestReview)
     }
 
-    /// Cancel, Escape and the ✕ all mean the same thing: put the grid back.
+    /// Cancel and Escape: back to where the search was started from.
+    private func cancelSearch() {
+        let toLibrary = cameFromLibrary
+        clearSearch()
+        if toLibrary { onSearchCancelled() }
+    }
+
+    /// Put the grid back.
     private func clearSearch() {
+        searchOpen = false
+        cameFromLibrary = false
         query = ""
         debounced = ""
         scopes = []

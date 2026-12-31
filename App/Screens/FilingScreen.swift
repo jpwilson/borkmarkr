@@ -115,8 +115,9 @@ struct FilingScreen<Header: View>: View {
                 .ignoresSafeArea(.keyboard)
             }
         }
+        // Gone to the eye and to VoiceOver while "All tags" is over it.
+        .opacity(tagExpanded ? 0 : 1)
         .background(QuickFileStyle.paper)
-        .accessibilityHidden(tagExpanded)
         .overlay {
             if tagExpanded {
                 TagLibraryList(chips: state.allTagChips, style: style,
