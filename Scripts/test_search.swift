@@ -178,6 +178,38 @@ enum SearchScopeTests {
             "chips read broadest to narrowest"
         )
 
+        // MARK: The shared cases (dates, combinations, order). The web answers
+        // the same: Scripts/test_search_parity.mjs.
+
+        struct Fixture: Decodable {
+            struct Item: Decodable {
+                let id, title, topic: String; let subtopic: String?; let tags: [String]; let note: String; let saved: Date
+            }
+            struct Case: Decodable { let query: String; let scopes: [String]?; let expect: [String] }
+            let now: Date; let items: [Item]; let cases: [Case]
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let fixture = try! decoder.decode(Fixture.self, from: Data(contentsOf: URL(fileURLWithPath: "Scripts/fixtures/search_cases.json")))
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let named: [String: SearchScope] = ["topics": .topics, "subtopics": .subtopics, "tags": .tags]
+        for test in fixture.cases {
+            let parts = SearchPart.parse(test.query, now: fixture.now, calendar: utc)
+            let scopes = (test.scopes ?? []).reduce(into: SearchScope()) { $0.insert(named[$1]!) }
+            let found = fixture.items.sorted { $0.saved > $1.saved }
+                .map { item in
+                    (id: item.id, subject: SearchSubject(
+                        blob: SearchText.fold(([item.title, item.note, item.topic, item.subtopic ?? ""] + item.tags).joined(separator: " ")),
+                        topicName: item.topic, subtopic: item.subtopic, tags: item.tags,
+                        title: item.title, note: item.note, dates: [item.saved]))
+                }
+                .filter { $0.subject.matches(parts: parts, scopes: scopes, now: fixture.now, calendar: utc) }
+                .map { (id: $0.id, score: $0.subject.score(parts: parts)) }
+                .sorted { $0.score > $1.score }.map(\.id)
+            expect(found == test.expect, "“\(test.query)” finds \(test.expect)" + (found == test.expect ? "" : ", got \(found)"))
+        }
+
         if failures > 0 { print("\n\(failures) failed"); exit(1) }
         print("\nall passed")
     }

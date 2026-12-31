@@ -507,9 +507,11 @@ struct TagEcho: Equatable, Sendable {
     let token: Int
 }
 
-/// "TAGS · 2 on": "+ Tag" (dashed) first, then the tags as `chips` gives
-/// them (`FilingOrder.tagRail`, kept in place with `RailOrder`). Black = on,
-/// sand = off, ✨ on the automatic ones; a tap switches.
+/// "TAGS · 2 on": "+ Tag" (dashed) first, then the few tags `chips` gives
+/// (`FilingOrder.shortTagRail`, kept in place with `RailOrder`). Black = on,
+/// sand = off, ✨ on the automatic ones; a tap switches. Typing completes from
+/// `all`, every tag in the library; the chevron sets `expanded`, and the host
+/// shows `TagLibraryList`.
 ///
 /// "+ Tag" and the magnifier both dock the same field, "Find or add a tag"
 /// (`typing` set): typing filters the row; Return (or the field's +, or the
@@ -520,6 +522,8 @@ struct TagEcho: Equatable, Sendable {
 /// tag (first in the row) also glows briefly.
 struct TagSection: View {
     let chips: [FilingOrder.TagChip]
+    /// Every tag. A closure, because it is long and only typing needs it.
+    let all: () -> [FilingOrder.TagChip]
     @Binding var query: String
     @Binding var expanded: Bool
     var echo: TagEcho?
@@ -542,27 +546,25 @@ struct TagSection: View {
 
     private var cleaned: String? { QuickFileRefine.cleanTag(query) }
 
-    private var visible: [FilingOrder.TagChip] {
-        typing == nil ? chips : FilingOrder.filter(chips, query: query) { $0.tag }
-    }
-
-    private var offersAdd: Bool {
-        guard typing != nil, let cleaned else { return false }
-        return !chips.contains { $0.tag == cleaned }
-    }
+    /// More matches than anyone reads; "All tags" has the rest.
+    private static let matchLimit = 40
 
     var body: some View {
-        let byTag = Dictionary(chips.map { ($0.tag, $0) }, uniquingKeysWith: { a, _ in a })
+        let searching = typing != nil && cleaned != nil
+        let pool = searching ? all() : chips
+        let visible = searching
+            ? Array(FilingOrder.filter(pool, query: query) { $0.tag }.prefix(Self.matchLimit)) : chips
+        let offersAdd = searching && !pool.contains { $0.tag == cleaned }
+        let byTag = Dictionary(visible.map { ($0.tag, $0) }, uniquingKeysWith: { a, _ in a })
         VStack(alignment: .leading, spacing: 0) {
             QuickFileChipRail(
                 label: "TAGS", count: "\(chips.count { $0.isOn }) on", noun: "tags",
                 ids: visible.map(\.tag),
-                expandedIDs: chips.map(\.tag).sorted { $0.localizedStandardCompare($1) == .orderedAscending },
-                expanded: $expanded,
+                expanded: $expanded, opensList: true,
                 target: echo.flatMap { echo in echo.outcome.tag.map { RailTarget(id: $0, token: echo.token) } },
                 nudgeKey: nudgeKey, nudges: nudges,
                 search: typing.map { typing in
-                    RailSearch(prompt: "Find or add a tag", text: $query, typing: typing,
+                    RailSearch(prompt: QuickFileCopy.findTag, text: $query, typing: typing,
                                identifier: QuickFileCopy.newTag, addLabel: QuickFileCopy.addTagButton,
                                message: echo.flatMap { echo in
                                    echo.outcome.message.map {

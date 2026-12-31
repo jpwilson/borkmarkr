@@ -124,6 +124,49 @@ struct SearchChip: View {
     }
 }
 
+// MARK: - Before typing
+
+/// The search screen with nothing typed: what can be searched for, and a few
+/// searches from the person's own library to tap.
+struct SearchTips: View {
+    let examples: [String]
+    let onPick: (String) -> Void
+
+    @Environment(\.accent) private var accent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(SearchCopy.tipsTitle)
+                    .textRole(.sectionTitle, color: Tokens.ink)
+                Text(SearchCopy.tips)
+                    .textRole(.body, color: Tokens.inkSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                ForEach(examples, id: \.self) { example in
+                    Button { onPick(example) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(accent.deep)
+                            Text(example).textRole(.body, color: Tokens.ink)
+                            Spacer(minLength: 0)
+                        }
+                        .frame(minHeight: 48)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .overlay(alignment: .bottom) { Tokens.hairline.frame(height: 1) }
+                    .accessibilityLabel("Search for \(example)")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Tokens.gutter)
+    }
+}
+
 // MARK: - Results
 
 /// What replaces the topic grid while a query is active.

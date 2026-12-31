@@ -2402,3 +2402,49 @@ a 10k. Every place that offers a side quest says so, in the same words on both
 the phone and the web, and every ready-made example is something that finishes.
 The New subtopic box also opens empty: the text in the topic search is how a
 person found the topic, not a name for something under it.
+
+## The Tags row is short; the library is one tap away (feat/1.5.1-tags)
+
+The row listed every tag in the library after the likely ones, so a real
+library made a row hundreds of chips long and "Show all" a wall of them.
+- The row is now `FilingOrder.shortTagRail`: every tag that is on, the ones
+  about this post, then recent ones in this topic, up to ten that are off.
+  Anything already shown stays, so a chip never goes from under a finger.
+- Typing completes from the whole library, and offers "Add" only when the tag
+  isn't there.
+- The chevron opens "All tags" (`TagLibraryList`): A–Z with a letter strip and
+  a search, over the screen rather than as a sheet, so the share sheet has it
+  too. Its button says "Done with tags": "Bookmark" there read as if looking
+  for a tag would save something.
+- The share sheet knows the 1,500 most-used tags (`FilingSnapshot`), as before.
+- The web has the same rule from the same fixture, and its "All tags" link now
+  shows on phones too.
+
+## Search understands dates, combinations and what matters most (feat/1.5.1-search)
+
+People could not find things again: a month matched nothing, results came
+newest first however weak the match, and tapping the Library's search landed on
+Browse with its Topics / Sources / Side quests controls, as if it had missed.
+- **Every word has to fit, and a word can be a date.** "recipes december",
+  "12 dec", "teething last week". The date is the day it was saved or the
+  note's date. A date word also still means itself ("march"), and a short month
+  needs a number beside it, or "mar" on the way to "marketing" would be March.
+- **Dates are not in `searchBlob`.** It is stored, so that would need a
+  migration and would freeze a time zone.
+- **Best match first:** a topic, subtopic or tag of that name, then the title,
+  then parts of either, then the note; newest first among equals.
+- **Search is its own state of Browse**, titled Search, from the tap until
+  Cancel, with examples from the person's own library before they type. Cancel
+  goes back to the Library when that is where it started.
+- Both platforms answer to `Scripts/fixtures/search_cases.json`. English month
+  names only, for now.
+
+## The tour ends in a first save (feat/1.5.1-onboarding)
+
+Four pages, in the order the app is used: what it is, how to save (Share, then
+bookmarker), how to find it again, and "Save your first one now". The last page
+used to ask for a colour and interests, then drop people into an empty Library.
+The colour is in You. Interests only reordered Browse; people who chose some
+keep them, and nobody is asked any more. "Paste a link" opens the Add sheet once
+the tour is gone, and "I'll do it later" opens the Library. The clipboard is not
+read by itself, because iOS would put up a permission prompt nobody asked for.

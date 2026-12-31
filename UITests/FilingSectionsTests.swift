@@ -124,13 +124,17 @@ final class FilingSectionsTests: XCTestCase {
         let showTags = app.buttons["Show all tags"]
         reveal(app, showTags)
         showTags.tap()
-        XCTAssertTrue(app.buttons["Show fewer tags"].waitForExistence(timeout: 3), "Tags didn't expand")
-        XCTAssertTrue(app.buttons["#zone 2, tag"].exists, "Last tag not in the block")
-        app.swipeUp()
-        Thread.sleep(forTimeInterval: 0.8)
+        let doneTags = app.buttons["tags-done"]
+        XCTAssertTrue(doneTags.waitForExistence(timeout: 3), "All tags didn't open")
+        XCTAssertEqual(doneTags.label, "Done with tags")
+        XCTAssertFalse(done.exists, "The Bookmark button is there while looking for a tag")
+        let find = app.textFields["All tags search"]
+        find.tap()
+        find.typeText("zon")
+        XCTAssertTrue(app.buttons["#zone 2, tag"].waitForExistence(timeout: 3), "Search doesn't find #zone 2")
         keep("05-tags-expanded")
-        reveal(app, app.buttons["Show fewer tags"], up: false)
-        app.buttons["Show fewer tags"].tap()
+        app.typeText("\n")
+        doneTags.tap()
         XCTAssertTrue(app.buttons["Show all tags"].waitForExistence(timeout: 3), "Tags didn't fold")
         app.swipeDown()
         Thread.sleep(forTimeInterval: 0.6)

@@ -64,6 +64,8 @@ struct RootView: View {
     /// One-shot: hand the caret to Browse's search field after the tab switch.
     @State private var focusBrowseSearch = false
     @State private var showingAdd = false
+    /// The tour ended on "Paste a link".
+    @State private var addsAfterTour = false
     /// A link the person had already pasted when the wall went up. Signing up
     /// hands it straight back to a fresh Add sheet — being asked to find and
     /// paste the same link again is the part that would make this feel like a
@@ -126,7 +128,6 @@ struct RootView: View {
                 case .library: LibraryView(
                     onAdd: requestAdd,
                     onSearch: {
-                        browseAxis = BrowseView.Axis.topics.rawValue
                         focusBrowseSearch = true
                         tab = .browse
                     },
@@ -146,6 +147,7 @@ struct RootView: View {
                     interests: interests,
                     pendingTopic: $pendingTopic,
                     focusSearch: $focusBrowseSearch,
+                    onSearchCancelled: { tab = .library },
                     account: account
                 )
                 case .revisit: RevisitView(account: account)
@@ -271,11 +273,18 @@ struct RootView: View {
         .onChange(of: hasOnboarded) { _, done in
             if done { presentPendingCollection() }
         }
-        .fullScreenCover(isPresented: .constant(!hasOnboarded)) {
+        .fullScreenCover(isPresented: .constant(!hasOnboarded), onDismiss: {
+            // The Add sheet waits for the tour to be gone, or it is dropped.
+            // A shared link that was waiting comes first.
+            guard addsAfterTour else { return }
+            addsAfterTour = false
+            if pendingCollection == nil, collectionRoute == nil { requestAdd() }
+        }) {
             OnboardingView(
-                accentKey: $accentKey,
-                onFinish: { picked in
-                    interestsRaw = picked.joined(separator: ",")
+                accent: accent,
+                onFinish: { hasOnboarded = true },
+                onFirstSave: {
+                    addsAfterTour = true
                     hasOnboarded = true
                 },
                 onSignIn: {
@@ -319,6 +328,7 @@ struct RootView: View {
                 let seededTopics = (try? context.fetch(FetchDescriptor<CustomTopic>())) ?? []
                 _ = MergedTaxonomy(topics: seededTopics.filter { $0.deletedAt == nil })
             }
+            if ScreenshotDefaults.replayTour { hasOnboarded = false }
             #endif
             ReviewPrompter.recordLaunch()
             #if DEBUG

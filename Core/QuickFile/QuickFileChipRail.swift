@@ -38,6 +38,9 @@ struct QuickFileChipRail<Chip: View, Leading: View, Trailing: View>: View {
     /// The expanded block's chips; nil means `ids`.
     var expandedIDs: [String]?
     @Binding var expanded: Bool
+    /// The chevron opens the caller's own list instead of the wrapped block
+    /// (Tags: `TagLibraryList`).
+    var opensList = false
     var target: RailTarget?
     var nudgeKey: String
     var nudges: RailNudges?
@@ -52,7 +55,7 @@ struct QuickFileChipRail<Chip: View, Leading: View, Trailing: View>: View {
     let chip: (String) -> Chip
 
     init(label: String, count: String, noun: String, ids: [String], expandedIDs: [String]? = nil,
-         expanded: Binding<Bool>, target: RailTarget? = nil, nudgeKey: String, nudges: RailNudges? = nil,
+         expanded: Binding<Bool>, opensList: Bool = false, target: RailTarget? = nil, nudgeKey: String, nudges: RailNudges? = nil,
          search: RailSearch? = nil, style: QuickFileStyle = .system, edge: CGFloat = 20,
          onSearch: @escaping () -> Void,
          @ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing,
@@ -63,6 +66,7 @@ struct QuickFileChipRail<Chip: View, Leading: View, Trailing: View>: View {
         self.ids = ids
         self.expandedIDs = expandedIDs
         self._expanded = expanded
+        self.opensList = opensList
         self.target = target
         self.nudgeKey = nudgeKey
         self.nudges = nudges
@@ -109,7 +113,7 @@ struct QuickFileChipRail<Chip: View, Leading: View, Trailing: View>: View {
             } else {
                 labelRow
             }
-            if expanded, search == nil {
+            if expanded, !opensList, search == nil {
                 block
                     .transition(.opacity)
             } else {
@@ -134,10 +138,10 @@ struct QuickFileChipRail<Chip: View, Leading: View, Trailing: View>: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             iconButton("magnifyingglass", label: "Search \(noun)", action: onSearch)
-            iconButton("chevron.down", label: expanded ? "Show fewer \(noun)" : "Show all \(noun)") {
+            iconButton("chevron.down", label: expanded && !opensList ? "Show fewer \(noun)" : "Show all \(noun)") {
                 withAnimation(.easeOut(duration: 0.22)) { expanded.toggle() }
             }
-            .rotationEffect(.degrees(expanded ? 180 : 0))
+            .rotationEffect(.degrees(expanded && !opensList ? 180 : 0))
             .padding(.trailing, -10)
         }
         .frame(minHeight: 44)

@@ -17,6 +17,9 @@ enum ScreenshotDefaults {
     /// the capture shows results rather than the topic grid.
     static var searchQuery: String { value(for: "-query") ?? "" }
 
+    /// `-searchOpen`: Browse opens on the search screen with nothing typed.
+    static var searchOpen: Bool { contains("-searchOpen") }
+
     /// `-scopes "tags"` (or `"topics,tags"`) pre-selects the scope chips under
     /// the field. Scoped results are the thing 1.1 added and the thing a
     /// screenshot has to show; there is no launch state that produces them
@@ -193,6 +196,10 @@ enum ScreenshotDefaults {
     /// Consumer: YouView.
     static var openImport: Bool { contains("-importSheet") || contains("-import") }
 
+    /// `-replayTour` shows the first-run tour again. Not `-hasOnboarded NO`,
+    /// which also stops the tour from ever closing.
+    static var replayTour: Bool { contains("-replayTour") }
+
     /// `-onboardingPage 2` starts the first-run tour on that page (1-based).
     /// Consumer: OnboardingView.
     static var onboardingPage: Int? { value(for: "-onboardingPage").flatMap(Int.init) }
@@ -275,6 +282,9 @@ enum ScreenshotDefaults {
     /// docked and <text> typed in it, so the capture scripts can photograph
     /// a tag being typed (no keyboard is driven; the dock raises it).
     static var filingTag: String? { value(for: "-filingTag") }
+
+    /// `-filingAllTags`: the filing screen opens with "All tags" showing.
+    static var filingAllTags: Bool { contains("-filingAllTags") }
 
     /// A made-up late answer from the model, for the filing screen.
     struct LateAI {

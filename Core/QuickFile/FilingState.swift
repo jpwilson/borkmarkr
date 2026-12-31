@@ -155,6 +155,8 @@ final class FilingState {
     @ObservationIgnored private var subPicks: [String: String?] = [:]
     @ObservationIgnored private var subOrder = RailOrder()
     @ObservationIgnored private var tagOrder = RailOrder()
+    /// What each topic's Tags row has shown, so it is never taken away.
+    @ObservationIgnored private var shownTags: [String: Set<String>] = [:]
     /// Tags typed new on this screen, newest first: they lead every Tags rail.
     @ObservationIgnored private var typedNew: [String] = []
     @ObservationIgnored private var pinnedTyped: [String: [String]] = [:]
@@ -405,18 +407,31 @@ final class FilingState {
         return subOrder.arrange(rail, for: topicID) { $0.name.lowercased() }
     }
 
-    /// The Tags rail (after "+ Tag"): on, ✨ suggestions, recent in this
-    /// topic, then your library A–Z. Frozen per topic; tags typed new lead.
+    /// The Tags row (after "+ Tag"): on, ✨ suggestions, then recent in this
+    /// topic, about ten in all (`FilingOrder.shortTagRail`). Frozen per topic;
+    /// tags typed new lead, and one switched off stays where it was.
     var tagChips: [FilingOrder.TagChip] {
         let key = topicID ?? ""
-        let recent = topicID.map { catalog.recentTags($0, subtopic) } ?? []
-        let rail = FilingOrder.tagRail(on: ledger.on, suggested: ledger.suggested, recent: recent, library: library)
+        let rail = FilingOrder.shortTagRail(tagRail(library: []), keep: shownTags[key] ?? [])
+        shownTags[key, default: []].formUnion(rail.map(\.tag))
         let pinned = pinnedTyped[key] ?? []
         for tag in typedNew.reversed() where !pinned.contains(tag) {
             tagOrder.insertFirst(tag, for: key)
             pinnedTyped[key, default: []].append(tag)
         }
         return tagOrder.arrange(rail, for: key, id: \.tag)
+    }
+
+    /// Every tag there is, the likely ones first: what typing searches and
+    /// "All tags" lists. Long, so only read while one of those is open.
+    var allTagChips: [FilingOrder.TagChip] { tagRail(library: library) }
+
+    /// The tags the person switched or typed here are always among them, on
+    /// or off, whether or not the library has them yet.
+    private func tagRail(library: [String]) -> [FilingOrder.TagChip] {
+        let recent = topicID.map { catalog.recentTags($0, subtopic) } ?? []
+        let mine = ledger.entries.filter { $0.touched || $0.origin == .existing }.map(\.tag)
+        return FilingOrder.tagRail(on: ledger.on, suggested: ledger.suggested, recent: recent, library: library + mine)
     }
 
     var subtopicCount: Int { allSubtopics.count }

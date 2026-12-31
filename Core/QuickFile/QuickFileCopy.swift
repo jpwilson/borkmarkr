@@ -21,6 +21,9 @@ enum QuickFileCopy {
     /// The round button inside the tag field: the same as return.
     static let addTagButton = "Add tag"
     static let tagsLabel = "Tags"
+    static let findTag = "Find or add a tag"
+    static let allTags = "All tags"
+    static let doneWithTags = "Done with tags"
     static let doneHint = "Closes. It stays filed here."
     static let clearSubtopic = "Double-tap to clear"
 

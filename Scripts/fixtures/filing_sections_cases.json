@@ -3,7 +3,8 @@
   "constants" : {
     "likelyLimit" : 3,
     "recentLimit" : 6,
-    "tagLength" : 30
+    "tagLength" : 30,
+    "tagLimit" : 10
   },
   "filter" : [
     {
@@ -7641,6 +7642,142 @@
         ]
       ],
       "name" : "eight topics, default limit"
+    }
+  ],
+  "shortTagRail" : [
+    {
+      "expect" : [
+        "hips",
+        "daily",
+        "ankles"
+      ],
+      "keep" : [
+
+      ],
+      "library" : [
+        "zebra",
+        "apple"
+      ],
+      "limit" : 10,
+      "name" : "the library is never listed",
+      "on" : [
+        "hips"
+      ],
+      "recent" : [
+        "ankles"
+      ],
+      "suggested" : [
+        "daily"
+      ]
+    },
+    {
+      "expect" : [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f"
+      ],
+      "keep" : [
+
+      ],
+      "library" : [
+
+      ],
+      "limit" : 3,
+      "name" : "the limit counts tags that are off",
+      "on" : [
+        "a",
+        "b",
+        "c"
+      ],
+      "recent" : [
+        "f",
+        "g",
+        "h"
+      ],
+      "suggested" : [
+        "d",
+        "e"
+      ]
+    },
+    {
+      "expect" : [
+        "b",
+        "d",
+        "e",
+        "a"
+      ],
+      "keep" : [
+        "a",
+        "b",
+        "d",
+        "e"
+      ],
+      "library" : [
+        "a",
+        "z"
+      ],
+      "limit" : 3,
+      "name" : "one switched off stays, and nothing is added for it",
+      "on" : [
+        "b"
+      ],
+      "recent" : [
+        "e",
+        "f"
+      ],
+      "suggested" : [
+        "d"
+      ]
+    },
+    {
+      "expect" : [
+        "k1",
+        "k2"
+      ],
+      "keep" : [
+        "k1",
+        "k2"
+      ],
+      "library" : [
+        "k1",
+        "k2"
+      ],
+      "limit" : 2,
+      "name" : "a full row takes no more",
+      "on" : [
+
+      ],
+      "recent" : [
+        "r"
+      ],
+      "suggested" : [
+        "late"
+      ]
+    },
+    {
+      "expect" : [
+
+      ],
+      "keep" : [
+
+      ],
+      "library" : [
+        "a"
+      ],
+      "limit" : 10,
+      "name" : "empty",
+      "on" : [
+
+      ],
+      "recent" : [
+
+      ],
+      "suggested" : [
+
+      ]
     }
   ],
   "subtopicRail" : [

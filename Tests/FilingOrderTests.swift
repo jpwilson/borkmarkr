@@ -53,6 +53,13 @@ final class FilingOrderTests: XCTestCase {
         XCTAssertEqual(rail.map(\.group), [.on, .on, .suggested, .recent, .library, .library])
     }
 
+    func testTheTagGroupsAreAToZ() {
+        let groups = FilingOrder.tagGroups(["zone 2", "10k", "éclair", "egg", "hips", "日本"])
+        XCTAssertEqual(groups.map(\.letter), ["#", "E", "H", "Z"])
+        XCTAssertEqual(Set(groups[0].tags), ["10k", "日本"])
+        XCTAssertEqual(Set(groups[1].tags), ["éclair", "egg"])
+    }
+
     func testTheTagFieldsThreeOutcomesAndTheirWords() {
         let on: Set<String> = ["zzone"]
         let yours: Set<String> = ["hips"]

@@ -1,0 +1,204 @@
+{
+ "about": "What a search finds, best first. Scripts/test_search.swift and Scripts/test_search_parity.mjs both answer to it. Dates are read in UTC.",
+ "now": "2026-12-31T12:00:00Z",
+ "items": [
+  {
+   "id": "dal",
+   "title": "Weeknight dal",
+   "topic": "Recipes",
+   "subtopic": "Dinner",
+   "tags": [
+    "lentils"
+   ],
+   "note": "",
+   "saved": "2026-12-12T12:00:00Z"
+  },
+  {
+   "id": "orzo",
+   "title": "Lemon orzo",
+   "topic": "Recipes",
+   "subtopic": "One-pan",
+   "tags": [
+    "weeknight"
+   ],
+   "note": "for the teething week",
+   "saved": "2026-11-03T12:00:00Z"
+  },
+  {
+   "id": "march",
+   "title": "The march on Washington",
+   "topic": "History",
+   "subtopic": null,
+   "tags": [],
+   "note": "",
+   "saved": "2025-06-01T12:00:00Z"
+  },
+  {
+   "id": "ads",
+   "title": "Hooks that sell",
+   "topic": "Marketing",
+   "subtopic": "Ads",
+   "tags": [
+    "hooks"
+   ],
+   "note": "",
+   "saved": "2026-03-09T12:00:00Z"
+  },
+  {
+   "id": "gums",
+   "title": "Soothing sore gums",
+   "topic": "Parenting",
+   "subtopic": "Teething",
+   "tags": [
+    "baby"
+   ],
+   "note": "",
+   "saved": "2026-12-30T12:00:00Z"
+  },
+  {
+   "id": "cook",
+   "title": "One knife for recipes",
+   "topic": "Home",
+   "subtopic": null,
+   "tags": [],
+   "note": "",
+   "saved": "2026-12-31T09:00:00Z"
+  }
+ ],
+ "cases": [
+  {
+   "query": "recipes december",
+   "expect": [
+    "dal",
+    "cook"
+   ]
+  },
+  {
+   "query": "recipes from December",
+   "expect": [
+    "dal",
+    "cook"
+   ]
+  },
+  {
+   "query": "recipes",
+   "expect": [
+    "dal",
+    "orzo",
+    "cook"
+   ]
+  },
+  {
+   "query": "march",
+   "expect": [
+    "march",
+    "ads"
+   ]
+  },
+  {
+   "query": "mar",
+   "expect": [
+    "march",
+    "ads"
+   ]
+  },
+  {
+   "query": "mar 2026",
+   "expect": [
+    "ads"
+   ]
+  },
+  {
+   "query": "12 december",
+   "expect": [
+    "dal"
+   ]
+  },
+  {
+   "query": "dec 12th 2026",
+   "expect": [
+    "dal"
+   ]
+  },
+  {
+   "query": "december 2025",
+   "expect": []
+  },
+  {
+   "query": "2025",
+   "expect": [
+    "march"
+   ]
+  },
+  {
+   "query": "yesterday",
+   "expect": [
+    "gums"
+   ]
+  },
+  {
+   "query": "today",
+   "expect": [
+    "cook"
+   ]
+  },
+  {
+   "query": "teething",
+   "expect": [
+    "gums",
+    "orzo"
+   ]
+  },
+  {
+   "query": "teething last week",
+   "expect": [
+    "gums"
+   ]
+  },
+  {
+   "query": "last month",
+   "expect": [
+    "orzo"
+   ]
+  },
+  {
+   "query": "#hooks marketing",
+   "expect": [
+    "ads"
+   ]
+  },
+  {
+   "query": "weeknight recipes lemon",
+   "expect": [
+    "orzo"
+   ]
+  },
+  {
+   "query": "recipes december",
+   "scopes": [
+    "topics"
+   ],
+   "expect": [
+    "dal"
+   ]
+  },
+  {
+   "query": "the",
+   "expect": [
+    "march",
+    "orzo"
+   ]
+  },
+  {
+   "query": "",
+   "expect": [
+    "cook",
+    "gums",
+    "dal",
+    "orzo",
+    "ads",
+    "march"
+   ]
+  }
+ ]
+}

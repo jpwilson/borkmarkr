@@ -132,6 +132,11 @@ for (const c of doc.subtopicRail) {
   const rail = FilingOrder.subtopicRail(c.all, c.evidence, c.used);
   eq({ rail, preselected: FilingOrder.preselectedSubtopic(rail) }, c.expect, `subtopicRail "${c.name}"`);
 }
+for (const c of doc.shortTagRail) {
+  cases++;
+  const rail = FilingOrder.tagRail(c.on, c.suggested, c.recent, c.library);
+  eq(FilingOrder.shortTagRail(rail, new Set(c.keep), c.limit).map((x) => x.tag), c.expect, `shortTagRail "${c.name}"`);
+}
 for (const c of doc.tagRail) {
   cases++;
   eq(FilingOrder.tagRail(c.on, c.suggested, c.recent, c.library), c.expect, `tagRail "${c.name}"`);
@@ -205,6 +210,6 @@ for (const c of doc.postSubtopics) {
 }
 
 console.log(failures === 0
-  ? `ok   filing sections: ${cases}/${doc.ledger.length + doc.subtopicRail.length + doc.tagRail.length + doc.tagEntry.length + doc.tagLibrary.length + doc.filter.length + doc.railOrder.length + doc.recentTopics.length + doc.wheelList.length + doc.wheelFromRanking.length + doc.postSubtopics.length} cases, ${checks} checks match the iPhone`
+  ? `ok   filing sections: ${cases}/${doc.ledger.length + doc.subtopicRail.length + doc.tagRail.length + doc.shortTagRail.length + doc.tagEntry.length + doc.tagLibrary.length + doc.filter.length + doc.railOrder.length + doc.recentTopics.length + doc.wheelList.length + doc.wheelFromRanking.length + doc.postSubtopics.length} cases, ${checks} checks match the iPhone`
   : `\n${failures} of ${checks} checks failed.`);
 process.exit(failures === 0 ? 0 : 1);

@@ -183,6 +183,24 @@ const FilingOrder = (() => {
     return out;
   }
 
+  const TAG_LIMIT = 10;
+
+  /** The row a person sees, cut from tagRail: every tag that is on,
+      everything in `keep` (already shown on this sheet, so a chip never goes
+      from under the pointer), every suggestion for this post, then tags used
+      recently in this topic, until `limit` are offered. The library is never
+      listed here: typing searches it and "All tags" shows it. */
+  function shortTagRail(rail, keep = new Set(), limit = TAG_LIMIT) {
+    const kept = keep instanceof Set ? keep : new Set(keep);
+    let offered = rail.filter((c) => !c.isOn && kept.has(c.tag)).length;
+    return rail.filter((c) => {
+      if (c.isOn || kept.has(c.tag)) return true;
+      if (c.group === "library" || offered >= limit) return false;
+      offered++;
+      return true;
+    });
+  }
+
   const MESSAGES = Object.freeze({
     added: (tag) => `Added #${tag}`,
     switchedOn: (tag) => `#${tag} is one of your tags. Switched on.`,
@@ -350,9 +368,9 @@ const FilingOrder = (() => {
   }
 
   return Object.freeze({
-    LIKELY_LIMIT, RECENT_LIMIT, TAG_LENGTH, MESSAGES,
+    LIKELY_LIMIT, RECENT_LIMIT, TAG_LENGTH, TAG_LIMIT, MESSAGES,
     subtopicRail, preselectedSubtopic, postSubtopics,
-    tagRail, tagEntry, tagLibrary, outcome,
+    tagRail, shortTagRail, tagEntry, tagLibrary, outcome,
     filter, railOrder,
     wheelLead, wheelGuess, recentTopics, wheelList, wheelListFor,
     // Shared with TagLedger and the tests.

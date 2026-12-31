@@ -390,6 +390,19 @@ enum FilingSectionsFixture {
         ["name": "empty", "on": [String](), "suggested": [String](), "recent": [String](), "library": [String]()],
     ]
 
+    static let shortTagRailCases: [JSON] = [
+        ["name": "the library is never listed", "on": ["hips"], "suggested": ["daily"], "recent": ["ankles"],
+         "library": ["zebra", "apple"], "keep": [String](), "limit": 10],
+        ["name": "the limit counts tags that are off", "on": ["a", "b", "c"], "suggested": ["d", "e"],
+         "recent": ["f", "g", "h"], "library": [String](), "keep": [String](), "limit": 3],
+        ["name": "one switched off stays, and nothing is added for it", "on": ["b"], "suggested": ["d"],
+         "recent": ["e", "f"], "library": ["a", "z"], "keep": ["a", "b", "d", "e"], "limit": 3],
+        ["name": "a full row takes no more", "on": [String](), "suggested": ["late"], "recent": ["r"],
+         "library": ["k1", "k2"], "keep": ["k1", "k2"], "limit": 2],
+        ["name": "empty", "on": [String](), "suggested": [String](), "recent": [String](), "library": ["a"],
+         "keep": [String](), "limit": 10],
+    ]
+
     static let tagEntryCases: [JSON] = [
         ["name": "new tag with # and capitals", "raw": "#New Tag", "on": ["zzone"], "yours": ["hips"]],
         ["name": "one of yours", "raw": " Hips ", "on": ["zzone"], "yours": ["hips"]],
@@ -545,6 +558,11 @@ enum FilingSectionsFixture {
             FilingOrder.tagRail(on: c["on"] as! [String], suggested: c["suggested"] as! [String],
                                 recent: c["recent"] as! [String], library: c["library"] as! [String]).map(tagChipJSON)
         }
+        let shortTagRails = expect(shortTagRailCases) { c in
+            let rail = FilingOrder.tagRail(on: c["on"] as! [String], suggested: c["suggested"] as! [String],
+                                           recent: c["recent"] as! [String], library: c["library"] as! [String])
+            return FilingOrder.shortTagRail(rail, keep: Set(c["keep"] as! [String]), limit: c["limit"] as! Int).map(\.tag)
+        }
         let tagEntries = expect(tagEntryCases) { c in
             let on = Set(c["on"] as! [String]), yours = Set(c["yours"] as! [String])
             return outcomeJSON(FilingOrder.tagEntry(raw: c["raw"] as! String, isOn: on.contains, yours: yours.contains))
@@ -593,11 +611,13 @@ enum FilingSectionsFixture {
             "about": "Filing-screen rule cases, written by Scripts/gen_filing_sections_fixture.swift from Core/QuickFile/TagLedger.swift, FilingOrder.swift and QuickFileWheelList.swift. Do not edit by hand; Scripts/test_filing_sections.mjs holds docs/tag-ledger.js and docs/filing-order.js to it.",
             "now": nowSeconds,
             "constants": ["likelyLimit": FilingOrder.likelyLimit, "recentLimit": QuickFileWheelList.recentLimit,
+                          "tagLimit": FilingOrder.tagLimit,
                           "tagLength": QuickFileRefine.tagLength],
             "taxonomy": Taxonomy.all.map { ["id": $0.id, "name": $0.name] },
             "ledger": ledger,
             "subtopicRail": subtopics,
             "tagRail": tagRails,
+            "shortTagRail": shortTagRails,
             "tagEntry": tagEntries,
             "tagLibrary": libraries,
             "filter": filters,
