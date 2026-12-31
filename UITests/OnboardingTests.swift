@@ -6,7 +6,8 @@ final class OnboardingTests: XCTestCase {
     private func lastPage() -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-seed", "-borks", "1", "-signedOut", "-startingTab", "library", "-replayTour"]
+        // Signed in, so a simulator full of saves shows the Add sheet, not the sign-up wall.
+        app.launchArguments = ["-signedIn", "-startingTab", "library", "-replayTour"]
         app.launch()
         for page in 1...3 {
             let next = app.buttons["Continue"]
