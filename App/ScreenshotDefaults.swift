@@ -276,6 +276,9 @@ enum ScreenshotDefaults {
     /// a tag being typed (no keyboard is driven; the dock raises it).
     static var filingTag: String? { value(for: "-filingTag") }
 
+    /// `-filingAllTags`: the filing screen opens with "All tags" showing.
+    static var filingAllTags: Bool { contains("-filingAllTags") }
+
     /// A made-up late answer from the model, for the filing screen.
     struct LateAI {
         let topicID: String

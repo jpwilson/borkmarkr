@@ -137,6 +137,43 @@ enum FilingOrder {
         return out
     }
 
+    /// How many tags the Tags row offers besides those already on.
+    static let tagLimit = 10
+
+    /// The row a person sees, cut from `tagRail`: every tag that is on,
+    /// everything in `keep` (already shown on this screen, so a chip never
+    /// goes from under a finger), every suggestion for this post, then tags
+    /// used recently in this topic, until `limit` are offered. The library is
+    /// never listed here: typing searches it and "All tags" shows it.
+    static func shortTagRail(_ rail: [TagChip], keep: Set<String> = [], limit: Int = tagLimit) -> [TagChip] {
+        var offered = rail.count { !$0.isOn && keep.contains($0.tag) }
+        return rail.filter { chip in
+            if chip.isOn || keep.contains(chip.tag) { return true }
+            guard chip.group != .library, offered < limit else { return false }
+            offered += 1
+            return true
+        }
+    }
+
+    /// One letter of the A–Z list.
+    struct TagGroup: Identifiable, Equatable, Sendable {
+        let letter: String
+        var tags: [String]
+        var id: String { letter }
+    }
+
+    /// `tags` A–Z under their first letter (é under E); digits and anything
+    /// else together under "#", first.
+    static func tagGroups(_ tags: [String]) -> [TagGroup] {
+        var byLetter: [String: [String]] = [:]
+        for tag in tags.sorted(by: azLess) {
+            let first = fold(String(tag.prefix(1))).uppercased()
+            let isLetter = first.count == 1 && first.unicodeScalars.allSatisfy { ("A"..."Z").contains($0) }
+            byLetter[isLetter ? first : "#", default: []].append(tag)
+        }
+        return byLetter.keys.sorted().map { TagGroup(letter: $0, tags: byLetter[$0] ?? []) }
+    }
+
     /// The tag field's outcome for `raw`, without changing anything: cleaned
     /// like the web (`QuickFileRefine.cleanTag`); `.alreadyOn` when `isOn`,
     /// `.switchedOn` when it is one of `yours` (your library, or a tag this

@@ -64,6 +64,15 @@ struct FilingSectionsHarness: View {
             }
         }
         .background(QuickFileStyle.paper.ignoresSafeArea())
+        .accessibilityHidden(tagExpanded)
+        .overlay {
+            if tagExpanded {
+                TagLibraryList(chips: tagRail, style: style,
+                               onToggle: { ledger.toggle($0); refreshTags() },
+                               onEnter: { _ = ledger.enter($0, library: Set(Self.library)); refreshTags() },
+                               onDone: { tagExpanded = false })
+            }
+        }
         .onAppear {
             _ = ledger.offer(["daily"], origin: .post, switchOn: false)
             refreshSubs()
@@ -205,7 +214,7 @@ struct FilingSectionsHarness: View {
 
     private func tags(typing: FilingTyping?) -> some View {
         TagSection(
-            chips: tagChips, query: $tagQuery, expanded: $tagExpanded, echo: echo,
+            chips: tagChips, all: { tagRail }, query: $tagQuery, expanded: $tagExpanded, echo: echo,
             nudgeKey: nudgeKey, nudges: nudges, typing: typing, style: style,
             onToggle: { tag in
                 ledger.toggle(tag)
@@ -229,9 +238,13 @@ struct FilingSectionsHarness: View {
         subChips = subOrder.arrange(rail, for: Self.topic) { $0.name }
     }
 
+    private var tagRail: [FilingOrder.TagChip] {
+        FilingOrder.tagRail(on: ledger.on, suggested: ledger.suggested, recent: Self.recent,
+                            library: Self.library + ledger.entries.map(\.tag))
+    }
+
     private func refreshTags() {
-        let rail = FilingOrder.tagRail(on: ledger.on, suggested: ledger.suggested,
-                                       recent: Self.recent, library: Self.library)
+        let rail = FilingOrder.shortTagRail(tagRail, keep: Set(tagChips.map(\.tag)))
         tagChips = tagOrder.arrange(rail, for: Self.topic) { $0.tag }
     }
 }

@@ -116,6 +116,15 @@ struct FilingScreen<Header: View>: View {
             }
         }
         .background(QuickFileStyle.paper)
+        .accessibilityHidden(tagExpanded)
+        .overlay {
+            if tagExpanded {
+                TagLibraryList(chips: state.allTagChips, style: style,
+                               onToggle: { state.toggleTag($0) }, onEnter: { _ = state.enterTag($0) },
+                               onDone: { withAnimation(.easeOut(duration: 0.2)) { tagExpanded = false } })
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .onChange(of: docked) { _, now in
             // The typing moved or the keyboard closed: the title and note
             // are written; a search is over; a half-typed tag stays (it is
@@ -126,6 +135,11 @@ struct FilingScreen<Header: View>: View {
         }
         .onChange(of: state.wheel.unwrapped, initial: true) { _, _ in preloadArt() }
         .task {
+            // `-filingAllTags` (DEBUG): "All tags" open, for the captures.
+            if ScreenshotDefaults.filingAllTags {
+                try? await Task.sleep(for: .seconds(1.5))
+                tagExpanded = true
+            }
             // `-filingTag <text>` (DEBUG): a tag being typed, for the captures.
             guard let typed = ScreenshotDefaults.filingTag else { return }
             try? await Task.sleep(for: .seconds(1.5))
@@ -289,17 +303,18 @@ struct FilingScreen<Header: View>: View {
 
     private func tags(typing: FilingTyping?) -> some View {
         TagSection(
-            chips: tagChips, query: $tagQuery, expanded: $tagExpanded, echo: echo,
+            chips: sparkled(state.tagChips), all: { sparkled(state.allTagChips) },
+            query: $tagQuery, expanded: $tagExpanded, echo: echo,
             nudgeKey: nudgeKey, nudges: nudges, typing: typing, style: style,
             onToggle: { state.toggleTag($0) },
             onEnter: enterTag,
             onOpen: { docked = .tagField })
     }
 
-    /// The state's rail, with ✨ also on a tag the app switched on.
-    private var tagChips: [FilingOrder.TagChip] {
+    /// The state's chips, with ✨ also on a tag the app switched on.
+    private func sparkled(_ chips: [FilingOrder.TagChip]) -> [FilingOrder.TagChip] {
         let ledger = state.ledger
-        return state.tagChips.map { chip in
+        return chips.map { chip in
             let sparkle = chip.sparkle || (chip.isOn && ledger.isAutomatic(chip.tag))
             guard sparkle != chip.sparkle else { return chip }
             return FilingOrder.TagChip(tag: chip.tag, isOn: chip.isOn, sparkle: sparkle, group: chip.group)

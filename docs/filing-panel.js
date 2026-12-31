@@ -919,13 +919,23 @@ const FilingPanel = (() => {
         const count = root.querySelector(".fp-count"), input = root.querySelector("input"), addBtn = root.querySelector(".fp-add");
         const msg = root.querySelector(".fp-msg"), box = root.querySelector(".fp-chips"), expand = root.querySelector(".fp-expand");
         rovingInit(box, "tags");
+        const MATCH_LIMIT = 40;             // more matches than anyone reads
+        const shownTags = new Map();        // topic → what its row has shown
         let flashTimer = null;
-        const rail = () => {
-          const key = st.topicID || "";
+        // Every tag there is: what typing searches and "All tags" lists.
+        const everyTag = () => {
           const recent = st.topicID ? catalog.recentTags(st.topicID, st.subtopic) : [];
           // Every tag this sheet has held stays offered: one switched off stays in the row.
           const held = ledger.entries.map((e) => e.tag).filter((t) => !librarySet.has(t));
-          const chips = FO.tagRail(ledger.on, ledger.suggested, recent, held.length ? [...library, ...held] : library);
+          return FO.tagRail(ledger.on, ledger.suggested, recent, held.length ? [...library, ...held] : library);
+        };
+        // The row: on, about this post, then likely ones, about ten in all.
+        const rail = (every) => {
+          const key = st.topicID || "";
+          if (!shownTags.has(key)) shownTags.set(key, new Set());
+          const shown = shownTags.get(key);
+          const chips = FO.shortTagRail(every, shown);
+          for (const c of chips) shown.add(c.tag);
           // Typed new, and switched on from the field, lead (newest first).
           for (const t of [...st.pinnedFirst].reverse()) tagOrder.insertFirst(t, key);
           for (const t of [...st.typedNew].reverse()) tagOrder.insertFirst(t, key);
@@ -965,20 +975,20 @@ const FilingPanel = (() => {
           count.textContent = `· ${n} ${COPY.on}`;
           addBtn.disabled = !input.value.trim();
           const q = ui.tagQuery.trim().replace(/^#+/, "");
-          const all = rail();
-          const list = q ? FO.filter(all, q, (c) => c.tag) : all;
+          const every = everyTag();
+          const row = rail(every);
+          const list = q ? FO.filter(every, q, (c) => c.tag).slice(0, MATCH_LIMIT)
+            : ui.tagAll ? [...every].sort((a, b) => FO.azCompare(a.tag, b.tag)) : row;
           msg.textContent = ui.message || (q && !list.length ? COPY.noTagMatch : "");
           msg.classList.toggle("is-hint", !ui.message);
           box.innerHTML = list.map((c) => chip({ key: c.tag, label: `#${c.tag}`, on: c.isOn, auto: c.sparkle,
             attr: "data-tag", tip: c.isOn ? `Switch #${c.tag} off` : `Switch #${c.tag} on` })).join("");
           if (ui.flashTag) { const f = box.querySelector(`[data-tag="${CSS.escape(ui.flashTag)}"]`); if (f) f.classList.add("is-flash"); }
           box.classList.toggle("is-box", ui.tagAll || !!q);
-          let hidden = 0;
-          if (!ui.tagAll && !q) hidden = clampRows(box, null);
-          const narrow = getComputedStyle(box).flexWrap === "nowrap";
-          expand.hidden = !!q || narrow ? true : (!ui.tagAll && !hidden);
+          if (!ui.tagAll && !q) clampRows(box, null);
+          expand.hidden = !!q || (!ui.tagAll && every.length <= row.length);
           expand.setAttribute("aria-expanded", String(ui.tagAll));
-          expand.innerHTML = ui.tagAll ? `${esc(COPY.fewerTags)} <span aria-hidden="true">⌃</span>` : `${esc(COPY.allTags(all.length))} <span aria-hidden="true">⌄</span>`;
+          expand.innerHTML = ui.tagAll ? `${esc(COPY.fewerTags)} <span aria-hidden="true">⌃</span>` : `${esc(COPY.allTags(every.length))} <span aria-hidden="true">⌄</span>`;
           nudge(box, "tags");
           restoreRoving(box, "tags", hadFocus);
         }

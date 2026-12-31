@@ -73,7 +73,14 @@ struct QuickFileShareView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
                 screen
+                    .accessibilityHidden(tagExpanded)
                     .transition(.opacity)
+            }
+            if tagExpanded {
+                TagLibraryList(chips: state.allTagChips, style: style,
+                               onToggle: { state.toggleTag($0) }, onEnter: { _ = state.enterTag($0) },
+                               onDone: { withAnimation(.easeOut(duration: 0.2)) { tagExpanded = false } })
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .environment(\.colorScheme, .light)
@@ -291,17 +298,18 @@ struct QuickFileShareView: View {
 
     private func tags(typing: FilingTyping?) -> some View {
         TagSection(
-            chips: tagChips, query: $tagQuery, expanded: $tagExpanded, echo: echo,
+            chips: sparkled(state.tagChips), all: { sparkled(state.allTagChips) },
+            query: $tagQuery, expanded: $tagExpanded, echo: echo,
             nudgeKey: nudgeKey, nudges: nudges, typing: typing, style: style,
             onToggle: { state.toggleTag($0) },
             onEnter: enterTag,
             onOpen: { docked = .tagField })
     }
 
-    /// The state's rail, with ✨ also on a tag the app switched on.
-    private var tagChips: [FilingOrder.TagChip] {
+    /// The state's chips, with ✨ also on a tag the app switched on.
+    private func sparkled(_ chips: [FilingOrder.TagChip]) -> [FilingOrder.TagChip] {
         let ledger = state.ledger
-        return state.tagChips.map { chip in
+        return chips.map { chip in
             let sparkle = chip.sparkle || (chip.isOn && ledger.isAutomatic(chip.tag))
             guard sparkle != chip.sparkle else { return chip }
             return FilingOrder.TagChip(tag: chip.tag, isOn: chip.isOn, sparkle: sparkle, group: chip.group)

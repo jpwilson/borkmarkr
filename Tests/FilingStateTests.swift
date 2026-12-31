@@ -360,6 +360,22 @@ final class FilingStateTests: XCTestCase {
 
     // MARK: Tags
 
+    /// JP, 1.5.1: the row was the whole library, hundreds of chips long.
+    func testTheTagsRowIsShortAndAChipSwitchedOffStays() {
+        let library = (0..<2_000).map { "tag\($0)" }
+        let state = adding(blandURL, blandTitle, library: library, writer: FakeWriter())
+        XCTAssertLessThanOrEqual(state.tagChips.filter { !$0.isOn }.count, FilingOrder.tagLimit)
+        XCTAssertFalse(state.tagChips.contains { $0.group == .library }, "the library is in the row")
+        XCTAssertEqual(state.allTagChips.count, 2_000 + state.tagChips.filter { !library.contains($0.tag) }.count)
+        state.toggleTag("tag7")
+        XCTAssertTrue(state.tagChips.contains { $0.tag == "tag7" && $0.isOn })
+        state.toggleTag("tag7")
+        XCTAssertTrue(state.tagChips.contains { $0.tag == "tag7" && !$0.isOn }, "it went from under the finger")
+        state.enterTag("brand new")
+        state.toggleTag("brand new")
+        XCTAssertTrue(state.tagChips.contains { $0.tag == "brand new" && !$0.isOn })
+    }
+
     func testTheTagFieldsThreeOutcomesAreWritten() {
         let writer = FakeWriter()
         let state = adding(blandURL, blandTitle, library: ["desk", "hips"], writer: writer)
