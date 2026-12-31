@@ -372,6 +372,7 @@ final class FilingStateTests: XCTestCase {
         state.toggleTag("tag7")
         XCTAssertTrue(state.tagChips.contains { $0.tag == "tag7" && !$0.isOn }, "it went from under the finger")
         state.enterTag("brand new")
+        XCTAssertEqual(state.tagChips.first?.tag, "brand new")
         state.toggleTag("brand new")
         XCTAssertTrue(state.tagChips.contains { $0.tag == "brand new" && !$0.isOn })
     }

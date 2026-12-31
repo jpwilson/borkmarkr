@@ -2402,3 +2402,20 @@ a 10k. Every place that offers a side quest says so, in the same words on both
 the phone and the web, and every ready-made example is something that finishes.
 The New subtopic box also opens empty: the text in the topic search is how a
 person found the topic, not a name for something under it.
+
+## The Tags row is short; the library is one tap away (feat/1.5.1-tags)
+
+The row listed every tag in the library after the likely ones, so a real
+library made a row hundreds of chips long and "Show all" a wall of them.
+- The row is now `FilingOrder.shortTagRail`: every tag that is on, the ones
+  about this post, then recent ones in this topic, up to ten that are off.
+  Anything already shown stays, so a chip never goes from under a finger.
+- Typing completes from the whole library, and offers "Add" only when the tag
+  isn't there.
+- The chevron opens "All tags" (`TagLibraryList`): A–Z with a letter strip and
+  a search, over the screen rather than as a sheet, so the share sheet has it
+  too. Its button says "Done with tags": "Bookmark" there read as if looking
+  for a tag would save something.
+- The share sheet knows the 1,500 most-used tags (`FilingSnapshot`), as before.
+- The web has the same rule from the same fixture, and its "All tags" link now
+  shows on phones too.

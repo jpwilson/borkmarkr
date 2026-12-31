@@ -344,7 +344,7 @@ try {
       const rows=new Set(tags.map(e=>Math.round(e.getBoundingClientRect().top))).size;
       return {scrolls:pane.scrollHeight>pane.clientHeight+1,tagsIn:tags.length>0&&tags.every(inside),tagRows:rows,questsIn:quests.length>0&&quests.every(inside),subsIn:subs.every(inside),
         expandIn:inside(d.querySelector(".fp-expand"))}})()`),
-    { scrolls: false, tagsIn: true, tagRows: 3, questsIn: true, subsIn: true, expandIn: true });
+    { scrolls: false, tagsIn: true, tagRows: 1, questsIn: true, subsIn: true, expandIn: true });
   await ev(`(()=>{SaveSheet.current().panel.setQuests(liveMissions().map(m=>({id:m.id,title:m.title})));return true})()`);
   await clickSlab(2);
   await sleep(300);
