@@ -288,11 +288,11 @@ final class Mission {
         var habit: String? = nil
     }
 
-    /// The four samples the guide offers when there are no quests yet — one
-    /// each of body, health, money and food, all from `templates` so they
+    /// The four samples the guide offers when there are no quests yet — all
+    /// things that end, all from `templates` so they
     /// are the same quests the create sheet suggests.
     static let starters: [(title: String, habit: String, categoryID: String)] = {
-        let picks = ["Become a faster runner", "Sleep properly", "Get my money in order", "Learn to cook properly"]
+        let picks = ["Get through teething", "Move house", "Run a 10k", "Plan a big trip"]
         return picks.compactMap { pick in templates.first { $0.title == pick } }
     }()
 
@@ -395,22 +395,23 @@ final class Mission {
 
     /// Suggestions offered when creating a mission — phrased the way people
     /// actually say them.
+    /// Every one of these ends. "Read more" and "Be a better parent" were here
+    /// until 1.5.1, and taught people that a side quest is a second topic.
     static let templates: [(title: String, habit: String, categoryID: String)] = [
-        ("Become a faster runner", "Run or drill", "fitness"),
-        ("Run a marathon", "Training session", "fitness"),
-        ("Stop getting injured", "Mobility work", "fitness"),
-        ("Become a morning person", "Up before 6", "wellness"),
-        ("Eat healthier", "Cook something real", "recipes"),
-        ("Meal prep every week", "Prep a meal", "recipes"),
-        ("Get stronger", "Lift", "fitness"),
-        ("Sleep properly", "In bed by 10", "health"),
-        ("Read more", "Read 10 pages", "books"),
-        ("Grow my audience", "Post something", "creator"),
-        ("Learn to cook properly", "Try a recipe", "recipes"),
-        ("Be a better parent", "Phone away at dinner", "parenting"),
-        ("Get my money in order", "Log spending", "money"),
-        ("Deepen my faith", "Read scripture", "beliefs"),
-        ("Build something", "Ship one thing", "business"),
+        ("Get through teething", "", "parenting"),
+        ("Move house", "", "home"),
+        ("Run a 10k", "Run or drill", "fitness"),
+        ("Plan a big trip", "", "travel"),
+        ("Fix my sleep", "In bed by 10", "health"),
+        ("Get over an injury", "Mobility work", "fitness"),
+        ("Choose a car", "", "cars"),
+        ("Pay off a debt", "Log spending", "money"),
+        ("Plan a wedding", "", "relationships"),
+        ("Redo the kitchen", "", "home"),
+        ("Change jobs", "", "career"),
+        ("Pass an exam", "Study", "learning"),
+        ("Launch something", "Ship one thing", "business"),
+        ("Cook 10 new dinners", "", "recipes"),
     ]
 }
 

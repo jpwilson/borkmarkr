@@ -2392,3 +2392,13 @@ cover: only a player to embed. Every TikTok kept a name made from its link code
 - No new "pick a topic" prompt: the sort card already asks about what is left.
 - Migration 0023 edits one line of the installed function, because the live
   database runs 0016's version: 0021 is still an optional, unapplied step.
+
+## A side quest is something that ends (feat/1.5.1-find-and-file)
+
+People did not know when to make a side quest and when to make a topic. "A goal
+you're collecting for" did not help, because "eat healthier" is a goal and is
+really a topic. The test is now whether it ends: a teething baby, a house move,
+a 10k. Every place that offers a side quest says so, in the same words on both
+the phone and the web, and every ready-made example is something that finishes.
+The New subtopic box also opens empty: the text in the topic search is how a
+person found the topic, not a name for something under it.

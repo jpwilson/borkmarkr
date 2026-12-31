@@ -53,14 +53,16 @@ enum Copy {
 
     /// The side-quest guide. People did not know what a side quest was, so
     /// every surface that offers one says the same thing in plain words, the
-    /// web included: a goal you are collecting for, with an example.
-    static let sideQuestOneLiner = "A side quest is a goal you're collecting bookmarks for, like “Run a faster 10k”."
-    static let sideQuestCoachLine = "Name a goal, pull in the bookmarks that help, tick things off."
+    /// web included. The test is whether it ends: "your child is teething" is
+    /// a side quest because it will be over; Parenting is a topic because it
+    /// will not (JP, 2026-12-31).
+    static let sideQuestOneLiner = "A side quest is for something with an end: a teething baby, a house move, a 10k. What you'll always care about is a topic."
+    static let sideQuestCoachLine = "Name it, pull in the bookmarks that help, tick things off, move on."
     static let howSideQuestsWork = "How side quests work"
-    static let sideQuestExplainerHeading = "A side quest is\nwhy you kept it."
-    static let sideQuestExplainerBody = "Topics file what a bookmark is — Fitness, Recipes, Money. A side quest is the goal behind the pile, and it can pull bookmarks from any topic."
+    static let sideQuestExplainerHeading = "A side quest is\nfor now, not forever."
+    static let sideQuestExplainerBody = "Will it be over one day? Make a side quest. Your baby is teething: that is a side quest, and it can pull bookmarks from any topic. Parenting is a topic, because you will always want it."
     static let sideQuestGuideSteps: [(title: String, detail: String)] = [
-        ("Name a goal", "Become a faster runner. Decide on a van. Sleep properly. A quest is a reason, not another folder."),
+        ("Name what's going on", "Get through teething. Move house. Choose a van. Run a 10k."),
         ("Pull in the bookmarks that help", "From any topic — a reel, a thread and an article can sit on one quest."),
         ("Tick things off", "Add steps and tick them. Give it a daily habit only if the goal needs one."),
     ]
@@ -90,8 +92,8 @@ enum Copy {
             return "\(n) waiting to become a routine, not another saved stretch."
         }
         if let topic, !topic.isEmpty {
-            return "You've already saved \(n) on \(topic.lowercased()). A side quest is how they stop being a pile."
+            return "You've saved \(n) on \(topic.lowercased()). Trying to get something done there? Give it a name."
         }
-        return "You've already saved \(n). A side quest is how they stop being a pile."
+        return "You've saved \(n). Trying to get something done? Give it a name."
     }
 }

@@ -175,5 +175,12 @@ group("Adding a topic or a subtopic", () => {
   ok(Q.canAdd("Juice", []), "with nothing to clash with, anything long enough is fine");
 });
 
+group("The New subtopic box opens empty", () => {
+  // JP searched "mar", opened Marketing, and had to delete "mar" first.
+  const page = read("docs/index.html");
+  ok(page.includes('const draft = $("tp-new-name")?.value ?? "";'), "the search text is not put in the subtopic's name");
+  ok(page.includes('const topicDraft = $("tp-new-topic")?.value ?? needle;'), "a new topic still starts from what was searched");
+});
+
 console.log(`\n${checks - failures}/${checks} checks passed`);
 process.exit(failures ? 1 : 0);
