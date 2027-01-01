@@ -435,7 +435,7 @@ Download on the App Store
 
 Try it on the web
 
-Works offlineNo account needed for your first 20 bookmarksNo ads, no tracking
+Works offlineFirst 20 bookmarks need no accountNo ads, no tracking
 
 The problem
 
@@ -3083,7 +3083,7 @@ You can keep up to 20 bookmarks without an account and 100 with a free one. Past
 
 - Lifetime. One payment, nothing to renew. It lasts for as long as bookmarker is offered.
 
-- Cancelling. Cancel with Apple, on your iPhone under Settings, your name, Subscriptions, or at apps.apple.com/account/subscriptions. Pro runs to the end of the time you have paid for. Deleting the app or your bookmarker account does not cancel a subscription, so cancel it first.
+- Cancelling. Cancel with Apple, on your iPhone under Settings, your name, Subscriptions, or on Apple's subscriptions page. Pro runs to the end of the time you have paid for. Deleting the app or your bookmarker account does not cancel a subscription, so cancel it first.
 
 - When Pro ends. Nothing is deleted. Your oldest 100 bookmarks stay in your library and the rest wait, and you can still open or delete them. They come back if you go Pro again.
 
