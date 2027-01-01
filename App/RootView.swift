@@ -76,6 +76,9 @@ struct RootView: View {
     /// share that landed over the limit all raise the same one sheet.
     @State private var wall: SaveLimitReason?
     @State private var showingWallAuth = false
+    /// The Pro screen, when saves have gone past the limit. Signed in, it is
+    /// what the wall is signed out.
+    @State private var showingPro = false
     @State private var wallAuthMode: AuthSheet.Mode = .signUp
     @State private var toast: String?
     /// "Undo" after a filing, "Sort" after shares arrive.
@@ -135,12 +138,12 @@ struct RootView: View {
                         browseAxis = BrowseView.Axis.journeys.rawValue
                         tab = .browse
                     },
-                    onShowWall: { wall = $0 },
+                    onShowWall: explainWaiting,
                     onOpenAccount: { tab = .you },
                     account: account,
                     // Every sheet the root owns, so a milestone sheet never
                     // goes up behind one of them.
-                    canInterrupt: !showingAdd && wall == nil && !showingWallAuth
+                    canInterrupt: !showingAdd && wall == nil && !showingWallAuth && !showingPro
                         && triage == nil && collectionRoute == nil && hasOnboarded
                 )
                 case .browse: BrowseView(
@@ -201,6 +204,7 @@ struct RootView: View {
                     showToast(message, action: undo.map { ToastAction(title: "Undo", perform: $0) })
                     tab = .library
                     refreshBorkCount()
+                    offerProForWaiting()
                 },
                 // The limit was reached while the sheet was open. Keep the
                 // link, close the sheet, raise the wall — and never lose what
@@ -242,11 +246,15 @@ struct RootView: View {
                     // gesture the app does not have.
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(380))
-                        showToast("Open any bookmark and tap the bin to make room")
+                        showToast(SaveLimit.makeRoom)
                     }
                 }
             )
             .environment(\.accent, accent)
+        }
+        .sheet(isPresented: $showingPro) {
+            ProSheet(origin: .limit, account: account)
+                .environment(\.accent, accent)
         }
         .sheet(isPresented: $showingWallAuth) { [wallAuthMode] in
             AuthSheet(account: account, mode: wallAuthMode)
@@ -388,9 +396,11 @@ struct RootView: View {
                 presentPendingCollection()
             }
             #endif
+            ProStore.shared.attach(account)
             drain()
-            Store.admitWaiting(in: context, signedIn: account.isSignedIn)
+            Store.admitWaiting(in: context, limit: account.saveLimit)
             refreshBorkCount()
+            Task { await ProStore.shared.deliverUnfinished() }
             Task { await account.sync(context: context) }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -405,8 +415,9 @@ struct RootView: View {
                 drain()
                 // Room may have been made on another device, or by a delete
                 // in this one before it was backgrounded.
-                Store.admitWaiting(in: context, signedIn: account.isSignedIn)
+                Store.admitWaiting(in: context, limit: account.saveLimit)
                 refreshBorkCount()
+                Task { await ProStore.shared.deliverUnfinished() }
                 Task { await account.sync(context: context) }
             }
         }
@@ -416,19 +427,27 @@ struct RootView: View {
             guard account.isSignedIn else { return }
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(30)) } catch { return }
-                if scenePhase == .active { await account.sync(context: context) }
+                guard scenePhase == .active else { continue }
+                // Apple hasn't confirmed a purchase to the server yet.
+                if account.paidUnconfirmed { await ProStore.shared.deliverUnfinished() }
+                await account.sync(context: context)
             }
         }
         .onChange(of: account.isSignedIn) { _, signedIn in
             guard signedIn else { return }
-            // Admit before syncing, not after. A waiting bork is deliberately
-            // never pushed, so anything still flagged when `push` runs would
-            // sit out its own first backup and wait for the next foreground.
-            Store.admitWaiting(in: context, signedIn: true)
+            // Until the sync below has asked, this account's plan is unknown
+            // and nothing waits.
+            Store.admitWaiting(in: context, limit: account.saveLimit)
             refreshBorkCount()
+            Task { await ProStore.shared.deliverUnfinished() }
             // Back up the moment someone signs in, not at the next foreground.
             // Push runs before pull, so what's on the phone is never at risk.
             Task { await account.sync(context: context) }
+        }
+        // Gone Pro: everything waiting is in, without waiting for a sync.
+        .onChange(of: account.saveLimit) { _, limit in
+            Store.admitWaiting(in: context, limit: limit)
+            refreshBorkCount()
         }
         // Finish the save they were making when the wall went up — but only
         // once the auth sheet is actually gone. Signing in happens *inside*
@@ -482,6 +501,7 @@ struct RootView: View {
         showingAdd = false
         wall = nil
         showingWallAuth = false
+        showingPro = false
         collectionRoute = nil
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
@@ -500,6 +520,33 @@ struct RootView: View {
         guard added > 0 else { return }
         tab = .library
         showToast(added == 1 ? "1 new bookmark" : "\(added) new bookmarks")
+        offerProForWaiting()
+    }
+
+    /// The Library's waiting row was tapped. Signed out the wall explains it;
+    /// signed in, the Pro screen does, or how to make room when Pro isn't for
+    /// sale.
+    private func explainWaiting(_ reason: SaveLimitReason) {
+        switch account.waitingRemedy {
+        case .signUp: wall = reason
+        case .goPro: showingPro = true
+        case .makeRoom: showToast(SaveLimit.makeRoom)
+        }
+    }
+
+    /// A save has just had to wait for a signed-in person: show what Pro is,
+    /// once a week at most (`ProNudge.waitingOfferDue`), once whatever sheet
+    /// made the save has gone.
+    private func offerProForWaiting() {
+        guard account.canBuyPro, ProNudge.waitingOfferDue() else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(900))
+            guard hasOnboarded, !showingAdd, !showingPro, collectionRoute == nil, triage == nil, editing == nil,
+                  Store.waitingCount(in: context) > 0 else { return }
+            ProNudge.recordWaitingOffer()
+            tab = .library
+            showingPro = true
+        }
     }
 
     private func presentWallAuth(_ mode: AuthSheet.Mode) {
@@ -522,7 +569,7 @@ struct RootView: View {
     }
 
     private func drain() {
-        let result = Store.drainInbox(into: context, signedIn: account.isSignedIn)
+        let result = Store.drainInbox(into: context, limit: account.saveLimit)
         // The Share Extension ranks from a snapshot of your filings; the
         // shares just drained may have been filed on its dial.
         QuickFileBridge.scheduleSnapshot(context: context)
@@ -538,6 +585,7 @@ struct RootView: View {
         // this is the one path where it is raised by something other than a
         // tap, which is exactly why it is gated on borks actually waiting.
         guard result.waiting > 0, hasOnboarded, !showingAdd, wall == nil else { return }
+        guard !account.isSignedIn else { return offerProForWaiting() }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(900))
             guard wall == nil, !showingAdd else { return }

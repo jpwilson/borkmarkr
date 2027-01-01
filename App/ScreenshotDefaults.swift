@@ -92,9 +92,9 @@ enum ScreenshotDefaults {
 
     static var triageDeck: String? { value(for: "-triage") }
 
-    /// `-proSheet` opens the Pro sheet over the Library, as the 100-bork
-    /// milestone would. Run it with `-seed`, which finishes the first-run
-    /// tour and puts a library behind the sheet.
+    /// `-proSheet` opens the Pro screen over the Library, as the 100-bork
+    /// milestone would; `-proSheet limit` and `-proSheet you` as the other
+    /// two doors do. Run it with `-seed -signedIn -plan free`.
     ///
     /// The milestone fires once each at 100, 250 and 500 and never on a
     /// fresh install, so nothing else reaches it on demand.
@@ -104,6 +104,59 @@ enum ScreenshotDefaults {
         #else
         return false
         #endif
+    }
+
+    /// Which door `-proSheet` names, `milestone` unless it says.
+    static var proSheetOrigin: ProSheet.Origin {
+        value(for: "-proSheet").flatMap { ProSheet.Origin(rawValue: "app-" + $0) } ?? .milestone
+    }
+
+    // MARK: - Pro states
+
+    /// `-plan free|nosales|monthly|yearly|ending|lifetime|early|unlimited`:
+    /// what the server would have said about the `-signedIn` account.
+    static var fakePlan: Plan? {
+        let renewal = Date.now.addingTimeInterval(200 * 86_400)
+        return switch value(for: "-plan") {
+        case "free": Plan(unlimited: false, reason: .free, limit: 100, liveIDs: [])
+        case "nosales": Plan(unlimited: false, reason: .free, limit: 100, liveIDs: [], salesOn: false)
+        case "monthly": Plan(unlimited: true, reason: .purchase, plan: .monthly, expiresAt: renewal, autoRenew: true)
+        case "yearly": Plan(unlimited: true, reason: .purchase, plan: .yearly, expiresAt: renewal, autoRenew: true)
+        case "ending": Plan(unlimited: true, reason: .purchase, plan: .yearly, expiresAt: renewal, autoRenew: false)
+        case "lifetime": Plan(unlimited: true, reason: .purchase, plan: .lifetime)
+        case "early": Plan(unlimited: true, reason: .early)
+        case "unlimited": Plan(unlimited: true, reason: .override)
+        default: nil
+        }
+    }
+
+    /// `-proState loading|unavailable|buying|approval|failed|success|held`
+    /// holds the Pro screen in that state.
+    static var proState: String? { value(for: "-proState") }
+
+    static var proPhase: ProStore.Phase? {
+        switch proState {
+        case "buying": .buying
+        case "approval": .waitingForApproval
+        case "failed": .failed("That didn't go through. Try again, or tap Restore Purchases if you've already paid.")
+        case "success": .done
+        case "held": .held(nil)
+        default: nil
+        }
+    }
+
+    /// `-proPrices "4.99 29.99 109 USD"` (monthly, yearly, lifetime, currency):
+    /// the prices to photograph, because a simulator started by a script has
+    /// no App Store. They come from the script, so no price is in the app.
+    static var proOffers: [ProOffer]? {
+        let parts = (value(for: "-proPrices") ?? "").split(separator: " ").map(String.init)
+        guard parts.count == 4 else { return nil }
+        let prices = parts.prefix(3).compactMap { Decimal(string: $0) }
+        guard prices.count == 3 else { return nil }
+        let format = Decimal.FormatStyle.Currency(code: parts[3])
+        return [ProOffer(plan: .yearly, price: prices[1], format: format),
+                ProOffer(plan: .monthly, price: prices[0], format: format),
+                ProOffer(plan: .lifetime, price: prices[2], format: format)]
     }
 
     /// `-picker "runn"` opens the topic picker over the Add sheet with that
@@ -195,6 +248,9 @@ enum ScreenshotDefaults {
     /// `-importSheet` (or `-import`) opens `ImportSheet` from You.
     /// Consumer: YouView.
     static var openImport: Bool { contains("-importSheet") || contains("-import") }
+
+    /// `-deleteAccount` raises You's "Delete your account?" question.
+    static var openDeleteAccount: Bool { contains("-deleteAccount") }
 
     /// `-replayTour` shows the first-run tour again. Not `-hasOnboarded NO`,
     /// which also stops the tour from ever closing.

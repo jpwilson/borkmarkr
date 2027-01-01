@@ -58,6 +58,14 @@ enum LibraryPromptTests {
         expect(LibraryPrompt.waiting(count: 1).subtitle == "Sign up to keep it", "waiting subtitle, singular")
         expect(waiting.spoken == "3 bookmarks waiting — sign up to keep them.",
                "VoiceOver hears SaveLimit's full sentence")
+        let goPro = LibraryPrompt.waiting(count: 3, remedy: .goPro)
+        expect(goPro.subtitle == "Your free library is full" && goPro.action == "Go Pro",
+               "signed in, a waiting row offers Pro")
+        for remedy in [SaveLimit.Remedy.goPro, .makeRoom] {
+            let row = LibraryPrompt.waiting(count: 3, remedy: remedy)
+            expect(!"\(row.title) \(row.subtitle) \(row.action) \(row.spoken)".lowercased().contains("sign up"),
+                   "no “sign up” for somebody signed in")
+        }
         expect(!waiting.isDismissable, "waiting bookmarks cannot be waved away")
 
         let early = LibraryPrompt.backup(liveCount: 5)

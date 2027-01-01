@@ -24,7 +24,7 @@ import Foundation
 /// Foundation only, so it compiles alone with `Core/Copy.swift` and
 /// `Core/SaveLimit.swift` for the test.
 enum LibraryPrompt: Equatable {
-    case waiting(count: Int)
+    case waiting(count: Int, remedy: SaveLimit.Remedy = .signUp)
     /// Signed out only. `liveCount` decides between "only on this phone" and
     /// the countdown (`SaveLimit`).
     case backup(liveCount: Int)
@@ -33,7 +33,8 @@ enum LibraryPrompt: Equatable {
 
     /// The prompt to show, or `nil` for none.
     ///
-    /// - `waiting`: borks held back by the save limit.
+    /// - `waiting`: borks held back by the save limit, and `remedy` what
+    ///   lets them in.
     /// - `backupDue`: `SignInNudge.showsBanner` — already false signed in, and
     ///   during the quiet period after an ✕ below the counter floor.
     /// - `liveCount`: the library without waiting borks.
@@ -42,13 +43,14 @@ enum LibraryPrompt: Equatable {
     /// - `dialHintDue`: the hint has not done its job yet.
     static func pick(
         waiting: Int,
+        remedy: SaveLimit.Remedy = .signUp,
         backupDue: Bool,
         liveCount: Int,
         unsorted: Int,
         sortSnoozedAt: Int,
         dialHintDue: Bool
     ) -> LibraryPrompt? {
-        if waiting > 0 { return .waiting(count: waiting) }
+        if waiting > 0 { return .waiting(count: waiting, remedy: remedy) }
         if backupDue { return .backup(liveCount: liveCount) }
         if unsorted > 0 && unsorted > sortSnoozedAt { return .sort(count: unsorted) }
         if dialHintDue { return .dialHint }
@@ -60,7 +62,7 @@ enum LibraryPrompt: Equatable {
     /// 15/600, one line at the default size on the smallest phone.
     var title: String {
         switch self {
-        case .waiting(let count):
+        case .waiting(let count, _):
             return "\(Copy.countedBorks(count)) waiting"
         case .backup(let liveCount):
             guard let left = Self.countdown(liveCount) else { return "Only on this phone" }
@@ -77,8 +79,12 @@ enum LibraryPrompt: Equatable {
     /// 13/18 secondary, under the title.
     var subtitle: String {
         switch self {
-        case .waiting(let count):
-            return "Sign up to keep \(count == 1 ? "it" : "them")"
+        case .waiting(let count, let remedy):
+            return switch remedy {
+            case .signUp: "Sign up to keep \(count == 1 ? "it" : "them")"
+            case .goPro: "Your free library is full"
+            case .makeRoom: "Delete a bookmark to make room"
+            }
         case .backup(let liveCount):
             guard let left = Self.countdown(liveCount) else { return "Sign up and it's backed up" }
             return left == 0 ? "Sign up to keep saving" : "Then you'll need a free account"
@@ -92,7 +98,12 @@ enum LibraryPrompt: Equatable {
     /// The quiet coral action at the right.
     var action: String {
         switch self {
-        case .waiting: return "Keep"
+        case .waiting(_, let remedy):
+            return switch remedy {
+            case .signUp: "Keep"
+            case .goPro: "Go Pro"
+            case .makeRoom: "How"
+            }
         case .backup: return "Sign up"
         case .sort: return "Sort"
         case .dialHint: return "Try it"
@@ -114,8 +125,8 @@ enum LibraryPrompt: Equatable {
     /// there was one, so no meaning is lost to the shorter row.
     var spoken: String {
         switch self {
-        case .waiting(let count):
-            return SaveLimit.waitingBanner(count: count) ?? "\(title). \(subtitle)"
+        case .waiting(let count, let remedy):
+            return SaveLimit.waitingBanner(count: count, remedy: remedy) ?? "\(title). \(subtitle)"
         case .backup(let liveCount):
             return SaveLimit.bannerHeadline(liveCount: liveCount, signedIn: false)
                 ?? "Only on this phone. Sign up and it's backed up, and on the web at bookmarker.lol."
@@ -127,6 +138,6 @@ enum LibraryPrompt: Equatable {
     /// Saves left once the countdown runs, else `nil`.
     private static func countdown(_ liveCount: Int) -> Int? {
         guard SaveLimit.showsCounter(liveCount: liveCount, signedIn: false) else { return nil }
-        return SaveLimit.remaining(liveCount: liveCount, signedIn: false)
+        return SaveLimit.remaining(liveCount: liveCount, limit: SaveLimit.signedOut)
     }
 }

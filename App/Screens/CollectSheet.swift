@@ -63,9 +63,8 @@ struct CollectSheet: View {
     }
 
     private var signedIn: Bool { account?.isSignedIn ?? false }
-    /// Only a bork the server has can be in a collection. A waiting one is
-    /// saved but deliberately never uploaded (`Account.push`) — signing in
-    /// admits every one of them, so this only bites on the signed-out form.
+    /// Only a bork in the library can be in a collection, not one waiting to
+    /// join it.
     private var shareable: [Bookmark] { bookmarks.filter { !$0.isWaiting } }
     private var needsDisplayName: Bool { signedIn && displayName == "" }
     private var overLimit: Bool { bookmarks.count > Self.itemLimit }
@@ -196,7 +195,9 @@ struct CollectSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if shareable.count < bookmarks.count {
-                Text("\(bookmarks.count - shareable.count) of the ones you picked are still waiting for an account. Sign up and they'll be included.")
+                Text(signedIn
+                     ? "\(bookmarks.count - shareable.count) of the ones you picked are waiting to join your library, so they're left out."
+                     : "\(bookmarks.count - shareable.count) of the ones you picked are still waiting for an account. Sign up and they'll be included.")
                     .textRole(.meta)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 4)

@@ -1,0 +1,67 @@
+{
+  "identifier" : "7B1F0C52",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "109.00",
+      "familyShareable" : false,
+      "internalID" : "6A000003",
+      "localizations" : [
+        { "description" : "Unlimited bookmarks, paid once", "displayName" : "Pro, Lifetime", "locale" : "en_US" }
+      ],
+      "productID" : "com.jpwilson.borkmarkr.pro.lifetime",
+      "referenceName" : "Pro Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "6A100000",
+      "localizations" : [],
+      "name" : "bookmarker Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "29.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6A000002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "Unlimited bookmarks, billed yearly", "displayName" : "Pro, Yearly", "locale" : "en_US" }
+          ],
+          "productID" : "com.jpwilson.borkmarkr.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Pro Yearly",
+          "subscriptionGroupID" : "6A100000",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6A000001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "Unlimited bookmarks, billed monthly", "displayName" : "Pro, Monthly", "locale" : "en_US" }
+          ],
+          "productID" : "com.jpwilson.borkmarkr.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Pro Monthly",
+          "subscriptionGroupID" : "6A100000",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 3, "minor" : 0 }
+}

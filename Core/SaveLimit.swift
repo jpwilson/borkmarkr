@@ -1,6 +1,7 @@
 import Foundation
 
-/// How many borks a signed-out library may hold, and what to say about it.
+/// How many borks a library may hold, and what to say about it: twenty signed
+/// out, and signed in whatever the account's plan says (`Plan`).
 ///
 /// ## Why there is a limit at all
 ///
@@ -13,8 +14,8 @@ import Foundation
 /// bookmarker.lol and find a thing.
 ///
 /// Product policy (September 2026): try twenty saves on iPhone without an
-/// account. Sign in to keep saving and to use the web library. This is an
-/// account requirement, not a payment gate. Existing saves are never removed.
+/// account. Sign in to keep saving and to use the web library. Existing saves
+/// are never removed.
 ///
 /// ## Why this does not break the core product rule
 ///
@@ -29,15 +30,18 @@ import Foundation
 ///   held out of Browse, search and topic counts — and admitted the moment
 ///   there is room, or the moment an account exists. Nothing is dropped,
 ///   nothing is queued in a place the user cannot see, nothing needs re-sharing.
-/// - The only place anything is actually refused is the **Add sheet**, where a
-///   person is already in the app, has a keyboard up, and can read a sheet.
+/// - The only place anything is actually refused is the signed-out **Add
+///   sheet**, where a person is already in the app, has a keyboard up, and can
+///   read a sheet.
 ///
 /// So the limit gates *the twenty-first slot*, never the act of saving.
 ///
 /// ## Signed in
 ///
-/// There is no limit, and none of this applies — no counter, no wall, no
-/// waiting. That is the whole offer, and hedging it would make the offer a lie.
+/// Nothing is ever refused: no countdown, no wall. An account on the free plan
+/// holds `Plan.limit` saves (100) and the ones past it wait, backed up like
+/// the rest. Everyone else, and anyone whose plan the app has never been able
+/// to read, has no limit. Functions that take `limit` read `nil` as that.
 ///
 /// Pure by design: every function here takes plain values and returns plain
 /// values, so `Scripts/test_save_limit.swift` can exercise the entire policy
@@ -45,7 +49,7 @@ import Foundation
 enum SaveLimit {
 
     /// Live borks a signed-out library may hold.
-    static let limit = 20
+    static let signedOut = 20
 
     /// Where the Library card stops saying where your library lives and starts
     /// counting down. Ten saves is about a day for someone saving the way the
@@ -55,27 +59,23 @@ enum SaveLimit {
 
     // MARK: - The numbers
 
-    /// Saves left before an account is needed, or `nil` when there is no limit.
+    /// Saves left before the next one waits, or `nil` when there is no limit.
     ///
     /// Never negative. A library that is over the limit — someone who signed
     /// out with more than twenty — has zero left, not minus fourteen.
-    static func remaining(liveCount: Int, signedIn: Bool) -> Int? {
-        guard !signedIn else { return nil }
-        return max(0, limit - liveCount)
+    static func remaining(liveCount: Int, limit: Int?) -> Int? {
+        limit.map { max(0, $0 - liveCount) }
     }
 
-    /// Whether a save attempt must raise the wall instead of saving.
+    /// Whether a save attempt must raise the wall instead of saving. Only
+    /// signed out: with an account the save is made, and waits.
     static func shouldWall(liveCount: Int, signedIn: Bool) -> Bool {
-        (remaining(liveCount: liveCount, signedIn: signedIn) ?? 1) == 0
+        !signedIn && mustWait(liveCount: liveCount, limit: signedOut)
     }
 
-    /// Whether an inbox draft draining now has to wait.
-    ///
-    /// Same question as `shouldWall`, asked by the drain rather than by a
-    /// button — kept as its own name because the answers must never drift
-    /// apart, and because the call sites read very differently.
-    static func mustWait(liveCount: Int, signedIn: Bool) -> Bool {
-        shouldWall(liveCount: liveCount, signedIn: signedIn)
+    /// Whether a new save has to wait.
+    static func mustWait(liveCount: Int, limit: Int?) -> Bool {
+        remaining(liveCount: liveCount, limit: limit) == 0
     }
 
     // MARK: - The Library card
@@ -99,8 +99,8 @@ enum SaveLimit {
     /// sixty-four; telling them they have twenty would be the app arguing
     /// with the screen behind it.
     static func bannerHeadline(liveCount: Int, signedIn: Bool) -> String? {
-        guard let left = remaining(liveCount: liveCount, signedIn: signedIn),
-              showsCounter(liveCount: liveCount, signedIn: signedIn)
+        guard showsCounter(liveCount: liveCount, signedIn: signedIn),
+              let left = remaining(liveCount: liveCount, limit: signedOut)
         else { return nil }
 
         if left == 0 {
@@ -129,25 +129,42 @@ enum SaveLimit {
 
     // MARK: - Waiting
 
-    /// The Library's waiting banner, or `nil` when nothing is waiting.
-    static func waitingBanner(count: Int) -> String? {
-        guard count > 0 else { return nil }
-        return "\(Copy.countedBorks(count)) waiting — sign up to keep \(count == 1 ? "it" : "them")."
+    /// What lets a waiting bork in, which decides every sentence about one.
+    enum Remedy: Equatable {
+        /// Signed out: an account.
+        case signUp
+        case goPro
+        /// On the free plan with Pro not for sale: only a delete.
+        case makeRoom
     }
+
+    /// The waiting banner, or `nil` when nothing is waiting.
+    static func waitingBanner(count: Int, remedy: Remedy = .signUp) -> String? {
+        guard count > 0 else { return nil }
+        let them = count == 1 ? "it" : "them"
+        let waiting = "\(Copy.countedBorks(count)) waiting"
+        return switch remedy {
+        case .signUp: "\(waiting) — sign up to keep \(them)."
+        case .goPro: "\(waiting). Go Pro to add \(them) to your library."
+        case .makeRoom: "\(waiting). Delete a bookmark to make room."
+        }
+    }
+
+    /// What to say as a save goes past the limit.
+    static let savedWaiting = "Saved. It's waiting, because your library is full"
+    static let makeRoom = "Open any bookmark and tap the bin to make room"
 
     /// Which waiting borks may be admitted right now, oldest first.
     ///
     /// - `liveCount` is the library *excluding* everything still waiting.
     /// - `waiting` is every waiting bork's `waitingSince`, in any order.
     ///
-    /// Signing in admits all of them: the limit no longer exists, so neither
-    /// does the queue. Otherwise deletes make room, and the room goes to
-    /// whatever has been waiting longest — the share you sent first is the one
-    /// you have been waiting on.
-    static func admit(liveCount: Int, waiting: [Date], signedIn: Bool) -> [Date] {
+    /// With no limit, all of them. Otherwise deletes make room, and the room
+    /// goes to whatever has been waiting longest — the share you sent first is
+    /// the one you have been waiting on.
+    static func admit(liveCount: Int, waiting: [Date], limit: Int?) -> [Date] {
         let queue = waiting.sorted()
-        guard !signedIn else { return queue }
-        let room = max(0, limit - liveCount)
+        guard let room = remaining(liveCount: liveCount, limit: limit) else { return queue }
         return Array(queue.prefix(room))
     }
 
@@ -158,9 +175,9 @@ enum SaveLimit {
         guard !signedIn else { return nil }
         // Past the limit (borks saved before it existed, or kept from a
         // signed-in library), "50 of 20" reads as a bug. Say the fact instead.
-        if liveCount > limit { return "\(liveCount) bookmarks on this phone" }
-        return "\(liveCount) of \(limit)"
+        if liveCount > signedOut { return "\(liveCount) bookmarks on this phone" }
+        return "\(liveCount) of \(signedOut)"
     }
 
-    static let youLine = "Without an account: 20 bookmarks. Sign up for unlimited, backed up, and on the web."
+    static let youLine = "Without an account: 20 bookmarks. Sign up to keep saving, backed up, and on the web."
 }

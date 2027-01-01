@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import StoreKit
 
 struct YouView: View {
     let onReplayTour: () -> Void
@@ -26,6 +27,7 @@ struct YouView: View {
     @State private var showingPro = false
     @State private var creatingQuestTitle: String?
     @State private var confirmingDelete = false
+    @State private var managingSubscription = false
     @State private var deletingAccount = false
     @State private var deleteError: String?
 
@@ -68,7 +70,7 @@ struct YouView: View {
             HowToSheet().environment(\.accent, accent)
         }
         .sheet(isPresented: $showingImport) {
-            ImportSheet { _ in }.environment(\.accent, accent)
+            ImportSheet(onDone: { _ in }, account: account).environment(\.accent, accent)
         }
         .sheet(isPresented: $showingAuth) { [authMode] in
             AuthSheet(account: account, mode: authMode).environment(\.accent, accent)
@@ -78,10 +80,14 @@ struct YouView: View {
             Button("Delete account", role: .destructive) {
                 Task { await deleteAccount() }
             }
+            if account.plan?.isSubscription == true {
+                Button("Manage subscription") { managingSubscription = true }
+            }
             Button("Keep it", role: .cancel) {}
         } message: {
-            Text("This permanently deletes your account and every bookmark backed up to it. The bookmarks on this phone stay here. It can't be undone.")
+            Text("This permanently deletes your account and every bookmark backed up to it. The bookmarks on this phone stay here. It can't be undone." + deletionBilling)
         }
+        .manageSubscriptionsSheet(isPresented: $managingSubscription)
         .alert("Couldn't delete your account", isPresented: Binding(
             get: { deleteError != nil },
             set: { if !$0 { deleteError = nil } }
@@ -97,7 +103,7 @@ struct YouView: View {
             .environment(\.accent, accent)
         }
         .sheet(isPresented: $showingPro) {
-            ProSheet(origin: .you).environment(\.accent, accent)
+            ProSheet(origin: .you, account: account).environment(\.accent, accent)
         }
         .sheet(isPresented: Binding(
             get: { creatingQuestTitle != nil },
@@ -188,7 +194,7 @@ struct YouView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(counter)
                     .textRole(.cardTitle, color: waitingCount > 0 ? Tokens.destructive
-                              : liveCount >= SaveLimit.limit ? accent.deep : Tokens.ink)
+                              : liveCount >= SaveLimit.signedOut ? accent.deep : Tokens.ink)
                     .monospacedDigit()
                 Text(SaveLimit.youLine)
                     .textRole(.meta)
@@ -206,6 +212,12 @@ struct YouView: View {
                     .padding(.top, 4)
             }
         }
+    }
+
+    /// Apple bills the Apple Account, not ours, so deleting ours stops nothing.
+    private var deletionBilling: String {
+        guard account.plan?.isSubscription == true else { return "" }
+        return "\n\nIt doesn't cancel your Pro subscription. Apple keeps charging you until you cancel it yourself."
     }
 
     private func deleteAccount() async {
@@ -227,6 +239,7 @@ struct YouView: View {
         #if DEBUG
         if ScreenshotDefaults.openImport { showingImport = true }
         if ScreenshotDefaults.openShareGuide { showingHowTo = true }
+        if ScreenshotDefaults.openDeleteAccount { confirmingDelete = true }
         #endif
     }
 
@@ -292,24 +305,45 @@ struct YouView: View {
 
     // MARK: Pro
 
-    /// bookmarker Pro, which isn't on sale: the row opens the sheet the
-    /// Library shows at 100 borks, and its plans open bookmarker.lol.
-    ///
-    /// Signed in only. Signed out, the top of this tab says an account alone
-    /// makes the library unlimited, and a paid plan selling the same word
-    /// underneath would contradict it.
+    /// The account's plan, once there is one to speak of: what has been paid
+    /// for, "free, because you were early", or how full the free library is.
+    /// Nothing while the plan is unknown or Pro hasn't launched.
     @ViewBuilder
     private var pro: some View {
-        if account.isSignedIn {
+        if let (title, subtitle) = planLine {
             VStack(alignment: .leading, spacing: 8) {
                 YouSectionLabel("Plan")
-                YouRow(
-                    symbol: "infinity",
-                    title: "bookmarker Pro",
-                    subtitle: "Unlimited bookmarks, for when your library outgrows 100"
-                ) { showingPro = true }
+                Group {
+                    if account.plan?.unlimited == false, !account.canBuyPro {
+                        // Free with Pro not for sale: a fact, not a door.
+                        YouRowFace(symbol: "square.stack", title: title, subtitle: subtitle, opens: false)
+                            .accessibilityElement(children: .combine)
+                    } else {
+                        YouRow(symbol: "infinity", title: title, subtitle: subtitle) { showingPro = true }
+                            .accessibilityIdentifier("you-plan")
+                    }
+                }
                 .cardSurface(radius: Tokens.cardRadius)
             }
+        }
+    }
+
+    private var planLine: (String, String)? {
+        guard account.isSignedIn else { return nil }
+        if account.paidUnconfirmed { return ("bookmarker Pro", "Unlimited bookmarks") }
+        guard let plan = account.plan else { return nil }
+        switch plan.reason {
+        case .purchase:
+            guard let kind = plan.plan else { return ("bookmarker Pro", "Unlimited bookmarks") }
+            let date = plan.expiresAt.map { ", \(plan.autoRenew == false ? "ends" : "renews") \(RelativeDate.full($0))" } ?? ""
+            return ("bookmarker Pro", kind == .lifetime ? "Lifetime. Nothing to renew" : kind.name + date)
+        case .early: return ("Unlimited, free", "Because you were early")
+        case .override where plan.unlimited: return ("Unlimited", "No limit on this account")
+        case .limitsOff: return nil
+        case .free, .override:
+            let count = "\(liveCount) of \(plan.limit ?? 0) free bookmarks"
+            if let line = SaveLimit.waitingBanner(count: waitingCount, remedy: account.waitingRemedy) { return (count, line) }
+            return (count, account.canBuyPro ? "Go Pro for unlimited" : "Backed up, and on the web")
         }
     }
 
@@ -571,6 +605,8 @@ struct YouRowFace: View {
     let symbol: String
     let title: String
     let subtitle: String
+    /// False for a row that only says something.
+    var opens = true
 
     var body: some View {
         HStack(spacing: 12) {
@@ -583,9 +619,11 @@ struct YouRowFace: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Tokens.inkFaint)
+            if opens {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Tokens.inkFaint)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
