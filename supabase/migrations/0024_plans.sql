@@ -110,8 +110,8 @@ create table if not exists public.apple_notifications (
 );
 
 -- By hand, in the SQL editor. 'unlimited' gives Pro. 'limited' treats the
--- account as a new one even before launch, so App Review can see the limit and
--- buy; buying still makes it Pro.
+-- account as a new one that can buy, even before launch and before sales are on,
+-- so App Review can see the limit and buy; buying still makes it Pro.
 create table if not exists public.plan_overrides (
   user_id uuid primary key references auth.users on delete cascade,
   mode    text not null check (mode in ('unlimited', 'limited')),
@@ -191,7 +191,8 @@ begin
     'plan',       buy.plan,
     'expires_at', case when buy.plan <> 'lifetime' then greatest(buy.expires_at, buy.grace_until) end,
     'auto_renew', case when buy.plan <> 'lifetime' then buy.auto_renew end,
-    'sales_on',   coalesce(s.sales_on, false));
+    -- App Review has to buy before Pro is on sale to anyone else.
+    'sales_on',   coalesce(s.sales_on, false) or given is not distinct from 'limited');
 end $$;
 
 -- ── For the Apple functions only (service role) ───────────────────────────

@@ -61,6 +61,8 @@ await db.exec("update pro_settings set limits_on = true");
 assert.equal((await planOf(fresh)).unlimited, true, "limits without a launch date limit no one");
 // App Review's account, before launch.
 await db.query("insert into plan_overrides values ($1, 'limited', 'review')", [early]);
+assert.equal((await planOf(early)).sales_on, true, "App Review can buy before anyone else can");
+assert.equal((await planOf(fresh)).sales_on, false, "and nobody else sees Pro on sale");
 assert.deepEqual([(await planOf(early)).reason, (await planOf(early)).limit], ["free", 100]);
 await db.query("update plan_overrides set mode = 'unlimited' where user_id = $1", [early]);
 assert.equal((await planOf(early)).reason, "override");
