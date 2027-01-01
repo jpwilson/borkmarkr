@@ -7,7 +7,7 @@ from tpl import *
 write(
     "/what-is-bookmarker",
     "What is bookmarker? A bookmark manager for your saved posts",
-    "bookmarker is a free bookmark manager for iPhone and the web that puts everything you save on Instagram, "
+    "bookmarker is a bookmark manager for iPhone and the web that puts everything you save on Instagram, "
     "X, TikTok and YouTube into one library, filed by topic and searchable.",
     crumb="What is bookmarker?",
     ogtype="article",
@@ -17,7 +17,7 @@ write(
 <h1>What is bookmarker?</h1>
 <p class="meta">Last updated: """ + UPDATED + """</p>
 
-<p class="intro">bookmarker is a free bookmark manager for iPhone and the web that collects everything you save on
+<p class="intro">bookmarker is a bookmark manager for iPhone and the web that collects everything you save on
 Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files every save into a topic
 automatically, and lets you find it again later. It is for people who save hundreds or thousands of posts
 across several apps and can never find any of them again.</p>
@@ -86,11 +86,11 @@ no way to answer the only question you ever actually ask: <em>where did I see th
 </ul>
 
 <h2>What it costs</h2>
-<p>bookmarker is free on the App Store. Your first 20 saves work with no account at all. Past 20, saving asks
-you to sign up — that is also free, an email address and a six-digit code — and signing up makes the library
-unlimited, backs it up, and makes it readable on the web. There is no paid tier in the app and nothing in it
-costs money. A one-time <a href="/lifetime">founding-member price of $109</a> is being reserved for a future
-paid version; payments are not switched on, and no card is taken.</p>
+<p>Every feature is free for your first 100 bookmarks. The first 20 need no account; a free one, with an
+email address and a six-digit code, takes you to 100, backs the library up and makes it readable on the web.
+Pro makes it unlimited, for $4.99 a month, $29.99 a year or $109 once, bought in the iPhone app. Past 100 you can keep saving: new
+bookmarks are kept and wait until you go Pro or make room. Accounts made before Pro went on sale stay unlimited,
+free. <a href="/pricing/">See pricing</a>.</p>
 
 <h2>Where to go next</h2>
 <div class="cards">
@@ -107,7 +107,7 @@ paid version; payments are not switched on, and no card is taken.</p>
 # ───────────────────────────────── /faq ─────────────────────────────────
 FAQ = [
  ("What is bookmarker?",
-  """<p>bookmarker is a free bookmark manager for iPhone and the web. It collects everything you save on
+  """<p>bookmarker is a bookmark manager for iPhone and the web. It collects everything you save on
   Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files each save into a topic and
   subtopic automatically, and lets you search it later. A saved item is called a <strong>bork</strong>.</p>"""),
  ("Who is bookmarker for?",
@@ -115,19 +115,20 @@ FAQ = [
   across four or five apps, none of them searchable. If you have ever thought "I definitely saved that" and
   failed to find it, that is the audience.</p>"""),
  ("How much does bookmarker cost?",
-  """<p>It is free on the App Store. The first 20 saves need no account. Past 20, saving asks you to sign up,
-  which is also free — an email address and a six-digit code — and makes the library unlimited, backed up and
-  readable on the web. There is no paid tier in the app and nothing in it costs money. A one-time
-  <a href="/lifetime">founding-member price of $109</a> is being reserved for a future paid version; payments are
-  not switched on yet and no card is taken.</p>"""),
+  """<p>Every feature is free for your first 100 bookmarks. The first 20 need no account; a free one, with an
+  email address and a six-digit code, takes you to 100, backs the library up and makes it readable on the web.
+  Pro makes it unlimited, for $4.99 a month, $29.99 a year or $109 once, bought in the iPhone app. Past 100 you can keep saving: new
+  bookmarks are kept and wait until you go Pro or make room. Accounts made before Pro went on sale stay unlimited,
+  free. <a href="/pricing/">See pricing</a>.</p>"""),
  ("Which apps can I save from?",
   """<p>Any app with an iOS share sheet. bookmarker recognises Instagram, X (Twitter), TikTok, YouTube, YouTube
   Shorts, Threads, Pinterest and ordinary web pages, and labels each save with where it came from. On X, tap
   Share and then "Share via&hellip;" to reach the share sheet. You can also paste a link straight into the app
   or into the web app.</p>"""),
  ("Do I need an account?",
-  """<p>Not to start. Everything works signed out for your first 20 saves, offline, on your phone. Signing in is
-  free and does three things: removes the 20-save limit, backs the library up, and lets you open it on the web.
+  """<p>Not to start. Everything works signed out for your first 20 bookmarks, offline, on your phone. Signing in is
+  free and does three things: takes you from 20 bookmarks to 100, backs the library up, and lets you open it on
+  the web. Pro makes it unlimited.
   There is no password to invent — you get a six-digit code by email.</p>"""),
  ("How does the automatic filing work?",
   """<p>The save always happens first; filing never holds it up. Then, on your device, bookmarker ranks its 50
@@ -201,7 +202,7 @@ FAQ = [
 faq_body = """
 <h1>bookmarker FAQ</h1>
 <p class="meta">Last updated: """ + UPDATED + """</p>
-<p class="intro">Straight answers about bookmarker — the free bookmark manager for iPhone and the web that puts
+<p class="intro">Straight answers about bookmarker — the bookmark manager for iPhone and the web that puts
 everything you save on Instagram, X, TikTok and YouTube into one searchable library. If something you need is
 not here, email <a href="mailto:hello@bookmarker.lol">hello@bookmarker.lol</a>.</p>
 """ + "\n".join(

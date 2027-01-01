@@ -9,8 +9,8 @@ SITE = "https://bookmarker.lol"
 # Derived from this file, not hard-coded: the generators must work in any
 # checkout, and an absolute path would quietly write into the wrong one.
 OUT = Path(__file__).resolve().parents[2] / "docs"
-UPDATED = "6 November 2026"
-LASTMOD = "2026-11-06"
+UPDATED = "1 January 2027"
+LASTMOD = "2027-01-01"
 
 NAV = """<header class="site-head">
   <div class="head-in">
@@ -18,6 +18,7 @@ NAV = """<header class="site-head">
     <nav class="head-nav" aria-label="Main">
       <a href="/what-is-bookmarker">What it is</a>
       <a href="/app/">iPhone app</a>
+      <a href="/pricing/">Pricing</a>
       <a href="/faq">FAQ</a>
       <a href="/alternatives">Alternatives</a>
       <a href="/vs-twitter-bookmarks">vs X bookmarks</a>
@@ -36,6 +37,7 @@ FOOT = """<footer class="site-foot">
       <ul>
         <li><a href="/">Web app</a></li>
         <li><a href="/app/">iPhone app</a></li>
+        <li><a href="/pricing/">Pricing</a></li>
         <li><a href="/what-is-bookmarker">What is bookmarker?</a></li>
         <li><a href="/faq">FAQ</a></li>
         <li><a href="/palace/">Bookmark Bay</a></li>
@@ -71,7 +73,7 @@ FOOT = """<footer class="site-foot">
       </ul>
     </div>
   </div>
-  <p class="foot-copy">&copy; 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.</p>
+  <p class="foot-copy">&copy; 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.</p>
 </footer>"""
 
 # PostHog, byte for byte the block in docs/index.html and the hand-written
@@ -187,7 +189,21 @@ FEATURES = [
     "Import Instagram, TikTok, X and YouTube data exports and browser bookmarks (Pinterest too, in the web app)",
     "Share a set of saves as a link anyone can open",
     "Web app at bookmarker.lol with the same library",
-    "Works offline; the first 20 saves need no account",
+    "Works offline; the first 20 bookmarks need no account, and a free account holds 100",
+]
+
+# The plans, as structured data. docs/index.html, docs/app/ and docs/pricing/
+# carry the same list by hand; Scripts/test_pricing.mjs fails if they differ
+# from each other or from docs/pricing/pricing.js.
+def _offer(name, price, desc):
+    return {"@type": "Offer", "name": name, "price": price, "priceCurrency": "USD", "description": desc,
+            "availability": "https://schema.org/InStock", "url": SITE + "/pricing/"}
+
+OFFERS = [
+    _offer("Free", "0", "100 bookmarks with a free account, 20 without one"),
+    _offer("Pro, monthly", "4.99", "Unlimited bookmarks, billed every month"),
+    _offer("Pro, yearly", "29.99", "Unlimited bookmarks, billed every year"),
+    _offer("Pro, lifetime", "109", "Unlimited bookmarks, paid once"),
 ]
 
 # The one description of the product that every page's structured data reuses.
@@ -208,9 +224,7 @@ APP_LD = {
                     "Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files every save "
                     "into a topic and subtopic automatically, and lets you search it again later."),
     "featureList": FEATURES,
-    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD",
-               "availability": "https://schema.org/InStock",
-               "url": "https://apps.apple.com/us/app/bookmarker-save-links-reels/id6799805479"},
+    "offers": OFFERS,
     "author": {"@type": "Person", "name": "Jean-Paul Wilson"},
     "publisher": {"@type": "Organization", "name": "bookmarker", "url": SITE + "/"},
 }

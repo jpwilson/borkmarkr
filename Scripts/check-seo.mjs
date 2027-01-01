@@ -30,6 +30,7 @@ const PAGES = [
   { file: "index.html", path: "/" },
   { file: "what-is-bookmarker.html", path: "/what-is-bookmarker" },
   { file: "app/index.html", path: "/app/" },
+  { file: "pricing/index.html", path: "/pricing/" },
   { file: "faq.html", path: "/faq" },
   { file: "alternatives.html", path: "/alternatives" },
   { file: "vs-twitter-bookmarks.html", path: "/vs-twitter-bookmarks" },
@@ -40,7 +41,6 @@ const PAGES = [
   { file: "how-to-search-twitter-bookmarks.html", path: "/how-to-search-twitter-bookmarks" },
   { file: "how-to-organize-instagram-saved-posts.html", path: "/how-to-organize-instagram-saved-posts" },
   { file: "how-to-search-tiktok-favorites.html", path: "/how-to-search-tiktok-favorites" },
-  { file: "lifetime.html", path: "/lifetime" },
   { file: "palace/index.html", path: "/palace/" },
   { file: "press/index.html", path: "/press/" },
   { file: "privacy.html", path: "/privacy" },
@@ -50,7 +50,7 @@ const PAGES = [
 /** Pages that must carry the full marketing checklist: OG/Twitter cards,
  *  JSON-LD, 300+ words. Legal pages are public but are not sales pages. */
 const MARKETING = new Set([
-  "/", "/what-is-bookmarker", "/app/", "/faq", "/alternatives",
+  "/", "/what-is-bookmarker", "/app/", "/pricing/", "/faq", "/alternatives",
   "/vs-twitter-bookmarks", "/vs-raindrop", "/vs-twillot", "/vs-mymind",
   "/how-to-organize-twitter-bookmarks", "/how-to-search-twitter-bookmarks",
   "/how-to-organize-instagram-saved-posts", "/how-to-search-tiktok-favorites",

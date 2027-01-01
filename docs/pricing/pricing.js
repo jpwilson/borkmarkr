@@ -31,3 +31,21 @@ const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(na
 $("pro-cta").hidden = !ios;
 $("scan").hidden = ios;
 $("pro-cta").addEventListener("click", () => track("pro_store_opened", { plan: document.querySelector(".p-seg input:checked").value, from }));
+
+/* Signed in on the web: say what this account already has. */
+PricingAccount.plan({ Plan, url: SUPABASE_URL, key: ANON_KEY, storage: localStorage, fetch: (...a) => fetch(...a) })
+  .then((plan) => {
+    const has = PricingAccount.answer(Plan, plan);
+    if (!has) return;
+    const box = $("status");
+    box.textContent = has.line;
+    if (has.manage) {
+      const a = Object.assign(document.createElement("a"), { href: has.manage, textContent: "Manage" });
+      box.append(" ", a);
+    }
+    box.hidden = false;
+    $("free-cta").textContent = "Open your library";
+    $("free-cta").href = "/";
+    if (!has.buys) $("pro-cta").hidden = $("scan").hidden = true;
+  })
+  .catch(() => { /* storage blocked, say: the page is complete without it */ });

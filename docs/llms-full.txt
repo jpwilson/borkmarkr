@@ -1,11 +1,11 @@
 # bookmarker — full text of every public page
 
-bookmarker is a free bookmark manager for iPhone and the web that collects everything you save on
+bookmarker is a bookmark manager for iPhone and the web that collects everything you save on
 Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files every save into a topic
 and subtopic automatically, and lets you search it again later.
 
 Home: https://bookmarker.lol/   Short version: https://bookmarker.lol/llms.txt
-Generated from the committed HTML in docs/ by Scripts/gen_llms_full.py. Last updated: 2026-10-21.
+Generated from the committed HTML in docs/ by Scripts/gen_llms_full.py. Last updated: 2027-01-01.
 
 
 ==============================================================================
@@ -13,7 +13,7 @@ Generated from the committed HTML in docs/ by Scripts/gen_llms_full.py. Last upd
 # https://bookmarker.lol/
 
 Title: bookmarker — organize saved Instagram, TikTok, X & YouTube posts
-Description: A free iPhone app and web app that puts everything you save on Instagram, TikTok, X and YouTube in one library: filed by topic in one tap, and searchable.
+Description: An iPhone and web app, free for 100 bookmarks, that puts everything you save on Instagram, TikTok, X and YouTube in one library: filed by topic in one tap, and searchable.
 Page type: Home and web app
 
 bookmarker
@@ -29,13 +29,13 @@ Everything you save on Instagram, X, TikTok and YouTube — reels, threads, clip
 
 - Search everything you've ever saved
 
-- Free — here on the web and on iPhone
+- Free for 100 bookmarks, here and on iPhone. Pricing
 
 Get the iPhone app
 
 Try it on the web
 
-Free on the App Store, iOS 17 or later. No account for your first 20 saves.
+Free on the App Store, iOS 17 or later. No account for your first 20 bookmarks.
 
 NewExplore Bookmark BayExplore your saves, complete daily quests and climb the topic rankings
 →
@@ -47,7 +47,7 @@ One library.
 
 Sign in and your bookmarks follow you — phone, laptop, everywhere.
 
-Sign in to use your web library. Try your first 20 saves on iPhone without an account; sign in for unlimited saves and backup. No payment required.
+Sign in to use your web library. A free account holds 100 bookmarks, backed up. On iPhone, your first 20 saves need no account.
 
 Continue with Google
 
@@ -78,7 +78,7 @@ Use a different email
 
 ### What is bookmarker?
 
-bookmarker is a free bookmark manager for iPhone and the web that collects everything you
+bookmarker is a bookmark manager for iPhone and the web that collects everything you
 save on Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files every save into a
 topic automatically, and lets you find it again later. It is for people who save hundreds or thousands of
 posts across several apps and can never find any of them again.
@@ -137,10 +137,10 @@ straight back to the original post in the app it came from.
 
 ### What it costs
 
-bookmarker is free on the App Store, for iOS 17 or later. Your first 20 saves need no account at all. Past
-20, signing up is also free — an email address and a six-digit code, no password to invent — and makes the
-library unlimited, backs it up, and makes it readable here on the web. There is no paid tier in the app and
-nothing in it costs money.
+Every feature is free for your first 100 bookmarks. The first 20 need no account; a free one, with an email
+address and a six-digit code, takes you to 100, backs the library up and makes it readable here on the web.
+Pro makes it unlimited, for $4.99 a month, $29.99 a year or $109 once, bought in the iPhone app. Accounts
+made before Pro went on sale stay unlimited, free. See pricing.
 
 ### Common questions
 
@@ -182,6 +182,8 @@ Ten more answers in the full FAQ →
 
 - The iPhone app
 
+- Pricing
+
 - FAQ
 
 - Best bookmark managers for saved posts
@@ -208,6 +210,7 @@ Ten more answers in the full FAQ →
 
 © 2026 bookmarker · Made by JP ·
 Get the app ·
+Pricing ·
 Privacy ·
 Terms ·
 hello@bookmarker.lol
@@ -220,13 +223,14 @@ hello@bookmarker.lol
 # https://bookmarker.lol/what-is-bookmarker
 
 Title: What is bookmarker? A bookmark manager for your saved posts
-Description: bookmarker is a free bookmark manager for iPhone and the web that puts everything you save on Instagram, X, TikTok and YouTube into one library, filed by topic and searchable.
+Description: bookmarker is a bookmark manager for iPhone and the web that puts everything you save on Instagram, X, TikTok and YouTube into one library, filed by topic and searchable.
 Page type: What bookmarker is
 
 bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -240,9 +244,9 @@ bookmarker › What is bookmarker?
 
 ## What is bookmarker?
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
-bookmarker is a free bookmark manager for iPhone and the web that collects everything you save on
+bookmarker is a bookmark manager for iPhone and the web that collects everything you save on
 Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files every save into a topic
 automatically, and lets you find it again later. It is for people who save hundreds or thousands of posts
 across several apps and can never find any of them again.
@@ -325,11 +329,11 @@ the device. Your notes never do.
 
 ### What it costs
 
-bookmarker is free on the App Store. Your first 20 saves work with no account at all. Past 20, saving asks
-you to sign up — that is also free, an email address and a six-digit code — and signing up makes the library
-unlimited, backs it up, and makes it readable on the web. There is no paid tier in the app and nothing in it
-costs money. A one-time founding-member price of $109 is being reserved for a future
-paid version; payments are not switched on, and no card is taken.
+Every feature is free for your first 100 bookmarks. The first 20 need no account; a free one, with an
+email address and a six-digit code, takes you to 100, backs the library up and makes it readable on the web.
+Pro makes it unlimited, for $4.99 a month, $29.99 a year or $109 once, bought in the iPhone app. Past 100 you can keep saving: new
+bookmarks are kept and wait until you go Pro or make room. Accounts made before Pro went on sale stay unlimited,
+free. See pricing.
 
 ### Where to go next
 
@@ -354,6 +358,8 @@ Free on the App Store, iOS 17 or later. Or use it in a browser at bookmarker.lol
 - Web app
 
 - iPhone app
+
+- Pricing
 
 - What is bookmarker?
 
@@ -395,7 +401,7 @@ Free on the App Store, iOS 17 or later. Or use it in a browser at bookmarker.lol
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -412,6 +418,7 @@ Features
 How it works
 Import
 Privacy
+Pricing
 FAQ
 Alternatives
 Open the app
@@ -428,7 +435,7 @@ Download on the App Store
 
 Try it on the web
 
-Works offlineNo account needed for your first 20 savesNo ads, no tracking
+Works offlineNo account needed for your first 20 bookmarksNo ads, no tracking
 
 The problem
 
@@ -535,7 +542,7 @@ Get the app
 
 ### bookmarker for iPhone
 
-Free, and works without an account for your first 20 saves. After that, signing up is free too — an email and a six-digit code — and makes it unlimited, backed up, and readable on the web. On your iPhone, scan the code and tap the button.
+Free for your first 100 bookmarks. The first 20 need no account; a free one, with an email and a six-digit code, takes you to 100, backed up and readable on the web. Pro makes it unlimited. On your iPhone, scan the code and tap the button.
 
 Download on the App Store
 
@@ -553,21 +560,20 @@ Keep me posted
 
 Website
 
-Founders price
+Pricing
 
-### Own it forever — $109
+### Your first 100 are free
 
-One payment, no subscription: the iPhone app, the web app, the AI filing, and every future feature. The founders price is capped at the first hundred people.
+Every feature, on iPhone and the web. Pro makes it unlimited: $4.99 a month, $29.99 a year, or $109 once.
 
-Get lifetime access
-
-Payments aren't live yet — this reserves your price. No card today.
+See pricing
 
 bookmarker
 
 Made by JP
 
 What is bookmarker?
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -590,6 +596,157 @@ Get the app
 
 ==============================================================================
 
+# https://bookmarker.lol/pricing/
+
+Title: bookmarker pricing: free for 100 bookmarks, Pro for unlimited
+Description: Your first 100 bookmarks are free on iPhone and the web. Pro makes it unlimited: $4.99 a month, $29.99 a year, or $109 once.
+Page type: Pricing
+
+bookmarker
+
+What it is
+iPhone app
+Pricing
+FAQ
+Alternatives
+vs X bookmarks
+vs Raindrop
+vs Twillot
+vs mymind
+
+Get the app
+
+## Your first 100 are free.
+
+Every feature, on iPhone and the web. Go Pro when your library outgrows it.
+
+### Free
+
+$0
+
+No card, no trial clock.
+
+- 100 bookmarks with a free account
+
+- Try 20 first, without an account
+
+- Sorted into topics for you
+
+- Search everything, from every app
+
+- Side quests and shared collections
+
+- iPhone and web, kept in step
+
+Start free
+
+### Pro
+
+How to pay
+Monthly
+Yearly
+Lifetime
+
+$29.99 a year
+
+$2.50 a month. About half the price of monthly.
+
+- Unlimited bookmarks
+
+- Import the thousands you already have
+
+- Everything in Free, on iPhone and the web
+
+Get Pro on iPhone
+
+Scan with your iPhone. You buy Pro in the app, and it works here on the web too.
+
+Paid through Apple. Cancel any time. Prices in US dollars; the App Store shows yours.
+
+### What happens at 100?
+
+You can keep saving. Bookmark 101 is kept and marked Waiting, and it joins your library when you go Pro or make room. We never delete what you saved.
+
+Lemon orzo in one panRecipes100
+
+A 10k plan that fits around workFitnessWaiting
+
+### Questions
+
+I already have an account. Do I have to pay?
+No. If your account existed before Pro arrived, it stays unlimited, free, for good.
+
+Does Pro work on the web?
+Yes. Buy it in the iPhone app, then sign in here with the same account.
+
+How do I cancel?
+On your iPhone: Settings, your name, Subscriptions, bookmarker. Pro runs to the end of what you paid for.
+
+What happens to my library if I cancel?
+Nothing is deleted. Your oldest 100 bookmarks stay in your library and the rest wait, still yours to open or delete. They come back if you go Pro again.
+
+What does Lifetime mean?
+You pay once and Pro never expires. There is nothing to renew or cancel.
+
+Can I get a refund?
+Apple handles payments and refunds. Ask at reportaproblem.apple.com.
+
+I don't have an iPhone. Can I get Pro?
+Pro is only sold in the iPhone app for now. Write to hello@bookmarker.lol and we'll help.
+
+### bookmarker
+
+- Web app
+
+- iPhone app
+
+- Pricing
+
+- What is bookmarker?
+
+- FAQ
+
+- Bookmark Bay
+
+### Compare
+
+- Best bookmark managers for saved posts
+
+- vs X (Twitter) bookmarks
+
+- vs Raindrop.io
+
+- vs Twillot
+
+- vs mymind
+
+### Guides
+
+- Organise your X bookmarks
+
+- Search your X bookmarks
+
+- Organise Instagram saved posts
+
+- Search TikTok favourites
+
+- llms.txt
+
+### Company
+
+- Press kit
+
+- Privacy policy
+
+- Terms of use
+
+- hello@bookmarker.lol
+
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
+
+
+==============================================================================
+
 # https://bookmarker.lol/faq
 
 Title: bookmarker FAQ — accounts, search, privacy and limits
@@ -600,6 +757,7 @@ bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -613,15 +771,15 @@ bookmarker › FAQ
 
 ## bookmarker FAQ
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
-Straight answers about bookmarker — the free bookmark manager for iPhone and the web that puts
+Straight answers about bookmarker — the bookmark manager for iPhone and the web that puts
 everything you save on Instagram, X, TikTok and YouTube into one searchable library. If something you need is
 not here, email hello@bookmarker.lol.
 
 ### What is bookmarker?
 
-bookmarker is a free bookmark manager for iPhone and the web. It collects everything you save on
+bookmarker is a bookmark manager for iPhone and the web. It collects everything you save on
 Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files each save into a topic and
 subtopic automatically, and lets you search it later. A saved item is called a bork.
 
@@ -633,11 +791,11 @@ failed to find it, that is the audience.
 
 ### How much does bookmarker cost?
 
-It is free on the App Store. The first 20 saves need no account. Past 20, saving asks you to sign up,
-which is also free — an email address and a six-digit code — and makes the library unlimited, backed up and
-readable on the web. There is no paid tier in the app and nothing in it costs money. A one-time
-founding-member price of $109 is being reserved for a future paid version; payments are
-not switched on yet and no card is taken.
+Every feature is free for your first 100 bookmarks. The first 20 need no account; a free one, with an
+email address and a six-digit code, takes you to 100, backs the library up and makes it readable on the web.
+Pro makes it unlimited, for $4.99 a month, $29.99 a year or $109 once, bought in the iPhone app. Past 100 you can keep saving: new
+bookmarks are kept and wait until you go Pro or make room. Accounts made before Pro went on sale stay unlimited,
+free. See pricing.
 
 ### Which apps can I save from?
 
@@ -648,8 +806,9 @@ or into the web app.
 
 ### Do I need an account?
 
-Not to start. Everything works signed out for your first 20 saves, offline, on your phone. Signing in is
-free and does three things: removes the 20-save limit, backs the library up, and lets you open it on the web.
+Not to start. Everything works signed out for your first 20 bookmarks, offline, on your phone. Signing in is
+free and does three things: takes you from 20 bookmarks to 100, backs the library up, and lets you open it on
+the web. Pro makes it unlimited.
 There is no password to invent — you get a six-digit code by email.
 
 ### How does the automatic filing work?
@@ -755,6 +914,8 @@ alternatives, and how it compares to X bookmarks.
 
 - iPhone app
 
+- Pricing
+
 - What is bookmarker?
 
 - FAQ
@@ -795,7 +956,7 @@ alternatives, and how it compares to X bookmarks.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -810,6 +971,7 @@ bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -823,7 +985,7 @@ bookmarker › Alternatives
 
 ## Best bookmark managers for saved posts and X bookmarks
 
-Last updated: 6 November 2026 · written by the team that makes bookmarker
+Last updated: 1 January 2027 · written by the team that makes bookmarker
 
 If you save a lot on X, Instagram, TikTok and YouTube and can never find any of it again, there
 are about five serious options, and they are built for genuinely different jobs. This page says what each one is
@@ -845,7 +1007,7 @@ bookmarker
 
 Saves from several phone apps at once
 
-One library across Instagram, X, TikTok and YouTube; automatic topic filing; saving from the iOS share sheet; free
+One library across Instagram, X, TikTok and YouTube; automatic topic filing; saving from the iOS share sheet; free for 100 bookmarks
 
 Raindrop.io
 
@@ -873,7 +1035,7 @@ Zero friction, nothing to install, free
 
 ### bookmarker
 
-What it is: a free bookmark manager for iPhone and the web that collects everything you save
+What it is: a bookmark manager for iPhone and the web that collects everything you save
 across apps into one library and files each save into a topic and subtopic automatically — 50 topics, 612
 subtopics. You save with the iOS share sheet, by pasting a link, or by importing your X, Instagram, TikTok,
 YouTube or browser-bookmark export. You can then browse by topic or by source app, search, add dated notes, and
@@ -890,8 +1052,8 @@ Instagram publishes nothing to a request that is not logged in, and X saves usua
 browser extension, though the web app runs in an Android or desktop browser. It cannot reach into X and pull your
 existing bookmark list down — for that you import X's data export.
 
-Price: free on the App Store; first 20 saves with no account, then a free email sign-in for
-an unlimited, backed-up library. Full FAQ.
+Price: free for 100 bookmarks, backed up, with a free email sign-in; the first 20 need no
+account. Pro is unlimited: $4.99 a month, $29.99 a year or $109 once. Pricing.
 
 ### Raindrop.io
 
@@ -943,7 +1105,7 @@ and it has a native Android app and browser extensions where bookmarker has neit
 
 Where bookmarker differs: bookmarker leads with the structure — a visible topic tree you
 browse and reassign, with the source app as a dimension of its own — where mymind leads with search over a
-library that organised itself. bookmarker is built around posts from social apps, and it is free.
+library that organised itself. bookmarker is built around posts from social apps, and it is free for 100 bookmarks.
 
 Full comparison: bookmarker vs mymind →
 
@@ -992,6 +1154,8 @@ Free on the App Store, iOS 17 or later, or in a browser at bookmarker.lol.
 
 - iPhone app
 
+- Pricing
+
 - What is bookmarker?
 
 - FAQ
@@ -1032,7 +1196,7 @@ Free on the App Store, iOS 17 or later, or in a browser at bookmarker.lol.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -1047,6 +1211,7 @@ bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -1060,11 +1225,11 @@ bookmarker › bookmarker vs X bookmarks
 
 ## bookmarker vs X (Twitter) built-in bookmarks
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
 X has a bookmark button, it is free, and it is one tap. So why add anything? The short answer:
 X's bookmarks only ever hold X, and they tell you nothing about what you saved or whether you ever went back to
-it. bookmarker is a free iPhone and web library that holds your X saves and your Instagram, TikTok and
+it. bookmarker is an iPhone and web library that holds your X saves and your Instagram, TikTok and
 YouTube saves, files each one into a topic, and lets you search and annotate the lot.
 
 X's bookmark features change, and some of them depend on a paid X Premium tier — bookmark
@@ -1126,8 +1291,8 @@ expiry of never, one day or ten days, and switch it off whenever.
 - Your old saves. Import X's data export, plus Instagram, TikTok, YouTube and browser
 bookmarks.
 
-- It is free. First 20 saves with no account; a free email sign-in makes it unlimited and
-backed up.
+- A free start. 20 bookmarks with no account, 100 with a free one, backed up.
+Pro makes it unlimited.
 
 One thing to be clear about, because it is easy to oversell: bookmarker searches what it
 holds, not the page behind the link. A search matches the title, the account that posted it, your tags, your
@@ -1162,7 +1327,7 @@ Yes, on every save
 No
 
 Folders
-Topics, subtopics and tags, free
+Topics, subtopics and tags, on the free plan too
 Manual folders, a paid X Premium feature
 
 Your own notes on a save
@@ -1182,7 +1347,7 @@ No — links only
 No
 
 Price
-Free
+Free for 100 bookmarks; Pro from $4.99 a month
 Free (some bookmark features need X Premium)
 
 ### When X's bookmarks are enough
@@ -1216,6 +1381,8 @@ the alternatives.
 - Web app
 
 - iPhone app
+
+- Pricing
 
 - What is bookmarker?
 
@@ -1257,7 +1424,7 @@ the alternatives.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -1265,13 +1432,14 @@ the alternatives.
 # https://bookmarker.lol/vs-raindrop
 
 Title: bookmarker vs Raindrop.io: which bookmark manager to pick
-Description: Raindrop.io is the better web-article manager; bookmarker is built for posts you save in phone apps. Compared on sources, search, archiving, platforms and price. Updated October 2026.
+Description: Raindrop.io is the better web-article manager; bookmarker is built for posts you save in phone apps. Compared on sources, search, archiving, platforms and price. Updated January 2027.
 Page type: Comparison
 
 bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -1285,11 +1453,11 @@ bookmarker › bookmarker vs Raindrop.io
 
 ## bookmarker vs Raindrop.io
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
 Both are bookmark managers, and they are built for different halves of the problem.
 Raindrop.io is a mature, cross-platform
-manager for web pages, articles and research that you save from a browser. bookmarker is a free iPhone and web
+manager for web pages, articles and research that you save from a browser. bookmarker is an iPhone and web
 library for the posts you save inside Instagram, X, TikTok and YouTube, filed into topics automatically. If your
 saving happens in a browser, Raindrop is probably the better answer; if it happens in phone apps, bookmarker is.
 
@@ -1351,9 +1519,6 @@ subtopic and lets you correct it. With a few thousand saves, that difference is 
 
 - Dated notes and revisit counts. Why you kept something, and whether you ever went back.
 
-- Price. bookmarker is free, including the unlimited, backed-up library after a free email
-sign-in.
-
 ### Side by side
 
 bookmarker
@@ -1404,7 +1569,7 @@ Yes, the iPhone library is local
 Partly, depending on the app
 
 Price
-Free
+Free for 100 bookmarks; Pro from $4.99 a month
 Free plan plus a paid subscription (see raindrop.io/pricing)
 
 ### Can you use both?
@@ -1417,7 +1582,7 @@ share-sheet-first.
 
 Choose Raindrop.io if most of what you keep is web pages, you want them searchable to the word and archived,
 and you need Android, Windows or a browser extension. Choose bookmarker if most of what you keep is posts from
-social apps, you want them filed by topic without doing it yourself, and you want it free.
+social apps, and you want them filed by topic without doing it yourself.
 
 Try bookmarker — free
 
@@ -1429,6 +1594,8 @@ vs Twillot and the FAQ.
 - Web app
 
 - iPhone app
+
+- Pricing
 
 - What is bookmarker?
 
@@ -1470,7 +1637,7 @@ vs Twillot and the FAQ.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -1485,6 +1652,7 @@ bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -1498,12 +1666,12 @@ bookmarker › bookmarker vs Twillot
 
 ## bookmarker vs Twillot
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
 Both tools exist because X's bookmark list becomes useless once it is long. They attack it from
 opposite ends. Twillot is a
 browser extension that reaches into X and pulls your entire bookmark, like and post history down into a local
-archive. bookmarker is a free iPhone and web library that takes new saves from any app — X, Instagram,
+archive. bookmarker is an iPhone and web library that takes new saves from any app — X, Instagram,
 TikTok, YouTube — and files them into topics. If your problem is "I already have 4,000 X bookmarks", Twillot is
 the more direct answer.
 
@@ -1555,9 +1723,6 @@ browser extension cannot help there.
 marathon end up in the same topic.
 
 - Dated notes and revisit counts.
-
-- Price. bookmarker is free, including the unlimited backed-up library after a free email
-sign-in.
 
 One thing to be clear about, because it is easy to oversell: bookmarker searches what it
 holds, not the page behind the link. A search matches the title, the account that posted it, your tags, your
@@ -1613,7 +1778,7 @@ Yes
 Not a documented feature
 
 Price
-Free
+Free for 100 bookmarks; Pro from $4.99 a month
 Free start plus paid plans (see twillot.com)
 
 ### Can you use both?
@@ -1636,6 +1801,8 @@ all the alternatives and the FAQ.
 - Web app
 
 - iPhone app
+
+- Pricing
 
 - What is bookmarker?
 
@@ -1677,7 +1844,7 @@ all the alternatives and the FAQ.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -1685,13 +1852,14 @@ all the alternatives and the FAQ.
 # https://bookmarker.lol/vs-mymind
 
 Title: bookmarker vs mymind: which saves your posts better?
-Description: bookmarker and mymind both organise what you save without making you file it. Compared on sources, filing, search, platforms and price, with what each does better. Updated October 2026.
+Description: bookmarker and mymind both organise what you save without making you file it. Compared on sources, filing, search, platforms and price, with what each does better. Updated January 2027.
 Page type: Comparison
 
 bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -1705,10 +1873,10 @@ bookmarker › bookmarker vs mymind
 
 ## bookmarker vs mymind
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
 bookmarker and mymind start from the same good idea — you should not have to file the things you
-save — and then build two different products on it. bookmarker is a free iPhone and web library for posts you
+save — and then build two different products on it. bookmarker is an iPhone and web library for posts you
 save out of Instagram, X, TikTok and YouTube, filed into a visible topic tree. mymind is a paid, private visual
 library for notes, bookmarks, images and inspiration, organised by AI with your own tags and Spaces available on
 top if you want them.
@@ -1755,7 +1923,7 @@ but there is nothing to install.
 - You already have thousands of saves to bring over: bookmarker imports browser bookmarks and the X,
 Instagram, TikTok and YouTube data exports.
 
-- You want the thing to be free.
+- You want to start free, and pay only if you outgrow 100 bookmarks.
 
 ### Side by side
 
@@ -1799,7 +1967,7 @@ Yes, the iPhone library is local
 Not stated
 
 Price
-Free
+Free for 100 bookmarks; Pro from $4.99 a month
 Paid subscription (see mymind.com for current pricing)
 
 ### Can you use both?
@@ -1811,7 +1979,7 @@ posts your phone throws at you. Neither one tries to be the other.
 
 Pick mymind if you are building a beautiful, private collection of things you want to look at, and you would
 rather search it than navigate it. Pick bookmarker if your problem is thousands of saved posts scattered across
-Instagram, X, TikTok and YouTube, and you want them in one free library with a topic tree you can browse and
+Instagram, X, TikTok and YouTube, and you want them in one library with a topic tree you can browse and
 correct.
 
 Try bookmarker — free
@@ -1824,6 +1992,8 @@ FAQ.
 - Web app
 
 - iPhone app
+
+- Pricing
 
 - What is bookmarker?
 
@@ -1865,7 +2035,7 @@ FAQ.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -1880,6 +2050,7 @@ bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -1893,7 +2064,7 @@ bookmarker › How to organise your X bookmarks
 
 ## How to organise your X (Twitter) bookmarks
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
 If you have saved hundreds of posts on X and cannot find any of them, the problem is not you —
 it is that a reverse-chronological list with no titles and no subjects is not an organisational system. This page
@@ -1936,7 +2107,7 @@ the method below.
 
 ### The method, step by step
 
-- Get bookmarker. Install bookmarker free from the App Store (iOS 17 or later), or open the web app at bookmarker.lol. Your first 20 saves work with no account.
+- Get bookmarker. Install bookmarker free from the App Store (iOS 17 or later), or open the web app at bookmarker.lol. Your first 20 bookmarks need no account, and a free account holds 100.
 
 - Save a post from X. In X, tap Share on the post, then “Share via…” to reach the iOS share sheet, and pick bookmarker. Pin bookmarker to the front of the share sheet once — More → Edit → add to Favourites — and it is the first icon from then on.
 
@@ -1990,6 +2161,8 @@ how a library compares to X's own bookmarks.
 
 - iPhone app
 
+- Pricing
+
 - What is bookmarker?
 
 - FAQ
@@ -2030,7 +2203,7 @@ how a library compares to X's own bookmarks.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -2045,6 +2218,7 @@ bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -2058,7 +2232,7 @@ bookmarker › How to search your X bookmarks
 
 ## How to search your X (Twitter) bookmarks
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
 Saved a good post weeks ago and cannot find it? The reason is that X's search box searches X, not
 your saves, and scrolling a long bookmark list is not searching. This page covers the two methods that actually
@@ -2091,7 +2265,7 @@ it is a snapshot that never updates, it is awkward on a phone, and you have to r
 ### Method 2: keep your saves in a library you can search
 
 The method with no maintenance: save through something that records the useful fields at save time, so finding
-is a search rather than an excavation. bookmarker is free, works from the X share sheet, and holds your Instagram,
+is a search rather than an excavation. bookmarker is free for 100 bookmarks, works from the X share sheet, and holds your Instagram,
 TikTok and YouTube saves in the same place.
 
 - Get bookmarker. Install bookmarker free from the App Store (iOS 17 or later) or open the web app at bookmarker.lol.
@@ -2172,6 +2346,8 @@ read the FAQ.
 
 - iPhone app
 
+- Pricing
+
 - What is bookmarker?
 
 - FAQ
@@ -2212,7 +2388,7 @@ read the FAQ.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -2227,6 +2403,7 @@ bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -2240,7 +2417,7 @@ bookmarker › How to organise your Instagram saved posts
 
 ## How to organise your Instagram saved posts
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
 If you tap the bookmark icon on Instagram several times a day, your Saved tab is probably hundreds
 of reels and posts deep, and finding the one recipe or workout you meant to come back to means scrolling. This page
@@ -2271,10 +2448,10 @@ was about, not when you saved it.
 ### The method: file by topic as you save
 
 The approach with the least ongoing effort is to save through something that suggests the subject at save time,
-so the organising has already happened when you come looking. bookmarker is free, takes posts from Instagram's share
+so the organising has already happened when you come looking. bookmarker is free for 100 bookmarks, takes posts from Instagram's share
 button, and keeps them next to everything you save from other apps.
 
-- Get bookmarker. Install bookmarker free from the App Store (iOS 17 or later), or open the web app at bookmarker.lol. Your first 20 saves work with no account.
+- Get bookmarker. Install bookmarker free from the App Store (iOS 17 or later), or open the web app at bookmarker.lol. Your first 20 bookmarks need no account, and a free account holds 100.
 
 - Share a post from Instagram. On the post or reel, tap the Share (paper plane) button and choose the option that opens the iPhone share sheet, then pick bookmarker. Or tap Copy link and paste it into bookmarker. Pin bookmarker to the front of the share sheet once — More → Edit → add to Favorites — and it is the first icon from then on.
 
@@ -2340,6 +2517,8 @@ FAQ, or the alternatives.
 
 - iPhone app
 
+- Pricing
+
 - What is bookmarker?
 
 - FAQ
@@ -2380,7 +2559,7 @@ FAQ, or the alternatives.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -2395,6 +2574,7 @@ bookmarker
 
 What it is
 iPhone app
+Pricing
 FAQ
 Alternatives
 vs X bookmarks
@@ -2408,7 +2588,7 @@ bookmarker › How to search your TikTok favourites
 
 ## How to search your TikTok favourites
 
-Last updated: 6 November 2026
+Last updated: 1 January 2027
 
 You saved the video — the pasta recipe, the shoulder exercise, the tip about renting a car abroad —
 and now you cannot find it. TikTok's Favorites tab is a grid of covers ordered by when you saved them, and the search
@@ -2439,7 +2619,7 @@ It is a snapshot, too, and does not update.
 
 ### Method 2: keep saved TikToks in a library you can search
 
-bookmarker is free and takes TikToks from the share button. On iPhone it reads each video's caption and creator
+bookmarker is free for 100 bookmarks and takes TikToks from the share button. On iPhone it reads each video's caption and creator
 from TikTok's public embed endpoint — no login, nothing scraped — so the words people actually write in a caption,
 hashtags included, become searchable, and the video's cover becomes the card.
 
@@ -2510,6 +2690,8 @@ posts, the FAQ, or the alternatives.
 
 - iPhone app
 
+- Pricing
+
 - What is bookmarker?
 
 - FAQ
@@ -2550,48 +2732,7 @@ posts, the FAQ, or the alternatives.
 
 - hello@bookmarker.lol
 
-© 2026 bookmarker. Made by JP. bookmarker is free on the App Store and on the web.
-
-
-==============================================================================
-
-# https://bookmarker.lol/lifetime
-
-Title: bookmarker — Lifetime access
-Description: Founding-member lifetime access to bookmarker. Every save, one library.
-Page type: Founding-member reservation
-
-bookmarker
-
-## Lifetime access
-
-Pay once. Every save, every device, forever.
-
-$109one time · no subscription
-
-- iPhone app + web app, synced
-
-- AI filing, highlights and side-quest naming
-
-- Every future feature — forever
-
-- The warm feeling of funding an indie app
-
-Email
-
-Continue
-
-Payments aren't switched on yet — this reserves the founding price. No card today,
-nothing is charged. We'll email you a payment link when it goes live, and you can ignore it freely.
-
-🎟️
-
-### You're on the founders list
-
-We saved your spot at . When payments go live you'll
-get one email with a real checkout link — the price stays $109 for you even if it goes up later.
-
-← Back to your library
+© 2026 bookmarker. Made by JP. Free for your first 100 bookmarks, on iPhone and the web.
 
 
 ==============================================================================
@@ -2676,7 +2817,7 @@ Get the app
 
 ## bookmarker press kit
 
-Last updated 2 September 2026
+Last updated 1 January 2027
 
 bookmarker is a bookmark manager for iPhone and web that solves the thing every social app gets wrong: saved posts that pile up with no titles, no search and no order. Save from any app's share sheet and it's filed into a topic automatically — fifty topics, over six hundred subtopics — and fully searchable by title, tag, note or the account it came from. Bulk import turns an existing pile of Instagram, TikTok, X or YouTube saves (or a browser bookmarks file) into a sorted library in one step. It syncs between iPhone and this web app, asks for zero permissions, and carries no ads, no tracking and no third-party SDKs. Built by a solo developer using AI coding agents; launched 2 September 2026.
 
@@ -2686,7 +2827,7 @@ Launched
 2 September 2026
 
 Price
-Free
+Free for 100 bookmarks. Pro, for unlimited: $4.99 a month, $29.99 a year or $109 once. Pricing
 
 Platforms
 iPhone (iOS 17+) and web at bookmarker.lol
@@ -2701,7 +2842,7 @@ Ads / tracking / third-party SDKs
 None, in the app
 
 Sign-in
-Optional — email code, no password; adds backup/sync only
+Optional — email code, no password; adds backup, sync and room for 100 bookmarks (20 without)
 
 Developer
 JP, solo developer
@@ -2745,6 +2886,7 @@ Press contact: hello@bookmarker.lol
 © 2026 bookmarker
 Open the app
 Get the app
+Pricing
 Privacy
 Terms of Use
 hello@bookmarker.lol
@@ -2765,7 +2907,7 @@ Get the app
 
 ## bookmarker — Privacy Policy
 
-Last updated 23 December 2026
+Last updated 1 January 2027
 
 bookmarker saves links you choose to save. This policy describes what is stored, where, and who can see it.
 
@@ -2784,6 +2926,14 @@ If you sign in, your saved links and your email address are stored on our server
 ### Your email address
 
 Signing in is how we verify who you are. We use your email address to identify your account, to send you a one-time sign-in code, and to send you one welcome email after you create an account. The person who builds bookmarker is also told when someone joins and may write to you personally. There is no password. To stop any email other than sign-in codes, reply “stop” or write to hello@bookmarker.lol. We do not send newsletters or adverts, and we do not sell your address.
+
+### If you buy bookmarker Pro
+
+Apple takes the payment. We never see your card, your billing address or your Apple Account email.
+
+So that Pro works on your iPhone and on the web, we keep a record of each purchase on our servers: Apple’s number for it, which plan it is, the bookmarker account it was bought from and belongs to, when it runs out and whether it will renew, whether it was refunded, and when we last checked it with Apple. Apple also sends us a short notice when a purchase renews, ends or is refunded, and we keep the notice’s number, type and time. We use this only to know who has Pro and to fix problems with it.
+
+If you delete your account, the purchase record stays, with the deleted account’s ID but no email address, name or bookmarks, so Pro can be restored if you come back. Deleting your account does not cancel a subscription; only you can do that, with Apple.
 
 ### What we do not do
 
@@ -2813,7 +2963,7 @@ If you are signed in, the app can summarise what you have been saving lately. To
 
 ### Checking the AI’s work
 
-Every request our server sends to an AI model — to file a link, write your library highlights, name or sum up a side quest, or draw a picture for a topic you made — is logged with Langfuse, a service that keeps these logs for us. Each entry holds what was sent, such as the link and its title or caption, and the answer that came back (for a picture, just its file type and size), along with how long it took and what it cost. We use the log to check the quality and the cost of the AI features — whether links are being filed in the right place, for example — and for nothing else.
+Every request our server sends to an AI model — to file a link, write your library highlights, name or sum up a side quest, or draw a picture for a topic you made — is logged with Langfuse, a service that keeps these logs for us. Each entry holds what was sent, such as the link and its title or caption, and the answer that came back (for a picture, just its file type and size), along with how long it took and what it cost. We use the log to check the quality and the cost of the AI features — whether links are being filed in the right place, for example — and for nothing else. The language model provider we use also reports the size, speed, cost and success of each request to PostHog, without what was sent or what came back, and without who asked.
 
 The log holds no account details: not your email address, not your account ID, and not your IP address, so an entry does not say whose request it was. For the same reason, entries cannot be looked up by account, and deleting your account does not remove ones already logged. The log is not used for advertising, and it is not sold or shared.
 
@@ -2845,11 +2995,11 @@ To draw a small site icon next to each save, the app may also ask Google’s pub
 
 Deleting a saved link removes it from your library. Deleting the app removes everything stored on your device.
 
-To delete your account and everything stored on the server — your library, thumbnails and any feedback you sent while signed in — email hello@bookmarker.lol from your account’s email address, and it will be deleted within 30 days.
+To delete your account and everything stored on the server — your library, thumbnails and any feedback you sent while signed in, but not the record of a Pro purchase — email hello@bookmarker.lol from your account’s email address, and it will be deleted within 30 days.
 
 ### The website
 
-If you leave your email address on bookmarker.lol to hear about the beta, the launch or bookmarker Pro, it is stored on our servers and used only to email you about bookmarker. For Pro, we also note the plan you picked and where you found it (the app or the website). No one else can see the list. To be removed, reply to any of those emails or write to hello@bookmarker.lol.
+If you leave your email address on bookmarker.lol to hear about the beta, the launch or new features, it is stored on our servers and used only to email you about bookmarker. If you left it to hear about bookmarker Pro before it went on sale, we also noted the plan you picked and where you found it (the app or the website). No one else can see the list. To be removed, reply to any of those emails or write to hello@bookmarker.lol.
 
 The website and web app use PostHog (hosted in the United States) for product analytics and session replay, so we can see where people get stuck and fix it. Replays mask everything you type. There are no advertising trackers, and none of this data is sold or shared.
 
@@ -2872,6 +3022,7 @@ hello@bookmarker.lol
 © 2026 bookmarker
 Open the app
 Get the app
+Pricing
 Privacy
 Terms of Use
 hello@bookmarker.lol
@@ -2892,7 +3043,7 @@ Get the app
 
 ## bookmarker — Terms of Use
 
-Last updated 31 August 2026
+Last updated 1 January 2027
 
 These terms cover the bookmarker app and the bookmarker web app at bookmarker.lol (together, "bookmarker"). By creating an account or using bookmarker, you agree to them.
 
@@ -2922,9 +3073,25 @@ We may suspend or close accounts that break these rules.
 
 Topic suggestions and library highlights are generated with the help of a language model and can be wrong. They are suggestions, not statements of fact, and you can always change how a save is filed.
 
+### Paid plans
+
+You can keep up to 20 bookmarks without an account and 100 with a free one. Past that, new saves are kept but wait outside your library until you make room or have bookmarker Pro, which has no limit. Accounts created before Pro went on sale stay unlimited, free. Current prices are on the pricing page; the App Store shows the price in your currency before you pay.
+
+- Billing. Pro is sold in the iPhone app and paid for through Apple, which charges your Apple Account when you confirm. Apple's own terms cover the payment.
+
+- Renewal. Monthly and yearly Pro renew by themselves at the end of each month or year, at the price shown, unless you cancel at least 24 hours before. Apple tells you before a price goes up, and asks you to agree where the law or its rules require it.
+
+- Lifetime. One payment, nothing to renew. It lasts for as long as bookmarker is offered.
+
+- Cancelling. Cancel with Apple, on your iPhone under Settings, your name, Subscriptions, or at apps.apple.com/account/subscriptions. Pro runs to the end of the time you have paid for. Deleting the app or your bookmarker account does not cancel a subscription, so cancel it first.
+
+- When Pro ends. Nothing is deleted. Your oldest 100 bookmarks stay in your library and the rest wait, and you can still open or delete them. They come back if you go Pro again.
+
+- Refunds. Apple decides on refunds. Ask at reportaproblem.apple.com. A refund ends the Pro it paid for. Nothing here takes away rights you have by law.
+
 ### The service itself
 
-bookmarker is provided "as is", free of charge, without warranties of any kind. We work to keep it available and your data safe, but we cannot promise uninterrupted service, and to the maximum extent permitted by law we are not liable for indirect or consequential damages, or losses caused by third-party sites and services a saved link points to. Nothing in these terms limits liability that cannot lawfully be limited.
+bookmarker is provided "as is", without warranties of any kind. We work to keep it available and your data safe, but we cannot promise uninterrupted service, and to the maximum extent permitted by law we are not liable for indirect or consequential damages, or losses caused by third-party sites and services a saved link points to. Nothing in these terms limits liability that cannot lawfully be limited.
 
 ### Changes
 
@@ -2937,6 +3104,7 @@ hello@bookmarker.lol
 © 2026 bookmarker
 Open the app
 Get the app
+Pricing
 Privacy
 Terms of Use
 hello@bookmarker.lol

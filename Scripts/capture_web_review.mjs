@@ -78,10 +78,10 @@ const PLAN = [
   { name: "08-you", path: "/#you", signedIn: true },
   { name: "09-help", path: "/#help", signedIn: true },
   { name: "10-collections", path: "/#collections", signedIn: true },
-  { name: "11-pro-yearly", path: "/pro/?plan=yearly", full: true },
+  { name: "11-pro-yearly", path: "/pricing/?plan=yearly", full: true },
   { name: "12-app", path: "/app/", full: true },
   { name: "13-faq", path: "/faq", full: true },
-  { name: "14-lifetime", path: "/lifetime", full: true },
+  { name: "14-lifetime", path: "/pricing/?plan=lifetime", full: true },
   { name: "15-what-is-bookmarker", path: "/what-is-bookmarker", full: true },
   // The web upscale's shots (release/web-upscale). They may show today's UI
   // until the step that builds each one re-takes it.
