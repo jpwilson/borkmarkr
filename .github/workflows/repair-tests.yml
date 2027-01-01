@@ -31,6 +31,9 @@ jobs:
       - run: node Scripts/test_collection_proxy.mjs
       - run: node Scripts/test_collection_page.mjs
       - run: node Scripts/test_collection_taxonomy.mjs
+      - run: node Scripts/test_plans_sql.mjs
+      - run: node Scripts/test_apple_jws.mjs
+      - run: node Scripts/test_apple_purchase.mjs
   swift:
     runs-on: macos-latest
     steps:

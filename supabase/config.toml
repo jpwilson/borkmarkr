@@ -19,3 +19,15 @@ verify_jwt = false
 
 [functions.categorize]
 verify_jwt = false
+
+# Pro (0024). Apple posts to apple-notify with no JWT; its credential is Apple's
+# own signature, checked inside. apple-sweep is called by Postgres with its own
+# token, like thumb. apple-purchase is called by a signed-in person.
+[functions.apple-notify]
+verify_jwt = false
+
+[functions.apple-sweep]
+verify_jwt = false
+
+[functions.apple-purchase]
+verify_jwt = true

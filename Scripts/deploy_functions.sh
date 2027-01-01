@@ -11,6 +11,9 @@
 # categorize is deployed without gateway JWT checks because the share sheet
 # calls it with a share key; its quota RPCs are the gate (migration 0018 must
 # be applied first). collection-page and delete-account are left alone.
+#
+# apple-purchase, apple-notify and apple-sweep need migration 0024 and the
+# APPLE_* secrets. Without them they answer with an error and change nothing.
 set -uo pipefail
 
 REF="pcjuxnhqxyfvgagnblzv"
@@ -44,7 +47,7 @@ deploy() {
 }
 
 deploy categorize --no-verify-jwt
-for name in insights name-quest quest-brief topic-art preview thumb notify; do
+for name in insights name-quest quest-brief topic-art preview thumb notify apple-purchase apple-notify apple-sweep; do
   deploy "$name"
 done
 
@@ -56,6 +59,13 @@ body="$(curl -s -m 20 -X POST "https://$REF.supabase.co/functions/v1/categorize"
 case "$body" in
   *UNAUTHORIZED_NO_AUTH_HEADER*) echo "! categorize still asks the gateway for a JWT. Tell Claude: \"categorize still 401\"." ;;
   *) echo "✓ categorize answers without a gateway JWT (the share sheet can reach it)." ;;
+esac
+
+# Apple has no JWT either; an empty body must reach our own signature check.
+body="$(curl -s -m 20 -X POST "https://$REF.supabase.co/functions/v1/apple-notify" -H 'content-type: application/json' -d '{}' || true)"
+case "$body" in
+  *"Not a notification from Apple"*) echo "✓ apple-notify is open to Apple and refuses anyone else." ;;
+  *) echo "! apple-notify did not answer as expected, so Apple may not get through. It said: ${body:0:200}" ;;
 esac
 echo
 echo "You can now delete the access token on the Supabase tokens page."
