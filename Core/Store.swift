@@ -47,8 +47,12 @@ enum Store {
 
     /// Insert-or-update. Re-saving a link you already have enriches it in place
     /// rather than creating a second copy.
+    ///
+    /// Past `limit` a new bork is saved all the same, and waits (`SaveLimit`).
+    /// `nil` is no limit. Every caller that can add a bork passes the
+    /// account's (`Account.saveLimit`).
     @discardableResult
-    static func save(_ draft: BookmarkDraft, in context: ModelContext) throws -> Bookmark {
+    static func save(_ draft: BookmarkDraft, in context: ModelContext, limit: Int? = nil) throws -> Bookmark {
         let id = Bookmark.stableID(for: draft.url)
         var descriptor = FetchDescriptor<Bookmark>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
@@ -98,6 +102,8 @@ enum Store {
                 existing.previewFetchedAt = .now
                 existing.publishedDateChecked = true
             }
+            // Back from the bin is a new save as far as the limit goes.
+            if existing.deletedAt != nil { existing.waitingSince = waitingMark(limit: limit, in: context) }
             existing.deletedAt = nil
             if draft.isUnread { existing.isUnread = true }
             existing.touch()
@@ -123,10 +129,18 @@ enum Store {
             bookmark.previewFetchedAt = .now
             bookmark.publishedDateChecked = true
         }
+        bookmark.waitingSince = waitingMark(limit: limit, in: context)
         bookmark.rebuildSearchBlob()
         context.insert(bookmark)
         try context.save()
         return bookmark
+    }
+
+    /// The `waitingSince` of a bork about to join the library: now when it is
+    /// full, else `nil`. Nothing is counted when there is no limit.
+    static func waitingMark(limit: Int?, in context: ModelContext) -> Date? {
+        guard let limit else { return nil }
+        return SaveLimit.mustWait(liveCount: liveCount(in: context), limit: limit) ? .now : nil
     }
 
     // MARK: - Share Extension inbox
@@ -158,7 +172,7 @@ enum Store {
     }
 
     /// What one drain did. `saved` counts new borks; `waiting` is the subset
-    /// of them that arrived over the signed-out limit and is being held
+    /// of them that arrived over the limit and is being held
     /// (`SaveLimit`). `alreadyHad` counts shares of links already in the
     /// library — updated in place, not new, and announced as such: "1 new
     /// save" with nothing new at the top of the Library read as a bug.
@@ -175,10 +189,10 @@ enum Store {
     /// the share — over the top of Instagram, in a process that is gone by the
     /// time the user looks up — so there is nobody left to tell. Everything is
     /// saved; what changes over the limit is only that the new ones are
-    /// flagged *waiting* until there is an account or there is room.
+    /// flagged *waiting* until there is room, an account or Pro.
     @discardableResult
     @MainActor
-    static func drainInbox(into context: ModelContext, signedIn: Bool) -> Drain {
+    static func drainInbox(into context: ModelContext, limit: Int?) -> Drain {
         guard let inboxURL,
               let files = try? FileManager.default.contentsOfDirectory(
                 at: inboxURL, includingPropertiesForKeys: [.creationDateKey]
@@ -186,7 +200,6 @@ enum Store {
         else { return Drain() }
 
         var result = Drain()
-        var liveCount = self.liveCount(in: context)
 
         // Oldest share first, so a batch that crosses the limit fills the last
         // free slots in the order they were sent rather than in whatever order
@@ -211,7 +224,7 @@ enum Store {
             // a slot it is already occupying.
             let wasLive = isLive(Bookmark.stableID(for: draft.url), in: context)
 
-            guard let bookmark = try? save(draft, in: context) else { continue }
+            guard let bookmark = try? save(draft, in: context, limit: limit) else { continue }
             try? FileManager.default.removeItem(at: file)
 
             guard !wasLive else {
@@ -220,21 +233,13 @@ enum Store {
             }
             result.saved += 1
 
-            if bookmark.isWaiting {
-                result.waiting += 1
-            } else if SaveLimit.mustWait(liveCount: liveCount, signedIn: signedIn) {
-                bookmark.waitingSince = .now
-                bookmark.touch()
-                result.waiting += 1
-            } else {
-                liveCount += 1
-            }
+            if bookmark.isWaiting { result.waiting += 1 }
         }
         try? context.save()
         return result
     }
 
-    /// Let waiting borks in — all of them once there is an account, otherwise
+    /// Let waiting borks in — all of them when there is no limit, otherwise
     /// oldest-first into whatever room deletes have made. Returns how many.
     ///
     /// Idempotent and cheap when there is nothing waiting, which is the normal
@@ -242,7 +247,7 @@ enum Store {
     /// rather than trying to work out when it might matter.
     @discardableResult
     @MainActor
-    static func admitWaiting(in context: ModelContext, signedIn: Bool) -> Int {
+    static func admitWaiting(in context: ModelContext, limit: Int?) -> Int {
         let descriptor = FetchDescriptor<Bookmark>(
             predicate: #Predicate { $0.deletedAt == nil && $0.waitingSince != nil }
         )
@@ -260,26 +265,29 @@ enum Store {
         let room = SaveLimit.admit(
             liveCount: liveCount(in: context),
             waiting: queue.map(\.since),
-            signedIn: signedIn
+            limit: limit
         ).count
         guard room > 0 else { return 0 }
 
-        for entry in queue.prefix(room) {
-            entry.bork.waitingSince = nil
-            // `touch()` restamps `updatedAt`, which is what puts a newly
-            // admitted bork into the next push. A waiting bork is deliberately
-            // never uploaded.
-            entry.bork.touch()
-        }
+        // No `touch()`: nothing about the bork changed, and it was uploaded
+        // while it waited (`Bookmark.waitingSince`).
+        for entry in queue.prefix(room) { entry.bork.waitingSince = nil }
         try? context.save()
         return room
     }
 
     /// Borks that count against the limit: not deleted, not waiting.
-    @MainActor
     static func liveCount(in context: ModelContext) -> Int {
         let descriptor = FetchDescriptor<Bookmark>(
             predicate: #Predicate { $0.deletedAt == nil && $0.waitingSince == nil }
+        )
+        return (try? context.fetchCount(descriptor)) ?? 0
+    }
+
+    /// Borks held back by the limit.
+    static func waitingCount(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<Bookmark>(
+            predicate: #Predicate { $0.deletedAt == nil && $0.waitingSince != nil }
         )
         return (try? context.fetchCount(descriptor)) ?? 0
     }

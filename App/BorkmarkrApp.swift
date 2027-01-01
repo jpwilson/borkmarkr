@@ -11,6 +11,7 @@ struct BorkmarkrApp: App {
         let context = Store.shared.mainContext
         let topics = ((try? context.fetch(FetchDescriptor<CustomTopic>())) ?? []).filter { $0.deletedAt == nil }
         if !topics.isEmpty { _ = MergedTaxonomy(topics: topics) }
+        ProStore.shared.start()
     }
 
     var body: some Scene {

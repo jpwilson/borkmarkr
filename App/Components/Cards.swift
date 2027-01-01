@@ -244,7 +244,7 @@ struct BookmarkCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
-        .waitingForAnAccount(bookmark.isWaiting)
+        .greyedWhileWaiting(bookmark.isWaiting)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(BookmarkCard.spoken(bookmark))
     }
@@ -322,7 +322,7 @@ struct BookmarkCard: View {
         if let lead = PostContent.lead(bookmark.postWords), !PostContent.sameOpening(parts[0], lead) {
             parts.append(lead)
         }
-        parts.append(bookmark.isWaiting ? "Waiting for an account" : bookmark.filingPath)
+        parts.append(bookmark.isWaiting ? "Waiting to join your library" : bookmark.filingPath)
         parts.append(bookmark.platform.name)
         if let duration = bookmark.durationLabel { parts.append("video, \(duration)") }
         if bookmark.hasNote { parts.append("has a note") }
@@ -596,7 +596,7 @@ struct BookmarkRow: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
-        .waitingForAnAccount(bookmark.isWaiting)
+        .greyedWhileWaiting(bookmark.isWaiting)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(BookmarkCard.spoken(bookmark))
     }
@@ -669,7 +669,7 @@ enum RelativeDate {
 }
 
 /// The mark on a bork that is saved but not yet counted — it arrived over the
-/// signed-out limit and is waiting for an account or for room. See `SaveLimit`.
+/// limit and is waiting for an account, for Pro or for room. See `SaveLimit`.
 ///
 /// Small and factual. "Waiting" rather than "Locked" or "Blocked", because
 /// nothing was refused: the bork is right there, on the phone, and the only
@@ -686,7 +686,7 @@ struct WaitingPill: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(Tokens.mutedControl, in: Capsule())
-        .accessibilityLabel("Waiting — sign up to keep this bookmark")
+        .accessibilityLabel("Waiting to join your library")
     }
 }
 
@@ -748,7 +748,7 @@ extension View {
         modifier(Selectable(active: active, selected: selected, radius: radius))
     }
 
-    /// Greys a bork that is waiting on an account.
+    /// Greys a bork that is waiting.
     ///
     /// Colour is what the Library uses to mean "filed under something", so a
     /// waiting bork having none is the difference a glance can read. Desaturate
@@ -756,7 +756,7 @@ extension View {
     /// still has to be tappable, because deleting one of *these* is one of the
     /// ways a person makes room.
     @ViewBuilder
-    func waitingForAnAccount(_ waiting: Bool) -> some View {
+    func greyedWhileWaiting(_ waiting: Bool) -> some View {
         if waiting {
             self.saturation(0).opacity(0.72)
         } else {

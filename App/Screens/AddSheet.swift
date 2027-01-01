@@ -211,7 +211,7 @@ struct AddSheet: View {
     /// nothing to cancel: the pinned Done closes, and the one way back is a
     /// deliberate "Remove this save" in the ••• menu.
     private var sheetHeader: some View {
-        ClaySheetHeader(title: saved != nil ? "Saved to bookmarker" : "Add a link")
+        ClaySheetHeader(title: saved.map { $0.isWaiting ? "Saved, and waiting" : "Saved to bookmarker" } ?? "Add a link")
             .overlay(alignment: .bottomTrailing) {
                 HStack(spacing: 2) {
                     if saved != nil {
@@ -665,7 +665,7 @@ struct AddSheet: View {
 
         do {
             didSave = true
-            let bork = try Store.save(draft, in: context)
+            let bork = try Store.save(draft, in: context, limit: account?.saveLimit)
             saved = bork
             createdHere = existing == nil
             let state = FilingHost.adding(
@@ -853,7 +853,7 @@ struct AddSheet: View {
     /// Undo.
     private func finish() {
         guard let filing, !filing.isClosed else { return dismiss() }
-        let line = filing.done()
+        let line = said(filing.done())
         dismiss()
         onSaved(line, undo(filing))
         ReviewPrompter.reached(.borkSaved, requestReview)
@@ -863,7 +863,13 @@ struct AddSheet: View {
     /// stays the app's), with Undo.
     private func closeIfSwiped() {
         guard let filing, !filing.isClosed else { return }
-        onSaved(filing.dismissed(), undo(filing))
+        onSaved(said(filing.dismissed()), undo(filing))
+    }
+
+    /// Past the limit, why it isn't in the library matters more than where it
+    /// was filed.
+    private func said(_ line: String) -> String {
+        createdHere && saved?.isWaiting == true ? SaveLimit.savedWaiting : line
     }
 
     /// The toast's Undo: everything the screen changed goes back; a save made

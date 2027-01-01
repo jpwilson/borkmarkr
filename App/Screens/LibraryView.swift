@@ -210,8 +210,10 @@ struct LibraryView: View {
             .environment(\.accent, accent)
         }
         .sheet(isPresented: $showingPro) {
-            ProSheet(origin: .milestone)
-                .environment(\.accent, accent)
+            if let account {
+                ProSheet(origin: proOrigin, account: account)
+                    .environment(\.accent, accent)
+            }
         }
         .sheet(isPresented: $showingAuth) { [authMode] in
             if let account {
@@ -325,6 +327,7 @@ struct LibraryView: View {
         if DialHintScreenshot.forced { return .dialHint }
         return LibraryPrompt.pick(
             waiting: waiting,
+            remedy: account?.waitingRemedy ?? .signUp,
             backupDue: showingBackupBanner,
             liveCount: live.count,
             unsorted: unsorted,
@@ -555,10 +558,10 @@ struct LibraryView: View {
         let borks = live.count
         let signedIn = account.isSignedIn
 
-        // Deletes make room, and signing in makes all of it. Cheap and a no-op
+        // Deletes make room, and an account or Pro makes more. Cheap and a no-op
         // when nothing is waiting, so it runs on every reading rather than on
         // a guess about which change could have freed a slot.
-        Store.admitWaiting(in: context, signedIn: signedIn)
+        Store.admitWaiting(in: context, limit: account.saveLimit)
 
         showingBackupBanner = SignInNudge.showsBanner(signedIn: signedIn, borks: borks)
 
@@ -569,7 +572,7 @@ struct LibraryView: View {
             // Pro gets a turn only with no sign-in sheet due: that one is
             // about not losing the library, so it goes first, and a Pro
             // milestone stays due behind it.
-            readProMilestone(borks: borks, signedIn: signedIn)
+            readProMilestone(borks: borks, canBuy: account.canBuyPro)
             return
         }
         // Nothing goes on top of another sheet. Leaving the watermark alone
@@ -591,8 +594,8 @@ struct LibraryView: View {
     /// The Pro sheet at 100, 250 and 500 borks, on the sign-in sheet's rules:
     /// a crossing this install saw, never over another sheet, and a
     /// milestone it could not show stays due. See `ProNudge`.
-    private func readProMilestone(borks: Int, signedIn: Bool) {
-        guard let milestone = ProNudge.dueMilestone(borks: borks, signedIn: signedIn) else {
+    private func readProMilestone(borks: Int, canBuy: Bool) {
+        guard let milestone = ProNudge.dueMilestone(borks: borks, canBuy: canBuy) else {
             ProNudge.recordSeen(borks)
             return
         }
@@ -677,6 +680,10 @@ struct LibraryView: View {
             selecting = false
             selected = []
         }
+    }
+
+    private var proOrigin: ProSheet.Origin {
+        ScreenshotDefaults.openProSheet ? ScreenshotDefaults.proSheetOrigin : .milestone
     }
 
     #if DEBUG

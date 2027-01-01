@@ -30,10 +30,19 @@ enum DebugSeed {
         // as having arrived over the limit. Both are DEBUG-only — see
         // `ScreenshotDefaults`.
         let cap = ScreenshotDefaults.seedBorks
-        let liveSamples = cap.map { Array(samples.prefix(max(0, $0))) } ?? samples
-        let waitingSamples = cap == nil
-            ? []
-            : Array(samples.dropFirst(liveSamples.count).prefix(ScreenshotDefaults.seedWaiting))
+        // Past the samples there are (`-borks 100`), they come round again
+        // under addresses of their own.
+        let wanted = (cap ?? 0) + ScreenshotDefaults.seedWaiting
+        let pool = cap == nil ? samples : (0..<max(0, wanted)).map { index in
+            var sample = samples[index % samples.count]
+            if index >= samples.count {
+                sample.url += (sample.url.contains("?") ? "&" : "?") + "again=\(index / samples.count)"
+                sample.days = index / 4
+            }
+            return sample
+        }
+        let liveSamples = cap.map { Array(pool.prefix(max(0, $0))) } ?? samples
+        let waitingSamples = cap == nil ? [] : Array(pool.dropFirst(liveSamples.count))
 
         var saved: [Bookmark] = []
         for (offset, sample) in liveSamples.enumerated() {
@@ -358,7 +367,8 @@ enum DebugSeed {
     }
 
     private struct Sample {
-        let url: String, title: String, author: String
+        var url: String
+        let title: String, author: String
         let platform: Platform, kind: ItemKind
         let category: String, sub: String
         let tags: [String]

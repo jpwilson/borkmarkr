@@ -79,14 +79,18 @@ final class Bookmark {
     /// opened since.
     var isUnread: Bool
 
-    /// Set when this arrived over the signed-out save limit, cleared when it
-    /// is admitted. See `SaveLimit`.
+    /// Set when this arrived over the save limit, cleared when it is admitted.
+    /// See `SaveLimit`.
     ///
     /// A waiting bork is a **real, saved bookmark** — the share sheet never
     /// refuses, and nothing is parked in a queue the user cannot see. It is
     /// simply held out of Browse, search and topic counts, drawn greyed in the
-    /// Library with a "Waiting" pill, and never pushed to the server. Signing
-    /// in admits every one of them; a delete admits the oldest.
+    /// Library with a "Waiting" pill. A delete admits the oldest.
+    ///
+    /// This phone's copy of an answer, never synced: signed in, the server
+    /// decides which saves are live (`Plan.liveIDs`, applied by `PlanSync`)
+    /// and a waiting one is backed up like any other. So setting or clearing
+    /// it must not `touch()` the bork.
     ///
     /// Additive and optional, so SwiftData migrates existing stores in place —
     /// `stableID` and every property that was already here are untouched, and

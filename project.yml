@@ -27,8 +27,8 @@ settings:
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.5.1"
-    CURRENT_PROJECT_VERSION: "31"
+    MARKETING_VERSION: "1.6"
+    CURRENT_PROJECT_VERSION: "32"
 
 targets:
   borkmarkr:
@@ -40,6 +40,9 @@ targets:
     sources: [App, Core]
     scheme:
       testTargets: [bookmarkerTests, bookmarkerUITests]
+      # Run from Xcode, the App Store is this file: three products, pretend
+      # money. Tests load it themselves (`SKTestSession`).
+      storeKitConfiguration: Tests/Pro.storekit
     settings:
       base:
         # iPhone only. XcodeGen's per-target default is "1,2", which overrides
@@ -98,7 +101,11 @@ targets:
   bookmarkerTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests]
+    sources:
+      - path: Tests
+        excludes: [Pro.storekit]
+      - path: Tests/Pro.storekit
+        buildPhase: resources
     dependencies:
       - target: borkmarkr
     settings:
@@ -111,7 +118,10 @@ targets:
   bookmarkerUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [UITests]
+    sources:
+      - UITests
+      - path: Tests/Pro.storekit
+        buildPhase: resources
     dependencies:
       - target: borkmarkr
     settings:

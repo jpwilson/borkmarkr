@@ -20,6 +20,26 @@ final class Account: ObservableObject {
     var isSignedIn: Bool { session != nil }
     var email: String? { session?.email }
 
+    /// The server's last word on this account's plan, or `nil` if it has never
+    /// given one. Kept across launches, per account (`Plan.cached`).
+    @Published private(set) var plan: Plan?
+    /// Apple has confirmed a purchase for this account that the server hasn't
+    /// answered for yet, so it counts as Pro meanwhile (`ProStore`).
+    @Published var paidUnconfirmed = false
+
+    /// How many borks this library may hold, or `nil` for no limit.
+    var saveLimit: Int? {
+        guard isSignedIn else { return SaveLimit.signedOut }
+        return paidUnconfirmed ? nil : plan?.saveLimit
+    }
+
+    /// Whether anything may offer Pro here.
+    var canBuyPro: Bool { isSignedIn && !paidUnconfirmed && plan?.offersPro == true }
+
+    var waitingRemedy: SaveLimit.Remedy {
+        isSignedIn ? (canBuyPro ? .goPro : .makeRoom) : .signUp
+    }
+
     /// When this device last finished a sync.
     ///
     /// Two jobs, and neither is "what to download". It decides which local rows
@@ -32,6 +52,16 @@ final class Account: ObservableObject {
     /// seconds while the app is open, and a server without migration 0018
     /// would otherwise be asked every time.
     private var shareKeyRetryAt = Date.distantPast
+    /// The same for `my_plan`, while the server has no such function.
+    private var planRetryAt = Date.distantPast
+    /// Counts answers taken, so one asked for before a purchase and arriving
+    /// after it can't undo it.
+    private var planAnswers = 0
+
+    /// Asks the server for the plan. Replaced in tests.
+    var fetchPlan: (Supabase.Session) async throws -> Data = {
+        try await Supabase.rpc("my_plan", bodyJSON: Data("{}".utf8), session: $0)
+    }
 
     /// A thousand borks per request; most libraries are one request.
     private static let pullPageSize = 1000
@@ -52,12 +82,22 @@ final class Account: ObservableObject {
         if let fake = ScreenshotDefaults.fakeSession {
             session = fake
             lastSynced = .now
+            plan = ScreenshotDefaults.fakePlan
             return
         }
         #endif
         session = SessionKeychain.load()
         lastSynced = UserDefaults.standard.object(forKey: lastSyncKey) as? Date
+        plan = session.flatMap { Plan.cached(for: $0.userID) }
     }
+
+    #if DEBUG
+    /// For unit tests: signed in, with no Keychain and no server.
+    init(testing session: Supabase.Session, plan: Plan? = nil) {
+        self.session = session
+        self.plan = plan
+    }
+    #endif
 
     // MARK: - Auth
 
@@ -72,6 +112,7 @@ final class Account: ObservableObject {
             email: email.trimmingCharacters(in: .whitespaces).lowercased()
         )
         SessionKeychain.save(new)
+        plan = Plan.cached(for: new.userID)
         session = new
     }
 
@@ -82,6 +123,7 @@ final class Account: ObservableObject {
             password: password
         )
         SessionKeychain.save(new)
+        plan = Plan.cached(for: new.userID)
         session = new
     }
 
@@ -99,7 +141,10 @@ final class Account: ObservableObject {
         let ending = session
         SessionKeychain.clear()
         SessionKeychain.clearShareKey()
+        if let ending { Plan.forget(ending.userID) }
         session = nil
+        plan = nil
+        paidUnconfirmed = false
         lastSynced = nil
         UserDefaults.standard.removeObject(forKey: lastSyncKey)
         if let ending { Task { await Supabase.endSession(ending) } }
@@ -171,7 +216,8 @@ final class Account: ObservableObject {
                 try await TaxonomySync.run(context: context, session: session)
             }
             try await push(context: context, session: session)
-            try await pull(context: context, session: session)
+            let seen = try await pull(context: context, session: session)
+            await refreshPlan(seen: seen, context: context, session: session)
             try await unlessServerBehind("side quests") {
                 try await QuestSync.run(context: context, session: session)
             }
@@ -195,6 +241,39 @@ final class Account: ObservableObject {
             let message = PlainError.message(error, doing: "back up")
             lastError = message.isEmpty ? PlainError.message(nil, doing: "back up") : message
         }
+    }
+
+    // MARK: - Plan
+
+    /// Asks what this account may hold and marks which saves wait. Any failure
+    /// (no signal, a server without the function, a reply that makes no sense)
+    /// keeps the last answer, and never fails the sync.
+    func refreshPlan(seen: [String: Date], context: ModelContext, session asked: Supabase.Session) async {
+        guard Date.now >= planRetryAt else { return }
+        let before = planAnswers
+        do {
+            let answer = try Plan(json: await fetchPlan(asked))
+            // Signed out, or into another account, while it was being asked.
+            guard session?.userID == asked.userID, planAnswers == before else { return }
+            adopt(answer)
+            if paidUnconfirmed {
+                Store.admitWaiting(in: context, limit: nil)
+            } else {
+                PlanSync.apply(answer, seen: seen, in: context)
+            }
+        } catch {
+            if case Supabase.Failure.http(404, _) = error { planRetryAt = .now.addingTimeInterval(600) }
+            Logger(subsystem: "com.jpwilson.borkmarkr", category: "sync")
+                .notice("No plan from the server; keeping the last one")
+        }
+    }
+
+    /// The server's answer, from a sync or from a purchase it has just recorded.
+    func adopt(_ answer: Plan) {
+        guard let session else { return }
+        planAnswers += 1
+        if plan != answer { plan = answer }
+        answer.cache(for: session.userID)
     }
 
     /// Runs one optional part of sync; a server not yet migrated for it is
@@ -245,12 +324,7 @@ final class Account: ObservableObject {
         // over-send (a row we already pushed), never under-send.
         let cutoff = lastSynced
         let all = (try? context.fetch(FetchDescriptor<Bookmark>())) ?? []
-        // A waiting bork is never uploaded. In practice it cannot be — waiting
-        // only happens signed out, and sign-in admits every one of them before
-        // this ever runs (`RootView`) — but the rule belongs where the upload
-        // is, not only where the admission is. `admitWaiting` restamps
-        // `updatedAt`, so an admitted bork is in the very next push.
-        let changed = all.filter { !$0.isWaiting && (cutoff == nil || $0.updatedAt > cutoff!) }
+        let changed = PlanSync.toPush(all, since: cutoff)
         guard !changed.isEmpty else { return }
 
         // PostgREST rejects a bulk upsert whose rows don't share an identical
@@ -322,7 +396,10 @@ final class Account: ObservableObject {
     /// request per thousand borks, on foreground, is the price of never losing
     /// one — and it is the cheap half of the sync anyway, since `push` still
     /// only uploads what changed.
-    private func pull(context: ModelContext, session: Supabase.Session) async throws {
+    ///
+    /// Returns every undeleted bork the server has, with when it first got it,
+    /// for `PlanSync`.
+    private func pull(context: ModelContext, session: Supabase.Session) async throws -> [String: Date] {
         // One fetch of what's already here rather than one per row. A full pull
         // visits every row every sync, and a predicate fetch each time is
         // thousands of SQLite round-trips on the main actor.
@@ -331,20 +408,33 @@ final class Account: ObservableObject {
             local[bookmark.id] = bookmark
         }
 
+        var seen: [String: Date] = [:]
+        // A bork new to this phone waits if the library is full, until the
+        // plan asked for after this pull says which ones really do.
+        let limit = saveLimit
+
         for page in 0..<Self.pullPageLimit {
             let data = try await Supabase.fetchPage(
                 from: "bookmarks", ownerID: session.userID,
                 offset: page * Self.pullPageSize, limit: Self.pullPageSize, session: session
             )
             guard let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { throw Supabase.Failure.decoding }
-            if rows.isEmpty { return }
+            if rows.isEmpty { return seen }
 
-            for row in rows { merge(row, into: context, local: &local) }
+            var live = limit == nil ? 0 : Store.liveCount(in: context)
+            for row in rows {
+                let isNew = (row["id"] as? String).map { local[$0] == nil } ?? false
+                merge(row, into: context, local: &local)
+                guard let id = row["id"] as? String, row["deleted_at"] as? String == nil else { continue }
+                seen[id] = (row["arrived_at"] as? String).flatMap(SupabaseDate.parse) ?? .now
+                guard isNew, let bookmark = local[id] else { continue }
+                if SaveLimit.mustWait(liveCount: live, limit: limit) { bookmark.waitingSince = seen[id] } else { live += 1 }
+            }
             // Save per page, so a pull that dies on page four keeps the first
             // three rather than starting over.
             try? context.save()
 
-            if rows.count < Self.pullPageSize { return }
+            if rows.count < Self.pullPageSize { return seen }
             await Task.yield()
         }
         throw Supabase.Failure.http(413, "Your library refresh is incomplete. Please retry.")

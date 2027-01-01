@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 /// showing them first is the kind of thing that makes people delete an app.
 struct ImportSheet: View {
     let onDone: (Int) -> Void
+    var account: Account?
 
     @Environment(\.accent) private var accent
     @Environment(\.modelContext) private var context
@@ -23,6 +24,9 @@ struct ImportSheet: View {
     @State private var outcome = Importer.Outcome()
     @State private var progress = 0.0
     @State private var imported = 0
+    /// How many of them went past the free plan's limit, and the Pro screen.
+    @State private var waiting = 0
+    @State private var showingPro = false
     @State private var error: String?
 
     var body: some View {
@@ -223,12 +227,30 @@ struct ImportSheet: View {
             Text("They're sorted into topics already. Titles and thumbnails will keep filling in while you browse.")
                 .textRole(.body, color: Tokens.inkSecondary)
                 .multilineTextAlignment(.center)
-            Spacer()
-            Button("See them") {
-                onDone(imported)
-                dismiss()
+            if let line = SaveLimit.waitingBanner(count: waiting, remedy: account?.waitingRemedy ?? .signUp) {
+                Text(line)
+                    .textRole(.cardTitle, color: Tokens.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(16)
+                    .frame(maxWidth: .infinity)
+                    .cardSurface()
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("import-waiting")
             }
-            .buttonStyle(.clayPrimary)
+            Spacer()
+            if waiting > 0, account?.canBuyPro == true {
+                Button("Go Pro") { showingPro = true }
+                    .buttonStyle(.clayPrimary)
+                Button("See them", action: seeThem).buttonStyle(.claySecondary)
+            } else {
+                Button("See them", action: seeThem).buttonStyle(.clayPrimary)
+            }
+        }
+        .sheet(isPresented: $showingPro) {
+            if let account {
+                ProSheet(origin: .limit, account: account).environment(\.accent, accent)
+            }
         }
         .padding(.horizontal, Tokens.gutter)
         .padding(.bottom, 8)
@@ -237,6 +259,11 @@ struct ImportSheet: View {
     }
 
     // MARK: Actions
+
+    private func seeThem() {
+        onDone(imported)
+        dismiss()
+    }
 
     private func handle(_ result: Result<[URL], Error>) {
         switch result {
@@ -271,6 +298,10 @@ struct ImportSheet: View {
         Task { @MainActor in
             let total = max(1, outcome.candidates.count)
             var count = 0
+            var held = 0
+            // Signed out an import has never been held to the twenty, and a
+            // released build isn't where that changes.
+            let limit = account?.isSignedIn == true ? account?.saveLimit : nil
 
             for (index, candidate) in outcome.candidates.enumerated() {
                 let platform = Platform.detect(from: candidate.url)
@@ -289,7 +320,7 @@ struct ImportSheet: View {
                     text: candidate.text
                 )
 
-                if let saved = try? Store.save(draft, in: context) {
+                if let saved = try? Store.save(draft, in: context, limit: limit) {
                     // Preserve when it was originally saved, so an imported
                     // library has real history instead of everything landing
                     // "Today" and destroying the ordering.
@@ -297,6 +328,7 @@ struct ImportSheet: View {
                         saved.savedAt = originalDate
                     }
                     count += 1
+                    if saved.isWaiting { held += 1 }
                 }
 
                 // Yield periodically so the progress bar actually moves and the
@@ -309,6 +341,7 @@ struct ImportSheet: View {
 
             try? context.save()
             imported = count
+            waiting = held
             progress = 1
             withAnimation(.easeOut(duration: 0.25)) { stage = .done }
         }
