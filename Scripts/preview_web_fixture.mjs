@@ -174,6 +174,18 @@ const tables={
   custom_topics:[],custom_subtopics:[],bookmark_opens:[],topic_art:[],collections:[]
 };
 let checkpoint=null;
+/* my_plan(), as supabase/migrations/0024_plans.sql answers it. Off until
+   POST /fixture-api/__plan sets one, so by default the page meets a server
+   that has no such function (a 404, as PostgREST says it). What is posted is the
+   fields to answer with; live_ids come from the rows, oldest arrival first. */
+let plan=null;
+const arrived=(r)=>r.arrived_at||(r.arrived_at=r.saved_at);
+function myPlan(){
+  if(plan.unlimited) return {limit:null,live_ids:null,waiting:0,plan:null,expires_at:null,auto_renew:null,sales_on:false,...plan};
+  const mine=tables.bookmarks.filter(r=>!r.deleted_at).sort((a,b)=>arrived(a)<arrived(b)?-1:arrived(a)>arrived(b)?1:a.id<b.id?-1:1);
+  const limit=plan.limit??100;
+  return {reason:"free",plan:null,expires_at:null,auto_renew:null,sales_on:false,...plan,unlimited:false,limit,live_ids:mine.slice(0,limit).map(r=>r.id),waiting:Math.max(0,mine.length-limit)};
+}
 const mime={".html":"text/html",".js":"text/javascript",".css":"text/css",".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".json":"application/json"};
 async function cleanPath(pathname){
   const exists=async(p)=>{try{return (await fs.stat(p)).isFile();}catch{return false;}};
@@ -195,6 +207,8 @@ http.createServer(async(req,res)=>{
       // saved does not show up in the shots after it.
       if(route==="/__checkpoint"){checkpoint=structuredClone(tables);return send({});}
       if(route==="/__rollback"){if(checkpoint)Object.assign(tables,structuredClone(checkpoint));return send({});}
+      if(route==="/__plan"){plan=Object.keys(body).length?body:null;tables.bookmarks.forEach(arrived);return send({});}
+      if(route==="/rest/v1/rpc/my_plan") return plan?send(myPlan()):send({code:"PGRST202",message:"Could not find the function public.my_plan without parameters in the schema cache"},404);
       if(route==="/auth/v1/otp") return send({});
       if(route==="/auth/v1/verify" || route==="/auth/v1/token") return send({access_token:"local-fixture-only",refresh_token:"local-fixture-only",expires_in:3600,user:{id:owner,email:"fixture@example.test"}});
       if(route==="/auth/v1/logout") return send({});
@@ -217,7 +231,7 @@ http.createServer(async(req,res)=>{
       if(!Object.hasOwn(tables,name)) return send({error:"Not supported by this synthetic fixture"},400);
       if(req.method==="POST") {
         const incoming=Array.isArray(body)?body:[body];
-        for(const row of incoming){const at=tables[name].findIndex(r=>r.id===row.id);if(at>=0)tables[name][at]={...tables[name][at],...row};else tables[name].push(row);}
+        for(const row of incoming){const at=tables[name].findIndex(r=>r.id===row.id);if(at>=0)tables[name][at]={...tables[name][at],...row};else tables[name].push(plan&&name==="bookmarks"?{...row,arrived_at:new Date().toISOString()}:row);}
         return send(incoming);
       }
       if(req.method==="PATCH"){Object.assign(tables[name][0],body);return send([tables[name][0]]);}

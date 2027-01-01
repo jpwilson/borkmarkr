@@ -37,7 +37,7 @@
      palette(hue) → {tint, mid, deep}        glyph(platform) → icon HTML
      platformName(p) → "X"                   breadcrumb(topic, sub) → "AI › Agents"
      isBad(url) → bool                       due(row) → still to be read?
-     now() → ms
+     waiting(row) → saved past the plan's limit?   now() → ms
 
    Hooks the page relies on, kept on every card: class "card" (open, select,
    keyboard, redraw), data-id, data-n, data-also, data-platform, role/tabindex,
@@ -63,6 +63,7 @@ const SaveCard = (() => {
     breadcrumb: (a, b) => [a, b].map(x => String(x || "").trim()).filter(Boolean).join(" › "),
     isBad: () => false,
     due: () => false,
+    waiting: () => false,
     now: () => Date.now(),
   };
   function use(h) { host = { ...host, ...(h || {}) }; }
@@ -113,6 +114,7 @@ const SaveCard = (() => {
       who: { name: who.name, handle: who.handle, avatar: who.avatar && !isBad(who.avatar) ? who.avatar : "" },
       platform: row.platform || "web",
       date: dateOf(row),
+      waiting: !o.triage && !!host.waiting(row),
     };
     // The bold line, and whether it is the post's own words.
     if (real) { m.title = real; m.titleIsWords = false; }
@@ -144,6 +146,10 @@ const SaveCard = (() => {
   const artSrc = (topic) => host.art(topic) || COMPASS;
   /* The topic's clay art as a 20 px round medallion. */
   const medal = (m) => `<span class="sc-medal" aria-hidden="true"><img src="${esc(artSrc(m.topic))}" alt="" loading="lazy" data-fb="art"></span>`;
+  /* Saved, but past the plan's limit: greyed (save-card.css .is-waiting), with
+     this where its topic would be. The iPhone's WaitingPill. */
+  const WAITING = "Waiting";
+  const waitingPill = () => `<span class="sc-waiting"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.4V6l1.7 1.1"/></svg>${WAITING}</span>`;
   const fileIt = (row) => `<span class="file-it" data-triage="one" data-id="${esc(row.id)}" title="Choose where it goes">${FILE_IT}</span>`;
   const notePen = (row) => row.note_text ? `<span class="note-dot" title="Has a note">✎</span>` : "";
   const path = (m) => `<span class="filing-path">${esc(host.breadcrumb(m.topic.name, m.row.subcategory))}</span>`;
@@ -215,7 +221,7 @@ const SaveCard = (() => {
   }
   /* The filing line: medallion, "Topic › Sub", the short date at the right. */
   function filingLine(m, o, extra = "") {
-    const filed = m.topic ? medal(m) + path(m) : o.triage ? `<span class="filing-path">${NOT_FILED}</span>` : fileIt(m.row);
+    const filed = m.waiting ? waitingPill() : m.topic ? medal(m) + path(m) : o.triage ? `<span class="filing-path">${NOT_FILED}</span>` : fileIt(m.row);
     const date = m.date ? `<span class="date" title="${esc(m.date.long)}">${esc(m.date.short)}</span>` : "";
     return `<div class="card-meta">${filed}${extra}${notePen(m.row)}${date}</div>`;
   }
@@ -223,7 +229,7 @@ const SaveCard = (() => {
   function label(m) {
     const what = m.title || PC.lead(m.words) || m.byline;
     const by = whoName(m) ? `${host.platformName(m.platform) || "Web"}, ${whoName(m)}` : "";
-    const where = m.topic ? host.breadcrumb(m.topic.name, m.row.subcategory) : NOT_FILED;
+    const where = m.waiting ? WAITING : m.topic ? host.breadcrumb(m.topic.name, m.row.subcategory) : NOT_FILED;
     return [what, by, where, m.date && m.date.long].filter(Boolean).map(x => String(x).replace(/[\s.]+$/, "")).join(". ");
   }
 
@@ -243,7 +249,7 @@ const SaveCard = (() => {
   }
   const baseClasses = (m, o) => [o.triage ? "tri-card" : "card", o.strip && "recent-card", "sc", `sc-face-${m.face}`,
     `card-${m.face === "picture" || m.face === "video" ? "media" : m.face === "words" ? "text" : "poster"}`,
-    !m.topic && "unfiled", o.fresh && "card-in", o.triage && o.rise && "is-rising", o.triage && "sc-tri", o.strip && "sc-strip"];
+    !m.topic && "unfiled", m.waiting && "is-waiting", o.fresh && "card-in", o.triage && o.rise && "is-rising", o.triage && "sc-tri", o.strip && "sc-strip"];
 
   function grid(m, o) {
     const also = o.also || [];
@@ -268,7 +274,7 @@ const SaveCard = (() => {
 
   function compact(m, o) {
     const also = o.also || [];
-    const unfiled = m.topic ? "" : fileIt(m.row);
+    const corner = m.waiting ? waitingPill() : m.topic ? "" : fileIt(m.row);
     // A words tile is the topic's clay art with the post's words as its
     // caption over the scrim, as a picture tile carries its title.
     const pic = m.face === "bare" || m.face === "words" ? artImg(m) : pictureImg(m, "remove");
@@ -276,7 +282,7 @@ const SaveCard = (() => {
       ? `<span class="tile-t sc-tile-words ph-no-capture">${esc(m.words.replace(/\s+/g, " ").trim())}</span>`
       : `<span class="tile-t${m.titleIsWords ? " ph-no-capture" : ""}">${esc(m.title)}</span>`;
     return `<article ${rootAttrs(m, o, [...baseClasses(m, o), "tile", "sc-compact"])}>
-      <div class="cover">${pic}<span class="badges">${badges(m, also)}</span>${m.face === "video" ? `<span class="sc-play" aria-hidden="true"></span>` : ""}</div>${unfiled}
+      <div class="cover">${pic}<span class="badges">${badges(m, also)}</span>${m.face === "video" ? `<span class="sc-play" aria-hidden="true"></span>` : ""}</div>${corner}
       <div class="tile-cap">${cap}${m.topic && m.face !== "bare" ? medal(m) : ""}</div></article>`;
   }
 
