@@ -107,6 +107,8 @@ const SaveSheet = (() => {
   const COPY = Object.freeze({
     savedFrom: (p) => `Saved from ${p}`,
     savedNew: "✓ Saved to bookmarker",
+    savedWaiting: "✓ Saved, waiting",
+    waiting: "Waiting",
     removeNew: "Remove this bookmark",
     didntShare: (p, web) => `${p} didn't share this ${web ? "page's" : "post's"} text. The bookmark is saved.`,
     tryAgain: "Try again",
@@ -224,7 +226,7 @@ const SaveSheet = (() => {
     row: () => null, title: (r) => (r && r.title) || "", panelOptions: () => ({}), write: () => {},
     topic: () => null, art: () => COMPASS, palette: () => ({ tint: "#ECE5D8", mid: "#B5A68A", deep: "#5A4E38" }),
     glyph: () => "", platformName: (p) => p || "Web", openLabel: () => "Open page",
-    isBad: () => false, rememberBad: () => {},
+    isBad: () => false, rememberBad: () => {}, waiting: () => false,
     allTopics: (_c, done) => done(null), newQuest: (done) => done(null), quests: () => [],
     share: () => {}, remove: () => {}, copy: (u) => navigator.clipboard.writeText(u), opened: () => {},
     readAgain: async () => ({ updated: 0, failed: 1 }),
@@ -243,7 +245,7 @@ const SaveSheet = (() => {
 
   /* ── Open mode: the detail view ── */
   defineMode("open", {
-    header: (ctx) => COPY.savedFrom(sourceName(ctx.row)),
+    header: (ctx) => COPY.savedFrom(sourceName(ctx.row)) + (host.waiting(ctx.row) ? ` · ${COPY.waiting}` : ""),
     menu: (ctx) => [
       ...(ctx.narrow ? [{ id: "share", label: COPY.share, run: (c) => host.share(c.row.id) }] : []),
       { id: "read", label: COPY.readAgain, run: () => read() },
@@ -263,7 +265,7 @@ const SaveSheet = (() => {
      makes the shown topic the person's; ✕, Esc and the backdrop keep an
      untouched guess as the app's guess. */
   defineMode("new", {
-    header: () => COPY.savedNew,
+    header: (ctx) => (host.waiting(ctx.row) ? COPY.savedWaiting : COPY.savedNew),
     menu: (ctx) => [
       ...(ctx.narrow ? [{ id: "share", label: COPY.share, run: (c) => host.share(c.row.id) }] : []),
       { id: "copy", label: COPY.copyLink, run: (c) => copyLink(c) },
@@ -826,6 +828,7 @@ const SaveSheet = (() => {
     if (t && c.toastHome && c.toastHome.parent) c.toastHome.parent.insertBefore(t, c.toastHome.next && c.toastHome.next.parentNode === c.toastHome.parent ? c.toastHome.next : null);
     if (!already) host.closeDialog(c.dlg); else c.dlg.remove();
     if (c.opener && c.opener.isConnected && typeof c.opener.focus === "function") { try { c.opener.focus({ preventScroll: true }); } catch { /* gone */ } }
+    if (line && how !== "delete" && host.waiting(c.row)) line += ` · ${COPY.waiting}`;
     const own = typeof c.opts.undo === "function" ? c.opts.undo : null;
     const report = (undo) => {
       if (typeof c.opts.onClose !== "function") return;

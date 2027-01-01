@@ -27,6 +27,13 @@ main, main > section, .you-col, .card-body { min-width: 0; }
 .lib-sort-more { border:0; background:none; padding:0; color:var(--coral-deep); font:inherit; font-weight:600; }
 .lib-sort-go { flex:0 0 auto; display:inline-flex; align-items:center; gap:2px; height:44px; padding:0 8px 0 14px; border:0; background:none; color:var(--coral-deep); font-size:15px; font-weight:600; }
 .lib-sort-go svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+/* Bookmarks waiting for room: the same row, its sentence allowed a second
+   line, and its link a line of its own where the row is narrow. */
+.lib-waiting { flex-wrap:wrap; row-gap:0; }
+.lib-waiting .lib-sort-text { flex:1 1 160px; }
+.lib-waiting .lib-sort-text span { white-space:normal; }
+.lib-waiting .lib-sort-go { margin-left:auto; }
+.lib-waiting .lib-sort-go { white-space:nowrap; }
 .lib-quests, .lib-topics { display:none; }
 #home-sections .h-row { margin:2px 0 8px; }
 .library-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:0 0 12px; }
