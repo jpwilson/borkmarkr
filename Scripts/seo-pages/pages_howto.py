@@ -22,7 +22,7 @@ method below does not depend on which tier you are on.</p></div>"""
 
 # ───────── /how-to-organize-twitter-bookmarks ─────────
 ORG_STEPS = [
- ("Get bookmarker", "Install bookmarker free from the App Store (iOS 17 or later), or open the web app at bookmarker.lol. Your first 20 saves work with no account."),
+ ("Get bookmarker", "Install bookmarker free from the App Store (iOS 17 or later), or open the web app at bookmarker.lol. Your first 20 bookmarks need no account, and a free account holds 100."),
  ("Save a post from X", "In X, tap Share on the post, then “Share via…” to reach the iOS share sheet, and pick bookmarker. Pin bookmarker to the front of the share sheet once — More → Edit → add to Favourites — and it is the first icon from then on."),
  ("File it in one tap", "The save happens at once. Then a dial shows the seven likeliest topics, with the best guess in the middle: tap to file it there, such as Fitness › Mobility, turn the dial to pick another, or leave it and the guess stands. Signed in, an AI model also reads the post and suggests a topic and subtopic. Saving is never blocked by filing."),
  ("Bring your existing bookmarks in", "Request your X data archive (X Settings → Your account → Download an archive of your data), then import the file into bookmarker so your old saves are filed too."),
@@ -167,7 +167,7 @@ it is a snapshot that never updates, it is awkward on a phone, and you have to r
 
 <h2>Method 2: keep your saves in a library you can search</h2>
 <p>The method with no maintenance: save through something that records the useful fields at save time, so finding
-is a search rather than an excavation. bookmarker is free, works from the X share sheet, and holds your Instagram,
+is a search rather than an excavation. bookmarker is free for 100 bookmarks, works from the X share sheet, and holds your Instagram,
 TikTok and YouTube saves in the same place.</p>
 <ol>
 """ + "\n".join(
@@ -221,7 +221,7 @@ read the <a href="/faq">FAQ</a>.</span>
 
 # ───────── /how-to-organize-instagram-saved-posts ─────────
 IG_STEPS = [
- ("Get bookmarker", "Install bookmarker free from the App Store (iOS 17 or later), or open the web app at bookmarker.lol. Your first 20 saves work with no account."),
+ ("Get bookmarker", "Install bookmarker free from the App Store (iOS 17 or later), or open the web app at bookmarker.lol. Your first 20 bookmarks need no account, and a free account holds 100."),
  ("Share a post from Instagram", "On the post or reel, tap the Share (paper plane) button and choose the option that opens the iPhone share sheet, then pick bookmarker. Or tap Copy link and paste it into bookmarker. Pin bookmarker to the front of the share sheet once — More → Edit → add to Favorites — and it is the first icon from then on."),
  ("File it in one tap", "The save happens at once. A dial then offers the seven likeliest topics with the best guess in the middle: tap to file it, turn the dial to pick another, or leave it and the guess stands. Signed in, an AI model also suggests a topic and subtopic."),
  ("Bring in the posts you already saved", "Request your Instagram data (Settings → Accounts Centre → Your information and permissions → Download your information, in JSON format), then drop the .zip into the web app's importer, or import the saved_posts.json inside it on iPhone."),
@@ -272,7 +272,7 @@ inside Instagram where they play best.</p>
 
 <h2>The method: file by topic as you save</h2>
 <p>The approach with the least ongoing effort is to save through something that suggests the subject at save time,
-so the organising has already happened when you come looking. bookmarker is free, takes posts from Instagram's share
+so the organising has already happened when you come looking. bookmarker is free for 100 bookmarks, takes posts from Instagram's share
 button, and keeps them next to everything you save from other apps.</p>
 <ol>
 """ + "\n".join(
@@ -373,7 +373,7 @@ get:</strong> captions, titles or creators — so you can find "something I save
 It is a snapshot, too, and does not update.</p>
 
 <h2>Method 2: keep saved TikToks in a library you can search</h2>
-<p>bookmarker is free and takes TikToks from the share button. On iPhone it reads each video's caption and creator
+<p>bookmarker is free for 100 bookmarks and takes TikToks from the share button. On iPhone it reads each video's caption and creator
 from TikTok's public embed endpoint — no login, nothing scraped — so the words people actually write in a caption,
 hashtags included, become searchable, and the video's cover becomes the card.</p>
 <ol>

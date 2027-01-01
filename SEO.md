@@ -62,15 +62,16 @@ JSON-LD mirrors the visible text and nothing more:
 | `/faq` | FAQPage, MobileApplication, BreadcrumbList |
 | `/alternatives`, `/vs-*` | BreadcrumbList, Article, MobileApplication |
 | `/how-to-*` | BreadcrumbList, HowTo, Article, MobileApplication |
+| `/pricing/` | MobileApplication, FAQPage, BreadcrumbList |
 | `/press/` | Organization, BreadcrumbList |
 
 **Rules that must not be broken when editing any of this:**
 
-- The only price that may appear is the real one. The app is free on the App
-  Store (`price: "0"`, USD), confirmed against the live iTunes lookup for app
-  id `6799805479`. The `$109` on `/lifetime` is a *reservation* for a future
-  paid version — payments are not switched on and no card is taken — so it is
-  never an `Offer`.
+- The only prices that may appear are the real ones: free for 100 bookmarks,
+  and Pro at $4.99 a month, $29.99 a year or $109 once. They live in
+  `docs/pricing/pricing.js`, `OFFERS` in `Scripts/seo-pages/tpl.py`, and the
+  hand-written JSON-LD in `docs/index.html`, `docs/app/` and `docs/pricing/`.
+  `node Scripts/test_pricing.mjs` fails if they disagree.
 - **No `aggregateRating`, ever.** The App Store listing has a single rating.
   Inventing or scraping one is a manual-action risk.
 - No invented users, customers, testimonials or statistics appear anywhere.

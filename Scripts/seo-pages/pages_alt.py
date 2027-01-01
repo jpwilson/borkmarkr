@@ -44,7 +44,7 @@ check hardest.</p>
       <tr>
         <td><strong>bookmarker</strong></td>
         <td>Saves from several phone apps at once</td>
-        <td>One library across Instagram, X, TikTok and YouTube; automatic topic filing; saving from the iOS share sheet; free</td>
+        <td>One library across Instagram, X, TikTok and YouTube; automatic topic filing; saving from the iOS share sheet; free for 100 bookmarks</td>
       </tr>
       <tr>
         <td><strong><a href="https://raindrop.io/" rel="nofollow noopener" target="_blank">Raindrop.io</a></strong></td>
@@ -71,7 +71,7 @@ check hardest.</p>
 </div>
 
 <h2>bookmarker</h2>
-<p><strong>What it is:</strong> a free bookmark manager for iPhone and the web that collects everything you save
+<p><strong>What it is:</strong> a bookmark manager for iPhone and the web that collects everything you save
 across apps into one library and files each save into a topic and subtopic automatically — 50 topics, 612
 subtopics. You save with the iOS share sheet, by pasting a link, or by importing your X, Instagram, TikTok,
 YouTube or browser-bookmark export. You can then browse by topic or by source app, search, add dated notes, and
@@ -85,8 +85,8 @@ PDF or transcript behind the link. Instagram saves frequently arrive with no thu
 Instagram publishes nothing to a request that is not logged in, and X saves usually have text but no image. There is no Android app and no
 browser extension, though the web app runs in an Android or desktop browser. It cannot reach into X and pull your
 existing bookmark list down — for that you import X's data export.</p>
-<p><strong>Price:</strong> free on the App Store; first 20 saves with no account, then a free email sign-in for
-an unlimited, backed-up library. <a href="/faq">Full FAQ</a>.</p>
+<p><strong>Price:</strong> free for 100 bookmarks, backed up, with a free email sign-in; the first 20 need no
+account. Pro is unlimited: $4.99 a month, $29.99 a year or $109 once. <a href="/pricing/">Pricing</a>.</p>
 
 <h2>Raindrop.io</h2>
 <p><strong>What it is:</strong> a mature, all-purpose bookmark manager. Per raindrop.io, it runs as a web app,
@@ -127,7 +127,7 @@ palettes, type and product shots, mymind's visual library is a nicer place to lo
 and it has a native Android app and browser extensions where bookmarker has neither.</p>
 <p><strong>Where bookmarker differs:</strong> bookmarker leads with the structure — a visible topic tree you
 browse and reassign, with the source app as a dimension of its own — where mymind leads with search over a
-library that organised itself. bookmarker is built around posts from social apps, and it is free.</p>
+library that organised itself. bookmarker is built around posts from social apps, and it is free for 100 bookmarks.</p>
 <p><a href="/vs-mymind">Full comparison: bookmarker vs mymind &rarr;</a></p>
 
 <h2>The bookmarks built into X, Instagram, TikTok and YouTube</h2>
@@ -166,7 +166,7 @@ write(
     "/vs-mymind",
     "bookmarker vs mymind: which saves your posts better?",
     "bookmarker and mymind both organise what you save without making you file it. Compared on sources, "
-    "filing, search, platforms and price, with what each does better. Updated October 2026.",
+    "filing, search, platforms and price, with what each does better. Updated January 2027.",
     crumb="bookmarker vs mymind",
     ogtype="article",
     jsonld=[breadcrumb("bookmarker vs mymind", "/vs-mymind"),
@@ -177,7 +177,7 @@ write(
 <p class="meta">Last updated: """ + UPDATED + """</p>
 
 <p class="intro">bookmarker and mymind start from the same good idea — you should not have to file the things you
-save — and then build two different products on it. bookmarker is a free iPhone and web library for posts you
+save — and then build two different products on it. bookmarker is an iPhone and web library for posts you
 save out of Instagram, X, TikTok and YouTube, filed into a visible topic tree. mymind is a paid, private visual
 library for notes, bookmarks, images and inspiration, organised by AI with your own tags and Spaces available on
 top if you want them.</p>
@@ -213,7 +213,7 @@ visible and editable rather than implicit.</p>
   <li>You want to see and correct the filing — browse a topic tree, move a save, add your own subtopic.</li>
   <li>You already have thousands of saves to bring over: bookmarker imports browser bookmarks and the X,
     Instagram, TikTok and YouTube data exports.</li>
-  <li>You want the thing to be free.</li>
+  <li>You want to start free, and pay only if you outgrow 100 bookmarks.</li>
 </ul>
 
 <h2>Side by side</h2>
@@ -230,7 +230,7 @@ visible and editable rather than implicit.</p>
       <tr><td>Revisit tracking</td><td class="yes">Counts how often you reopen a save</td><td>Not a documented feature</td></tr>
       <tr><td>Share a set publicly</td><td class="yes">Yes, as a link with an optional expiry</td><td>No — their site says no social features or collaboration</td></tr>
       <tr><td>Works offline</td><td class="yes">Yes, the iPhone library is local</td><td>Not stated</td></tr>
-      <tr><td>Price</td><td class="yes">Free</td><td>Paid subscription (see <a href="https://mymind.com/" rel="nofollow noopener" target="_blank">mymind.com</a> for current pricing)</td></tr>
+      <tr><td>Price</td><td>Free for 100 bookmarks; <a href="/pricing/">Pro</a> from $4.99 a month</td><td>Paid subscription (see <a href="https://mymind.com/" rel="nofollow noopener" target="_blank">mymind.com</a> for current pricing)</td></tr>
     </tbody>
   </table>
 </div>
@@ -242,7 +242,7 @@ posts your phone throws at you. Neither one tries to be the other.</p>
 <h2>The bottom line</h2>
 <p>Pick mymind if you are building a beautiful, private collection of things you want to look at, and you would
 rather search it than navigate it. Pick bookmarker if your problem is thousands of saved posts scattered across
-Instagram, X, TikTok and YouTube, and you want them in one free library with a topic tree you can browse and
+Instagram, X, TikTok and YouTube, and you want them in one library with a topic tree you can browse and
 correct.</p>
 
 <p><a class="cta" href="/get/">Try bookmarker — free</a></p>

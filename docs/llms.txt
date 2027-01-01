@@ -1,6 +1,6 @@
 # bookmarker
 
-> bookmarker is a free bookmark manager for iPhone and the web that collects
+> bookmarker is a bookmark manager for iPhone and the web that collects
 > everything you save on Instagram, X (Twitter), TikTok, YouTube and the open
 > web into one library, files every save into a topic and subtopic
 > automatically, and lets you search it again later. It is for people who save
@@ -9,7 +9,7 @@
 
 Home: https://bookmarker.lol/
 Made by: Jean-Paul Wilson (JP) — hello@bookmarker.lol
-Last updated: 2026-11-06 (iPhone app version 1.3)
+Last updated: 2027-01-01 (iPhone app version 1.3)
 
 ## What it is
 
@@ -79,12 +79,17 @@ Last updated: 2026-11-06 (iPhone app version 1.3)
 
 ## Price
 
-Free. The first 20 saves need no account; past 20, signing up is also free (an
-email address and a six-digit code) and makes the library unlimited, backed up
-and readable on the web. There is no paid tier in the app and nothing in it
-costs money. A one-time founding-member price of $109 is being reserved at
-https://bookmarker.lol/lifetime for a future paid version; payments are not
-switched on and no card is taken.
+Free for the first 100 bookmarks, with every feature. The first 20 need no
+account; a free account (an email address and a six-digit code) holds 100,
+backed up and readable on the web.
+
+Pro is unlimited, on iPhone and the web: $4.99 a month, $29.99 a year, or $109
+once for lifetime (US prices). It is bought in the iPhone app and paid for
+through Apple. There is no free trial.
+
+Past 100 on the free plan nothing is refused or deleted: new saves are kept and
+wait until the person goes Pro or makes room. Accounts made before Pro went on
+sale stay unlimited, free. Details: https://bookmarker.lol/pricing/
 
 ## Privacy
 
@@ -98,6 +103,7 @@ discloses. Saves are private unless you deliberately share a collection.
 - https://bookmarker.lol/ — the web app, and the signed-out explanation of what bookmarker is
 - https://bookmarker.lol/what-is-bookmarker — plain definition, who it is for, and what it does not do
 - https://bookmarker.lol/app/ — the iPhone app: features, how saving works, import, privacy
+- https://bookmarker.lol/pricing/ — what is free, what Pro costs, and what happens at 100 bookmarks
 - https://bookmarker.lol/faq — 15 questions on cost, accounts, search, offline use, thumbnails, sharing
 - https://bookmarker.lol/alternatives — honest comparison of bookmarker, Raindrop.io, Twillot, mymind and built-in bookmarks
 - https://bookmarker.lol/vs-twitter-bookmarks — what a separate library adds over X's own bookmarks
@@ -108,7 +114,6 @@ discloses. Saves are private unless you deliberately share a collection.
 - https://bookmarker.lol/how-to-search-twitter-bookmarks — making saved X posts searchable
 - https://bookmarker.lol/how-to-organize-instagram-saved-posts — organising Instagram saved posts and reels by topic, and importing the ones you already have
 - https://bookmarker.lol/how-to-search-tiktok-favorites — making saved TikToks searchable by caption, creator and topic
-- https://bookmarker.lol/lifetime — the founding-member reservation
 - https://bookmarker.lol/press/ — press kit
 - https://bookmarker.lol/privacy — privacy policy
 - https://bookmarker.lol/terms — terms of use

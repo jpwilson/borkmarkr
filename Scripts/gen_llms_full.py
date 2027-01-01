@@ -24,6 +24,7 @@ PAGES = [
     ("/", "index.html", "Home and web app"),
     ("/what-is-bookmarker", "what-is-bookmarker.html", "What bookmarker is"),
     ("/app/", "app/index.html", "The iPhone app"),
+    ("/pricing/", "pricing/index.html", "Pricing"),
     ("/faq", "faq.html", "FAQ"),
     ("/alternatives", "alternatives.html", "Alternatives and competitors"),
     ("/vs-twitter-bookmarks", "vs-twitter-bookmarks.html", "Comparison"),
@@ -34,7 +35,6 @@ PAGES = [
     ("/how-to-search-twitter-bookmarks", "how-to-search-twitter-bookmarks.html", "Guide"),
     ("/how-to-organize-instagram-saved-posts", "how-to-organize-instagram-saved-posts.html", "Guide"),
     ("/how-to-search-tiktok-favorites", "how-to-search-tiktok-favorites.html", "Guide"),
-    ("/lifetime", "lifetime.html", "Founding-member reservation"),
     ("/palace/", "palace/index.html", "Bookmark Bay"),
     ("/press/", "press/index.html", "Press kit"),
     ("/privacy", "privacy.html", "Privacy policy"),
@@ -92,12 +92,12 @@ def main():
     out = [
         "# bookmarker — full text of every public page",
         "",
-        "bookmarker is a free bookmark manager for iPhone and the web that collects everything you save on",
+        "bookmarker is a bookmark manager for iPhone and the web that collects everything you save on",
         "Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files every save into a topic",
         "and subtopic automatically, and lets you search it again later.",
         "",
         "Home: %s/   Short version: %s/llms.txt" % (SITE, SITE),
-        "Generated from the committed HTML in docs/ by Scripts/gen_llms_full.py. Last updated: 2026-10-21.",
+        "Generated from the committed HTML in docs/ by Scripts/gen_llms_full.py. Last updated: 2027-01-01.",
         "",
     ]
     for path, rel, kind in PAGES:

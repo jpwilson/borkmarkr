@@ -20,7 +20,7 @@ write(
     "/vs-raindrop",
     "bookmarker vs Raindrop.io: which bookmark manager to pick",
     "Raindrop.io is the better web-article manager; bookmarker is built for posts you save in phone apps. "
-    "Compared on sources, search, archiving, platforms and price. Updated October 2026.",
+    "Compared on sources, search, archiving, platforms and price. Updated January 2027.",
     crumb="bookmarker vs Raindrop.io",
     ogtype="article",
     jsonld=[breadcrumb("bookmarker vs Raindrop.io", "/vs-raindrop"),
@@ -34,7 +34,7 @@ write(
 
 <p class="intro">Both are bookmark managers, and they are built for different halves of the problem.
 <a href="https://raindrop.io/" rel="nofollow noopener" target="_blank">Raindrop.io</a> is a mature, cross-platform
-manager for web pages, articles and research that you save from a browser. bookmarker is a free iPhone and web
+manager for web pages, articles and research that you save from a browser. bookmarker is an iPhone and web
 library for the posts you save inside Instagram, X, TikTok and YouTube, filed into topics automatically. If your
 saving happens in a browser, Raindrop is probably the better answer; if it happens in phone apps, bookmarker is.</p>
 
@@ -78,8 +78,6 @@ you can turn a set of saves into a shareable page at bookmarker.lol/c/&hellip; w
     subtopic and lets you correct it. With a few thousand saves, that difference is the whole product.</li>
   <li><strong>Two browse axes that cross.</strong> Topic and source app, each filtering the other.</li>
   <li><strong>Dated notes and revisit counts.</strong> Why you kept something, and whether you ever went back.</li>
-  <li><strong>Price.</strong> bookmarker is free, including the unlimited, backed-up library after a free email
-    sign-in.</li>
 </ul>
 
 <h2>Side by side</h2>
@@ -98,7 +96,7 @@ you can turn a set of saves into a shareable page at bookmarker.lol/c/&hellip; w
       <tr><td>Revisit tracking</td><td class="yes">Counts reopens</td><td>Not a documented feature</td></tr>
       <tr><td>Import your old saves</td><td class="yes">Browser bookmarks plus X, Instagram, TikTok, YouTube exports</td><td class="yes">Browser bookmarks and other managers</td></tr>
       <tr><td>Works offline</td><td class="yes">Yes, the iPhone library is local</td><td>Partly, depending on the app</td></tr>
-      <tr><td>Price</td><td class="yes">Free</td><td>Free plan plus a paid subscription (see <a href="https://raindrop.io/pricing" rel="nofollow noopener" target="_blank">raindrop.io/pricing</a>)</td></tr>
+      <tr><td>Price</td><td>Free for 100 bookmarks; <a href="/pricing/">Pro</a> from $4.99 a month</td><td>Free plan plus a paid subscription (see <a href="https://raindrop.io/pricing" rel="nofollow noopener" target="_blank">raindrop.io/pricing</a>)</td></tr>
     </tbody>
   </table>
 </div>
@@ -111,7 +109,7 @@ share-sheet-first.</p>
 <h2>The bottom line</h2>
 <p>Choose Raindrop.io if most of what you keep is web pages, you want them searchable to the word and archived,
 and you need Android, Windows or a browser extension. Choose bookmarker if most of what you keep is posts from
-social apps, you want them filed by topic without doing it yourself, and you want it free.</p>
+social apps, and you want them filed by topic without doing it yourself.</p>
 
 <p><a class="cta" href="/get/">Try bookmarker — free</a></p>
 <span class="cta-sub">See also <a href="/alternatives">all the alternatives</a>,
@@ -138,7 +136,7 @@ write(
 <p class="intro">Both tools exist because X's bookmark list becomes useless once it is long. They attack it from
 opposite ends. <a href="https://www.twillot.com/en" rel="nofollow noopener" target="_blank">Twillot</a> is a
 browser extension that reaches into X and pulls your entire bookmark, like and post history down into a local
-archive. bookmarker is a free iPhone and web library that takes new saves from <em>any</em> app — X, Instagram,
+archive. bookmarker is an iPhone and web library that takes new saves from <em>any</em> app — X, Instagram,
 TikTok, YouTube — and files them into topics. If your problem is "I already have 4,000 X bookmarks", Twillot is
 the more direct answer.</p>
 
@@ -180,8 +178,6 @@ often you have reopened something, and share a set of saves as a link with an op
   <li><strong>Browse by topic across sources.</strong> Your X thread and your Instagram reel about the same
     marathon end up in the same topic.</li>
   <li><strong>Dated notes and revisit counts.</strong></li>
-  <li><strong>Price.</strong> bookmarker is free, including the unlimited backed-up library after a free email
-    sign-in.</li>
 </ul>
 """ + SEARCH_TRUTH + """
 
@@ -200,7 +196,7 @@ often you have reopened something, and share a set of saves as a link with an op
       <tr><td>Media downloads</td><td class="no">No</td><td class="yes">Yes</td></tr>
       <tr><td>Save from a phone, inside the app you are in</td><td class="yes">Yes</td><td class="no">Desktop browser</td></tr>
       <tr><td>Dated notes / revisit counts</td><td class="yes">Yes</td><td>Not a documented feature</td></tr>
-      <tr><td>Price</td><td class="yes">Free</td><td>Free start plus paid plans (see <a href="https://www.twillot.com/en" rel="nofollow noopener" target="_blank">twillot.com</a>)</td></tr>
+      <tr><td>Price</td><td>Free for 100 bookmarks; <a href="/pricing/">Pro</a> from $4.99 a month</td><td>Free start plus paid plans (see <a href="https://www.twillot.com/en" rel="nofollow noopener" target="_blank">twillot.com</a>)</td></tr>
     </tbody>
   </table>
 </div>
@@ -237,7 +233,7 @@ write(
 
 <p class="intro">X has a bookmark button, it is free, and it is one tap. So why add anything? The short answer:
 X's bookmarks only ever hold X, and they tell you nothing about what you saved or whether you ever went back to
-it. bookmarker is a free iPhone and web library that holds your X saves <em>and</em> your Instagram, TikTok and
+it. bookmarker is an iPhone and web library that holds your X saves <em>and</em> your Instagram, TikTok and
 YouTube saves, files each one into a topic, and lets you search and annotate the lot.</p>
 
 <div class="callout"><p>X's bookmark features change, and some of them depend on a paid X Premium tier — bookmark
@@ -286,8 +282,8 @@ you control.</p>
     expiry of never, one day or ten days, and switch it off whenever.</li>
   <li><strong>Your old saves.</strong> Import X's data export, plus Instagram, TikTok, YouTube and browser
     bookmarks.</li>
-  <li><strong>It is free.</strong> First 20 saves with no account; a free email sign-in makes it unlimited and
-    backed up.</li>
+  <li><strong>A free start.</strong> 20 bookmarks with no account, 100 with a free one, backed up.
+    <a href="/pricing/">Pro</a> makes it unlimited.</li>
 </ul>
 """ + SEARCH_TRUTH + """
 <p>bookmarker also stores links rather than copies, so it does not rescue a deleted post — if that is what you
@@ -302,12 +298,12 @@ need, look at <a href="/vs-twillot">Twillot</a>, which archives X posts.</p>
       <tr><td>Nothing to install</td><td class="no">Needs the app or the web app</td><td class="yes">Already there</td></tr>
       <tr><td>Holds Instagram, TikTok, YouTube saves too</td><td class="yes">Yes</td><td class="no">X only</td></tr>
       <tr><td>Automatic topic filing</td><td class="yes">Yes, on every save</td><td class="no">No</td></tr>
-      <tr><td>Folders</td><td class="yes">Topics, subtopics and tags, free</td><td>Manual folders, a paid X Premium feature</td></tr>
+      <tr><td>Folders</td><td class="yes">Topics, subtopics and tags, on the free plan too</td><td>Manual folders, a paid X Premium feature</td></tr>
       <tr><td>Your own notes on a save</td><td class="yes">Dated notes</td><td class="no">No</td></tr>
       <tr><td>Tracks what you revisit</td><td class="yes">Yes</td><td class="no">No</td></tr>
       <tr><td>Share a curated set as one link</td><td class="yes">Yes, with an optional expiry</td><td class="no">No</td></tr>
       <tr><td>Keeps a copy if the post is deleted</td><td class="no">No — links only</td><td class="no">No</td></tr>
-      <tr><td>Price</td><td class="yes">Free</td><td class="yes">Free (some bookmark features need X Premium)</td></tr>
+      <tr><td>Price</td><td>Free for 100 bookmarks; <a href="/pricing/">Pro</a> from $4.99 a month</td><td class="yes">Free (some bookmark features need X Premium)</td></tr>
     </tbody>
   </table>
 </div>

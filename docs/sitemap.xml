@@ -5,87 +5,87 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://bookmarker.lol/</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/app/</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://bookmarker.lol/pricing/</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/what-is-bookmarker</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/faq</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/alternatives</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/vs-twitter-bookmarks</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/vs-raindrop</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/vs-twillot</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/vs-mymind</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/how-to-organize-twitter-bookmarks</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/how-to-search-twitter-bookmarks</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/how-to-organize-instagram-saved-posts</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/how-to-search-tiktok-favorites</loc>
-    <lastmod>2026-11-06</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://bookmarker.lol/lifetime</loc>
-    <lastmod>2026-10-21</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/palace/</loc>
@@ -95,19 +95,19 @@
   </url>
   <url>
     <loc>https://bookmarker.lol/press/</loc>
-    <lastmod>2026-10-21</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/privacy</loc>
-    <lastmod>2026-10-21</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://bookmarker.lol/terms</loc>
-    <lastmod>2026-10-21</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

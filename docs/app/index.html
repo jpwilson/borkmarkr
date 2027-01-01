@@ -333,7 +333,7 @@
     .form-msg.ok { color: var(--ink); font-weight: 500; }
     .form-msg.err { color: var(--destructive); font-weight: 500; }
     @media (max-width: 860px) { .get { grid-template-columns: 1fr; } .get > * { min-width: 0; } }
-    @media (max-width: 480px) { .field { flex-direction: column; } .field .btn { width: 100%; } .panel > .btn { width: 100%; white-space: normal; text-align: center; } }
+    @media (max-width: 480px) { .field { flex-direction: column; } .field .btn { width: 100%; } .store-row .btn { max-width: 100%; padding-inline: 1rem; white-space: normal; } .panel > .btn { width: 100%; white-space: normal; text-align: center; } }
 
     /* footer */
     .footer { border-top: 1px solid var(--hairline); padding-block: 2.5rem; }
@@ -387,7 +387,7 @@
     "https://bookmarker.lol/img/browse.png",
     "https://bookmarker.lol/img/search.png"
   ],
-  "description": "bookmarker is a free bookmark manager for iPhone that collects everything you save on Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files every save into a topic and subtopic automatically, and lets you search it again later.",
+  "description": "bookmarker is a bookmark manager for iPhone that collects everything you save on Instagram, X (Twitter), TikTok, YouTube and the open web into one library, files every save into a topic and subtopic automatically, and lets you search it again later.",
   "featureList": [
     "Save any link from any iPhone app through the share sheet, by pasting it, or in the web app",
     "Quick File: after each save, a dial of the seven likeliest topics with the best guess in the middle; one tap files it",
@@ -400,15 +400,46 @@
     "Import Instagram, TikTok, X and YouTube data exports and browser bookmarks (Pinterest too, in the web app)",
     "Share a set of saves as a link anyone can open",
     "Web app at bookmarker.lol with the same library",
-    "Works offline; the first 20 saves need no account"
+    "Works offline; the first 20 bookmarks need no account, and a free account holds 100"
   ],
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD",
-    "availability": "https://schema.org/InStock",
-    "url": "https://apps.apple.com/us/app/bookmarker-save-links-reels/id6799805479"
-  },
+  "offers": [
+    {
+      "@type": "Offer",
+      "name": "Free",
+      "price": "0",
+      "priceCurrency": "USD",
+      "description": "100 bookmarks with a free account, 20 without one",
+      "availability": "https://schema.org/InStock",
+      "url": "https://bookmarker.lol/pricing/"
+    },
+    {
+      "@type": "Offer",
+      "name": "Pro, monthly",
+      "price": "4.99",
+      "priceCurrency": "USD",
+      "description": "Unlimited bookmarks, billed every month",
+      "availability": "https://schema.org/InStock",
+      "url": "https://bookmarker.lol/pricing/"
+    },
+    {
+      "@type": "Offer",
+      "name": "Pro, yearly",
+      "price": "29.99",
+      "priceCurrency": "USD",
+      "description": "Unlimited bookmarks, billed every year",
+      "availability": "https://schema.org/InStock",
+      "url": "https://bookmarker.lol/pricing/"
+    },
+    {
+      "@type": "Offer",
+      "name": "Pro, lifetime",
+      "price": "109",
+      "priceCurrency": "USD",
+      "description": "Unlimited bookmarks, paid once",
+      "availability": "https://schema.org/InStock",
+      "url": "https://bookmarker.lol/pricing/"
+    }
+  ],
   "author": {
     "@type": "Person",
     "name": "Jean-Paul Wilson"
@@ -472,6 +503,7 @@
         <a href="#how">How it works</a>
         <a href="#import">Import</a>
         <a href="#privacy">Privacy</a>
+        <a href="/pricing/">Pricing</a>
         <a href="/faq">FAQ</a>
         <a href="/alternatives">Alternatives</a>
         <a href="/">Open the app</a>
@@ -494,7 +526,7 @@
           </a>
           <a class="btn btn-ghost" href="/">Try it on the web</a>
         </div>
-        <p class="fineprint"><span>Works offline</span><span>No account needed for your first 20 saves</span><span>No ads, no tracking</span></p>
+        <p class="fineprint"><span>Works offline</span><span>First 20 bookmarks need no account</span><span>No ads, no tracking</span></p>
       </div>
 
       <div class="hero-art">
@@ -694,7 +726,7 @@
         <div class="panel reveal">
           <p class="eyebrow">Get the app</p>
           <h2 class="h2" id="get-title">bookmarker for iPhone</h2>
-          <p class="muted">Free, and works without an account for your first 20 saves. After that, signing up is free too — an email and a six-digit code — and makes it unlimited, backed up, and readable on the web. On your iPhone, scan the code and tap the button.</p>
+          <p class="muted">Free for your first 100 bookmarks. The first 20 need no account; a free one, with an email and a six-digit code, takes you to 100, backed up and readable on the web. <a href="/pricing/">Pro</a> makes it unlimited. On your iPhone, scan the code and tap the button.</p>
           <div class="store-row">
             <a class="btn btn-primary" data-appstore href="https://apps.apple.com/app/id6799805479">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
@@ -723,14 +755,13 @@
       </div>
     </section>
 
-    <!-- ===== lifetime ===== -->
-    <section class="wrap section" id="lifetime" aria-labelledby="lifetime-title">
+    <!-- ===== pricing ===== -->
+    <section class="wrap section" id="pricing" aria-labelledby="pricing-title">
       <div class="panel reveal" style="text-align:center">
-        <p class="eyebrow">Founders price</p>
-        <h2 class="h2" id="lifetime-title">Own it forever — $109</h2>
-        <p class="muted" style="max-width:34rem;margin-left:auto;margin-right:auto">One payment, no subscription: the iPhone app, the web app, the AI filing, and every future feature. The founders price is capped at the first hundred people.</p>
-        <p><a class="btn btn-primary" href="/lifetime">Get lifetime access</a></p>
-        <p class="muted" style="font-size:.85em">Payments aren't live yet — this reserves your price. No card today.</p>
+        <p class="eyebrow">Pricing</p>
+        <h2 class="h2" id="pricing-title">Your first 100 are free</h2>
+        <p class="muted" style="max-width:34rem;margin-left:auto;margin-right:auto">Every feature, on iPhone and the web. Pro makes it unlimited: $4.99 a month, $29.99 a year, or $109 once.</p>
+        <p style="margin-top:1.5rem"><a class="btn btn-primary" href="/pricing/">See pricing</a></p>
       </div>
     </section>
   </main>
@@ -744,6 +775,7 @@
       <span class="made">Made by JP</span>
       <nav class="footer-links" aria-label="Footer">
         <a href="/what-is-bookmarker">What is bookmarker?</a>
+        <a href="/pricing/">Pricing</a>
         <a href="/faq">FAQ</a>
         <a href="/alternatives">Alternatives</a>
         <a href="/vs-twitter-bookmarks">vs X bookmarks</a>
