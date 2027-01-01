@@ -333,7 +333,7 @@
     .form-msg.ok { color: var(--ink); font-weight: 500; }
     .form-msg.err { color: var(--destructive); font-weight: 500; }
     @media (max-width: 860px) { .get { grid-template-columns: 1fr; } .get > * { min-width: 0; } }
-    @media (max-width: 480px) { .field { flex-direction: column; } .field .btn { width: 100%; } .store-row .btn { padding-inline: 1rem; } .panel > .btn { width: 100%; white-space: normal; text-align: center; } }
+    @media (max-width: 480px) { .field { flex-direction: column; } .field .btn { width: 100%; } .store-row .btn { max-width: 100%; padding-inline: 1rem; white-space: normal; } .panel > .btn { width: 100%; white-space: normal; text-align: center; } }
 
     /* footer */
     .footer { border-top: 1px solid var(--hairline); padding-block: 2.5rem; }
@@ -761,7 +761,7 @@
         <p class="eyebrow">Pricing</p>
         <h2 class="h2" id="pricing-title">Your first 100 are free</h2>
         <p class="muted" style="max-width:34rem;margin-left:auto;margin-right:auto">Every feature, on iPhone and the web. Pro makes it unlimited: $4.99 a month, $29.99 a year, or $109 once.</p>
-        <p><a class="btn btn-primary" href="/pricing/">See pricing</a></p>
+        <p style="margin-top:1.5rem"><a class="btn btn-primary" href="/pricing/">See pricing</a></p>
       </div>
     </section>
   </main>
