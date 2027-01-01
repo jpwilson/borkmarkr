@@ -2448,3 +2448,47 @@ The colour is in You. Interests only reordered Browse; people who chose some
 keep them, and nobody is asked any more. "Paste a link" opens the Add sheet once
 the tour is gone, and "I'll do it later" opens the Library. The clipboard is not
 read by itself, because iOS would put up a permission prompt nobody asked for.
+
+## The iPhone app counts what is used (feat/app-analytics)
+
+The owner, 31 December 2026: "I would like more analytics so we can see what
+people are doing on the app." Until now the app sent nothing, and the privacy
+page, the App Store description and the privacy label said so. All three change
+with the first version that carries this.
+
+- **No SDK.** `Core/UsageEvent` (what), `Core/Usage` (the queue and the
+  switch) and `App/UsageUpload` (PostHog's public batch endpoint, `URLSession`).
+  An SDK collects device details and builds profiles unless told not to, and
+  would be the app's first third-party code.
+- **Content can't be in an event, by type.** Events are built only by the
+  factories in `UsageEvent`, and none takes free text: a yes/no, a range, or a
+  case of a closed list. Topics people made are "custom".
+- **Seven built-in topics are sent as "private"** (health, mental health,
+  pregnancy and baby, beliefs, relationships, news and politics, money). Next
+  to an install number they are a fact about a person, of the kind Apple calls
+  Sensitive Info. The cost: we can't see how well those seven are guessed.
+- **A random install number, and no more.** Turning the switch off deletes it.
+  Never an account id, so the phone and the website cannot be joined up, and we
+  accept that one person on both counts twice. No person profile, no
+  geolocation, and `$ip` is sent as 0.0.0.0, because PostHog records the
+  sender's address when an event names none.
+- **On unless turned off**, with a switch in You › Privacy.
+- **The share sheet writes, the app sends.** The extension lives for seconds
+  under a memory cap, so it leaves each event as a small file in the App Group,
+  as it does a save. Someone who shares and never opens the app is therefore
+  invisible until they do; the events keep their own times.
+- **`bork_added` for a share comes from the inbox drain**, at the time it was
+  shared, because only the app knows whether it was new, first or over the
+  limit. Which app was shared from is the link's platform: iOS does not tell
+  an extension who opened it.
+- **The queue holds 500**, oldest dropped first. A batch refused outright (4xx)
+  is dropped, or it would block the rest for good.
+- **Never from a debug build or a simulator.** TestFlight and App Review do
+  send, marked `channel: test`.
+- **Names are the website's where the action is the same**, including "bork"
+  ones, and every event has `app: bookmarker-ios` because the project is
+  shared. Counts use new names (`library_range`): the website sends numbers,
+  and PostHog gives a property one type. A tap on a plan is `pro_plan_tapped`,
+  not `pro_plan_chosen`, which bookmarker.lol/pro sends for the same tap.
+
+Supersedes "The app sends nothing; the website counts" under bookmarker Pro.

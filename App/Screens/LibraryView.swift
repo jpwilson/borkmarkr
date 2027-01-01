@@ -168,7 +168,7 @@ struct LibraryView: View {
             if count < sortSnoozedAt { sortSnoozedAt = count }
         }
         .sheet(item: $detail) { bookmark in
-            DetailSheet(bookmark: bookmark)
+            DetailSheet(bookmark: bookmark, from: .library)
                 .environment(\.accent, accent)
         }
         .sheet(item: $triageDeck) { deck in
@@ -215,7 +215,7 @@ struct LibraryView: View {
         }
         .sheet(isPresented: $showingAuth) { [authMode] in
             if let account {
-                AuthSheet(account: account, mode: authMode)
+                AuthSheet(account: account, mode: authMode, from: .library)
                     .environment(\.accent, accent)
             }
         }
@@ -384,6 +384,7 @@ struct LibraryView: View {
         journey.bookmarkIDs = seed.bookmarkIDs
         context.insert(journey)
         try? context.save()
+        Usage.shared.record(.questCreated(from: .suggestion, bookmarks: journey.bookmarkIDs.count))
         Haptics.success()
         openJourney = journey
     }

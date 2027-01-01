@@ -12,6 +12,8 @@ import SwiftData
 /// What the edit wrote shows here as soon as it is written.
 struct DetailSheet: View {
     @Bindable var bookmark: Bookmark
+    /// Which screen it was opened from, for `Usage`.
+    let from: UsageEvent.OpenedFrom
 
     @Environment(\.accent) private var accent
     @Environment(\.modelContext) private var context
@@ -101,11 +103,12 @@ struct DetailSheet: View {
             }
             footerBar
         }
+        .recordsOnce(.bookmarkOpened(platform: bookmark.platform, from: from))
         .background(Tokens.paper)
         .presentationDetents([.large])
         .claySheet()
         .sheet(item: $nested) { other in
-            DetailSheet(bookmark: other).environment(\.accent, accent)
+            DetailSheet(bookmark: other, from: .creator).environment(\.accent, accent)
         }
         .sheet(isPresented: $showingSingleShare) {
             SingleShareSheet(bookmark:bookmark).environment(\.accent,accent)
@@ -524,6 +527,7 @@ struct DetailSheet: View {
         bookmark.deletedAt = .now
         bookmark.touch()
         try? context.save()
+        Usage.shared.record(.bookmarkDeleted(platform: bookmark.platform))
         dismiss()
     }
 }

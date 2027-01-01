@@ -89,7 +89,9 @@ switched on and no card is taken.
 ## Privacy
 
 The iPhone app asks for zero permissions and ships with no ad or analytics
-SDKs; the library lives on the device and works offline. The website uses
+SDKs; the library lives on the device and works offline. Versions after 1.5.1
+count which features get used, never what is saved, written or searched for,
+and a switch in the You tab turns that off. The website uses
 PostHog for product analytics with inputs masked, which the privacy policy
 discloses. Saves are private unless you deliberately share a collection.
 

@@ -11,6 +11,8 @@ struct AuthSheet: View {
     enum Mode { case signUp, signIn }
 
     @ObservedObject var account: Account
+    /// Which screen asked, for `Usage`.
+    let from: UsageEvent.AuthWhere
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accent) private var accent
@@ -29,8 +31,9 @@ struct AuthSheet: View {
 
     enum Stage { case email, code, password, done }
 
-    init(account: Account, mode: Mode = .signUp) {
+    init(account: Account, mode: Mode = .signUp, from: UsageEvent.AuthWhere) {
         _account = ObservedObject(wrappedValue: account)
+        self.from = from
         _mode = State(initialValue: mode)
     }
 
@@ -70,6 +73,20 @@ struct AuthSheet: View {
         .background(Tokens.paper)
         .presentationDetents([.medium, .large])
         .claySheet()
+        .recordsOnce(.authOpened(mode: usageMode, from: from))
+    }
+
+    private var usageMode: UsageEvent.AuthMode { mode == .signUp ? .signup : .signin }
+
+    private func usageReason(_ error: Error) -> UsageEvent.AuthFailure {
+        if Supabase.isUnknownAccount(error) { return .unknown_account }
+        return switch PlainError.kind(of: error) {
+        case .offline: .offline
+        case .timeout: .timeout
+        case .server: .server
+        case .cancelled: .cancelled
+        case .signedOut, .other: .rejected
+        }
     }
 
     /// The one field style: white, hairline, radius 14, ≥ 52 pt.
@@ -230,11 +247,14 @@ struct AuthSheet: View {
         defer { busy = false }
         do {
             try await account.sendCode(to: email, createIfNew: mode == .signUp)
+            Usage.shared.record(.codeRequested(mode: usageMode, resend: false))
             withAnimation(Motion.gentle) { stage = .code }
             startResendWait(30)
         } catch where Supabase.isUnknownAccount(error) {
+            Usage.shared.record(.codeRequestFailed(mode: usageMode, resend: false, reason: .unknown_account))
             message = "No account with that email yet. Tap Sign up and we'll make one."
         } catch {
+            Usage.shared.record(.codeRequestFailed(mode: usageMode, resend: false, reason: usageReason(error)))
             message = plain(error, doing: "send the code",
                             otherwise: "Couldn't send the code. Check the email and try again.")
         }
@@ -247,10 +267,12 @@ struct AuthSheet: View {
         defer { busy = false }
         do {
             try await account.sendCode(to: email, createIfNew: mode == .signUp)
+            Usage.shared.record(.codeRequested(mode: usageMode, resend: true))
             code = ""
             resent = true
             startResendWait(30)
         } catch {
+            Usage.shared.record(.codeRequestFailed(mode: usageMode, resend: true, reason: usageReason(error)))
             message = plain(error, doing: "send a new code",
                             otherwise: "Couldn't send a new code yet. Wait a moment and try again.")
             startResendWait(10)
@@ -288,9 +310,11 @@ struct AuthSheet: View {
         defer { busy = false }
         do {
             try await account.verify(code: code, email: email)
+            Usage.shared.record(.authFinished(mode: usageMode, from: from))
             Haptics.success()
             withAnimation(Motion.gentle) { stage = .done }
         } catch {
+            Usage.shared.record(.codeRefused(mode: usageMode, reason: usageReason(error)))
             message = plain(error, doing: "check the code",
                             otherwise: "That code didn't work. Check it, or send a new one.")
         }

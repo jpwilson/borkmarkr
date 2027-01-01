@@ -121,8 +121,8 @@ enum ShareInput {
 /// What the last run of the Share Extension did, left in the App Group so the
 /// app can say so. One entry, overwritten on every run — a breadcrumb for
 /// "it didn't work" reports from someone who can't screenshot an extension
-/// that has already closed, not a log and not analytics.
-enum ShareOutcome: String, Sendable {
+/// that has already closed, not a log. (`Usage` counts outcomes separately.)
+enum ShareOutcome: String, CaseIterable, Sendable {
     case saved, cancelled, timeout, noLink, couldntSave
 
     static let key = "lastShareOutcome"

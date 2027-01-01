@@ -188,7 +188,7 @@ struct BrowseView: View {
                 TopicPickerSheet(categoryID: $pickerCategory, subcategory: $pickerSub)
                     .environment(\.accent, accent)
             }
-            .sheet(item: $detail) { DetailSheet(bookmark: $0).environment(\.accent, accent) }
+            .sheet(item: $detail) { DetailSheet(bookmark: $0, from: .search).environment(\.accent, accent) }
         }
         .onChange(of: pendingTopic) { _, value in
             guard let value else { return }
@@ -213,6 +213,15 @@ struct BrowseView: View {
             guard !Task.isCancelled else { return }
             debounced = query
             updateRelated()
+            // Counted once they have stopped typing, as on the website. What
+            // was typed stays here.
+            try? await Task.sleep(for: .milliseconds(1000))
+            guard !Task.isCancelled, isSearching else { return }
+            let found = results
+            let shown = Set(found.map(\.id))
+            Usage.shared.record(.searchPerformed(
+                results: found.count, related: related.contains { !shown.contains($0.id) },
+                scoped: !scopes.isEmpty || !sources.isEmpty))
         }
         // Keyed on which topics exist, not on which have art. Creating a
         // topic re-fires this — which is what makes a brand new topic draw
@@ -381,6 +390,7 @@ struct BrowseView: View {
                 get: { axis },
                 set: { option in
                     path = NavigationPath()
+                    if option != axis { Usage.shared.record(.browseAxis(option)) }
                     axis = option
                 }
             ),

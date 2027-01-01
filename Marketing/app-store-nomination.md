@@ -39,7 +39,7 @@ bookmarker is a solo effort — one developer, building every part of the produc
 ## Helpful Details
 
 ```
-Privacy: bookmarker requests zero permissions — no location, contacts, camera, photos, tracking or notifications. There are no ads, no ad SDKs, no analytics SDKs, and no third-party SDKs of any kind in the app; the only network calls are to our own backend, and only when a user is signed in for optional cloud backup/sync. Every feature works fully offline and signed out.
+Privacy: bookmarker requests zero permissions — no location, contacts, camera, photos, tracking or notifications. There are no ads, no ad SDKs, no analytics SDKs, and no third-party SDKs of any kind in the app. After 1.5.1 the app counts which features get used (never content, never linked to an account), with a switch in the You tab to turn it off. Other calls are link previews and our own backend, the latter only for optional cloud backup/sync. Every feature works fully offline and signed out.
 
 Accessibility: the interface holds WCAG AA contrast (4.5:1 minimum) on every piece of informational text, and every tappable control meets Apple's 44pt minimum hit target — both audited and documented in the app's own engineering decisions log (DECISIONS.md) as deliberate departures from an initial design that fell short on both.
 

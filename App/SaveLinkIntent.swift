@@ -31,7 +31,9 @@ struct SaveLinkIntent: AppIntent {
         }
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         let caption = trimmed == url.absoluteString ? nil : trimmed
-        try Store.enqueue(BookmarkDraft.handedOver(url: url, caption: caption))
+        var draft = BookmarkDraft.handedOver(url: url, caption: caption)
+        draft.fromShortcut = true
+        try Store.enqueue(draft)
         return .result(dialog: "Saved. It's in your library.")
     }
 

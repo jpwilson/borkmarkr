@@ -50,6 +50,12 @@ enum ReviewPrompter {
         defaults.set(Date.now, forKey: firstLaunchKey)
     }
 
+    /// Whole days since this install first ran; 0 before `recordLaunch`.
+    static var daysInstalled: Int {
+        guard let first = UserDefaults.standard.object(forKey: firstLaunchKey) as? Date else { return 0 }
+        return max(0, Int(Date.now.timeIntervalSince(first) / 86_400))
+    }
+
     /// A found-it moment happened. Decides whether it counts, whether the guards
     /// allow an ask, and asks.
     static func reached(_ moment: Moment, _ request: RequestReviewAction) {

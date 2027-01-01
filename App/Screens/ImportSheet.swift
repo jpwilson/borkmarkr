@@ -57,6 +57,7 @@ struct ImportSheet: View {
         }
         .presentationDetents([.large])
         .claySheet()
+        .recordsOnce(.importOpened)
     }
 
     // MARK: Pick
@@ -250,6 +251,7 @@ struct ImportSheet: View {
 
             guard let data = try? Data(contentsOf: file) else {
                 error = "Couldn't open that file."
+                Usage.shared.record(.importFailed(.unreadable))
                 return
             }
 
@@ -258,10 +260,12 @@ struct ImportSheet: View {
 
             guard !parsed.candidates.isEmpty else {
                 error = "No links in that file. If it's a zip, unzip it first and pick the .json or .html inside."
+                Usage.shared.record(.importFailed(.no_links))
                 return
             }
 
             outcome = parsed
+            Usage.shared.record(.importParsed(format: parsed.format, count: parsed.candidates.count))
             withAnimation(.easeOut(duration: 0.2)) { stage = .reviewing }
         }
     }
@@ -271,6 +275,7 @@ struct ImportSheet: View {
         Task { @MainActor in
             let total = max(1, outcome.candidates.count)
             var count = 0
+            let isFirst = Store.isEmpty(context)
 
             for (index, candidate) in outcome.candidates.enumerated() {
                 let platform = Platform.detect(from: candidate.url)
@@ -309,6 +314,7 @@ struct ImportSheet: View {
 
             try? context.save()
             imported = count
+            Usage.shared.record(.importDone(format: outcome.format, count: count, isFirst: isFirst))
             progress = 1
             withAnimation(.easeOut(duration: 0.25)) { stage = .done }
         }

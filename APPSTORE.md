@@ -6,6 +6,27 @@ claim is the most common avoidable rejection.
 
 ---
 
+## The version after 1.5.1: usage data, do these together
+
+That version is the first to send usage data (DECISIONS.md, "The iPhone app
+counts what is used"). None of this applies to 1.5.1, which sends nothing.
+
+1. **The website first.** `docs/privacy.html` must be live before the build is
+   submitted. It is once the pull request is merged.
+2. **App Privacy**: change it as written under "App Privacy" below. The label is
+   per app, not per version: publish it when that version goes live, and no
+   later than that. Publishing early only over-declares.
+3. **Description**: the line `No ads. No tracking. No analytics.` must go. The
+   new ending of that paragraph is in "Description" below.
+4. **App Review notes**: add PostHog to EXTERNAL SERVICES, as below.
+5. **What's New**: say it plainly, because earlier versions promised the
+   opposite:
+```
+- The app now counts which features get used, so we know what to fix. It never sends what you save, write or search for, or who you are. To turn it off: You, then Share usage data.
+```
+
+---
+
 ## 1.5.1: paste these into the new version
 
 Name stays `Bookmarker: Save Links & Reels`.
@@ -345,7 +366,7 @@ BRING THE THOUSANDS YOU ALREADY HAVE
 Import your browser bookmarks, or your data export from X, Instagram, TikTok or YouTube. Years of saves become a sorted, searchable library in one step. That's the moment it clicks.
 
 YOURS, AND ONLY YOURS
-bookmarker stores links, not content — opening a save takes you to the original post, in the app it came from. Everything works offline and lives on your phone. No account needed for your first 20 saves; after that, sign up with just an email and no password for unlimited saves, backed up and on the web. Your bookmarks are always private — never sold, never visible to anyone else unless you choose to share a collection. No ads. No tracking. No analytics.
+bookmarker stores links, not content — opening a save takes you to the original post, in the app it came from. Everything works offline and lives on your phone. No account needed for your first 20 saves; after that, sign up with just an email and no password for unlimited saves, backed up and on the web. Your bookmarks are always private — never sold, never visible to anyone else unless you choose to share a collection. No ads, and no tracking you across other apps. The app counts which features get used, never what you save, and you can turn that off.
 
 Your saves were never the problem. Finding them was.
 ```
@@ -409,6 +430,7 @@ EXTERNAL SERVICES
 - Resend: delivers the sign-in code emails from hello@bookmarker.lol.
 - OpenRouter → Anthropic Claude: for a signed-in user's saves, the link's URL, title and the post's public caption/description (author, hashtags) are sent from our server to suggest a topic and subtopic; "Highlights" summarises up to 40 recent titles/topics. Signed-out users get on-device filing only. No API key ships in the app; calls are server-side and capped per user per day.
 - Link previews are fetched directly from the saved page (its Open Graph tags).
+- PostHog (versions after 1.5.1): counts of which features are used, sent over HTTPS with no SDK. No content, no account details, a random per-install number, no advertising identifier. Off switch: You → Share usage data.
 - Website and privacy policy: https://bookmarker.lol (GitHub Pages).
 
 DEVICES TESTED
@@ -440,6 +462,35 @@ None requested — no location, contacts, camera, photos, tracking or notificati
 - Linked to the user: **Yes**
 - Used for tracking: **No**
 - Purpose: **App Functionality** only
+
+**Usage Data → Product Interaction** (from the version after 1.5.1)
+- Collected: Yes
+- Purpose: **Analytics** only
+- Linked to the user: **No**
+- Used for tracking: **No**
+
+**Identifiers → Device ID** (from the version after 1.5.1)
+- Collected: Yes
+- Purpose: **Analytics** only
+- Linked to the user: **No**
+- Used for tracking: **No**
+
+*(The clicks: App Privacy → Edit next to Data Types → tick **Product
+Interaction** under Usage Data and **Device ID** under Identifiers → Save. Then,
+for each: "Analytics" → Next → "No, … not linked to the user's identity" → "No,
+… not used for tracking" → Save. Then **Publish**.)*
+
+Why those two. Product Interaction is Apple's name for taps and launches. The
+random install number is ours and not the phone's, so "Device ID" is the
+cautious reading: Apple's definition is "the device's advertising identifier,
+or other device-level ID", and it has no type for an install number. "Not
+linked" is true only while nobody joins that number to an account, so the app
+must never send an account id or email with these events, and PostHog's
+`identify` must never be called for it.
+
+Still **No**: Search History (that a search happened is sent, never the words),
+Browsing History, and Sensitive Info (topics such as health or beliefs go out
+only as "private").
 
 ### Automatic filing & highlights — already covered above
 
@@ -474,12 +525,13 @@ take them to Instagram or YouTube. No content of anyone's is copied, stored or
 republished — which is exactly why this stays a low-risk feature.
 
 **Everything else** → Not Collected. Specifically say **No** to:
-Identifiers, Usage Data, Diagnostics, Location, Contacts, Browsing History,
-Search History, Purchases, Financial Info, Health, Sensitive Info.
+User ID, Advertising Data, Other Usage Data, Diagnostics, Location, Contacts,
+Browsing History, Search History, Purchases, Financial Info, Health, Sensitive Info.
 
 **Tracking** → **No**, the app does not track users. (There is no ad SDK, no
 analytics SDK, and no third-party SDK of any kind — the app uses only Apple
-frameworks.)
+frameworks. Counting our own app's use is not tracking in Apple's sense: that
+means joining it to other companies' data, or passing it to a data broker.)
 
 ---
 

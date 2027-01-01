@@ -74,8 +74,9 @@ struct SourcePage: View {
             .padding(.bottom, Tokens.sectionGap)
         }
         .background(Tokens.paper)
+        .recordsOnce(.sourceOpened(platform))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $detail) { DetailSheet(bookmark: $0).environment(\.accent, accent) }
+        .sheet(item: $detail) { DetailSheet(bookmark: $0, from: .source).environment(\.accent, accent) }
     }
 
     /// The mark, then the name in Bricolage with the count and what the

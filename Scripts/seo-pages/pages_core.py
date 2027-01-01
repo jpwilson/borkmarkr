@@ -193,7 +193,8 @@ FAQ = [
   you have signed in.</p>"""),
  ("Does bookmarker track me?",
   """<p>The iPhone app asks for zero permissions and ships with no ad or analytics SDKs; your library is on your
-  device. This website uses PostHog for product analytics and session replay with inputs masked, which the
+  device. Versions after 1.5.1 count which features get used, never what you save, write or search for, and a
+  switch in the You tab turns that off. This website uses PostHog for product analytics and session replay with inputs masked, which the
   <a href="/privacy">privacy policy</a> discloses. Your saves are never sold and are not visible to anyone else
   unless you deliberately share a collection.</p>"""),
 ]

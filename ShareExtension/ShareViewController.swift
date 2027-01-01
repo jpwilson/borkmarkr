@@ -202,6 +202,7 @@ final class ShareViewController: UIViewController {
     private func askWhereItGoes(saved draft: BookmarkDraft) {
         watchdog?.cancel()
         ShareOutcome.record(.saved, in: UserDefaults(suiteName: Store.appGroupID))
+        Usage.shared.record(.shareFinished(.saved))
         // The save is written: the fading card's Cancel must not undo the share.
         card.isUserInteractionEnabled = false
 
@@ -241,7 +242,7 @@ final class ShareViewController: UIViewController {
     private func close() {
         guard !done else { return }
         done = true
-        quickFile?.close()
+        closeFiling()
         extensionContext?.completeRequest(returningItems: nil)
     }
 
@@ -249,7 +250,16 @@ final class ShareViewController: UIViewController {
     /// untouched guess stays the app's, and nothing more is asked.
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        quickFile?.close()
+        closeFiling()
+    }
+
+    /// Closes the filing screen, and counts once how it was left: a tap on
+    /// the button gets here twice, a swipe once.
+    private func closeFiling() {
+        guard let session = quickFile else { return }
+        quickFile = nil
+        session.close()
+        if let event = session.state.filedEvent(in: .share) { Usage.shared.record(event) }
     }
 
     /// The one exit. Whichever of the save, the Cancel, the watchdog or a
@@ -262,6 +272,7 @@ final class ShareViewController: UIViewController {
         guard !done else { return }
         done = true
         ShareOutcome.record(outcome, in: UserDefaults(suiteName: Store.appGroupID))
+        Usage.shared.record(.shareFinished(outcome))
 
         if outcome == .cancelled {
             extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))

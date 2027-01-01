@@ -208,6 +208,7 @@ struct MissionsView: View {
         journey.bookmarkIDs = seed.bookmarkIDs
         context.insert(journey)
         try? context.save()
+        Usage.shared.record(.questCreated(from: .suggestion, bookmarks: journey.bookmarkIDs.count))
         Haptics.success()
         open = journey
     }
@@ -662,6 +663,7 @@ struct NewMissionSheet: View {
         mission.bookmarkIDs = seed?.bookmarkIDs ?? seedIDs
         context.insert(mission)
         try? context.save()
+        Usage.shared.record(.questCreated(from: .form, bookmarks: mission.bookmarkIDs.count))
         Haptics.success()
         dismiss()
     }
@@ -836,7 +838,8 @@ struct MissionDetailSheet: View {
                 }
                 Button("Cancel", role: .cancel) {}
             }
-            .sheet(item: $detail) { DetailSheet(bookmark: $0).environment(\.accent, accent) }
+            .sheet(item: $detail) { DetailSheet(bookmark: $0, from: .quest).environment(\.accent, accent) }
+            .recordsOnce(.questOpened(bookmarks: mission.bookmarkIDs.count))
             .onAppear {
                 draftThoughts = mission.detail ?? ""
                 #if DEBUG
@@ -857,6 +860,7 @@ struct MissionDetailSheet: View {
             Button(role: .destructive) {
                 mission.deletedAt = .now
                 try? context.save()
+                Usage.shared.record(.questDeleted)
                 dismiss()
             } label: {
                 footerIcon("trash", color: Tokens.destructive)

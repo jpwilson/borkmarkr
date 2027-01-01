@@ -113,11 +113,12 @@ struct TopicPage: View {
             .padding(.bottom, Tokens.sectionGap)
         }
         .background(Tokens.paper)
+        .recordsOnce(.topicOpened(UsageTopic(category.id)))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { EmptyView() }
         }
-        .sheet(item: $detail) { DetailSheet(bookmark: $0).environment(\.accent, accent) }
+        .sheet(item: $detail) { DetailSheet(bookmark: $0, from: .topic).environment(\.accent, accent) }
         .sheet(isPresented: $collecting) {
             CollectSheet(
                 bookmarks: visible,
@@ -477,8 +478,9 @@ struct UncategorisedPage: View {
             .padding(.bottom, Tokens.sectionGap)
         }
         .background(Tokens.paper)
+        .recordsOnce(.topicOpened(UsageTopic(nil)))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $detail) { DetailSheet(bookmark: $0).environment(\.accent, accent) }
+        .sheet(item: $detail) { DetailSheet(bookmark: $0, from: .topic).environment(\.accent, accent) }
         .sheet(isPresented: $sorting) {
             TriageSheet(deck: .unfiled, account: account)
                 .environment(\.accent, accent)

@@ -127,6 +127,7 @@ struct AddSheet: View {
     /// A typed link has paused: its page is being read and "Bork it" is on
     /// offer. Nothing is saved until it is tapped.
     @State private var typedReady = false
+    @State private var via = UsageEvent.Via.paste
 
     /// Borks that count against the signed-out limit. `allBookmarks` also
     /// feeds tag suggestions, where a waiting bork's tags are perfectly good
@@ -181,7 +182,7 @@ struct AddSheet: View {
         // Where they change the topic, add a note, or delete it — the sheet
         // they would have opened from the Library, opened from here instead.
         .sheet(item: $openingDuplicate) { bork in
-            DetailSheet(bookmark: bork).environment(\.accent, accent)
+            DetailSheet(bookmark: bork, from: .duplicate).environment(\.accent, accent)
         }
         .onAppear {
             prepare()
@@ -596,17 +597,18 @@ struct AddSheet: View {
     private func saveNow() {
         guard step == .paste, saved == nil, let link = PastedLink.firstURL(in: urlText) else { return }
         if link.absoluteString != urlText { urlText = link.absoluteString }
-        save(link)
+        save(link, via: .paste)
     }
 
     /// Tap 1 by "Bork it", under a typed link whose page has been read.
     private func saveTyped() {
         guard step == .paste, saved == nil, let url = parsedURL else { return }
-        save(url)
+        save(url, via: .typed)
     }
 
-    private func save(_ url: URL) {
+    private func save(_ url: URL, via: UsageEvent.Via) {
         urlFocused = false
+        self.via = via
         // Already in the library: the card that says so, never a silent merge.
         guard duplicate == nil else {
             withAnimation(.easeOut(duration: 0.22)) { step = .details }
@@ -665,7 +667,10 @@ struct AddSheet: View {
 
         do {
             didSave = true
+            let isFirst = Store.isEmpty(context)
             let bork = try Store.save(draft, in: context)
+            Usage.shared.record(.bookmarkAdded(platform: bork.platform, via: via, isFirst: isFirst,
+                                               duplicate: existing != nil))
             saved = bork
             createdHere = existing == nil
             let state = FilingHost.adding(
@@ -854,6 +859,7 @@ struct AddSheet: View {
     private func finish() {
         guard let filing, !filing.isClosed else { return dismiss() }
         let line = filing.done()
+        countFiling(filing)
         dismiss()
         onSaved(line, undo(filing))
         ReviewPrompter.reached(.borkSaved, requestReview)
@@ -863,7 +869,13 @@ struct AddSheet: View {
     /// stays the app's), with Undo.
     private func closeIfSwiped() {
         guard let filing, !filing.isClosed else { return }
-        onSaved(filing.dismissed(), undo(filing))
+        let line = filing.dismissed()
+        countFiling(filing)
+        onSaved(line, undo(filing))
+    }
+
+    private func countFiling(_ filing: FilingState) {
+        if let event = filing.filedEvent(in: .add) { Usage.shared.record(event) }
     }
 
     /// The toast's Undo: everything the screen changed goes back; a save made
@@ -871,8 +883,10 @@ struct AddSheet: View {
     private func undo(_ filing: FilingState) -> () -> Void {
         let created = createdHere
         let report = onSaved
+        let platform = saved?.platform ?? .web
         return {
             filing.undo()
+            if created { Usage.shared.record(.bookmarkRemoved(platform: platform)) }
             if created { report("Save removed", nil) }
         }
     }
@@ -884,6 +898,7 @@ struct AddSheet: View {
         bork.deletedAt = .now
         bork.touch()
         try? context.save()
+        Usage.shared.record(.bookmarkRemoved(platform: bork.platform))
         let store = context
         dismiss()
         onSaved("Save removed", {

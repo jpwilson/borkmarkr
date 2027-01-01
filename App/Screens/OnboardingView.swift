@@ -8,6 +8,8 @@ import SwiftUI
 /// anything. The colour is in You; the first save is now what the tour ends on.
 struct OnboardingView: View {
     let accent: AccentRamp
+    /// Asked for again from You.
+    var replay = false
     let onFinish: () -> Void
     /// "Paste a link", the last page's button: leaves the tour for the Add sheet.
     let onFirstSave: () -> Void
@@ -23,7 +25,7 @@ struct OnboardingView: View {
                 progressDots
                 Spacer()
                 if step < Self.lastStep {
-                    Button("Skip", action: onFinish)
+                    Button("Skip") { leave(.skip, onFinish) }
                         .font(.custom("Instrument Sans", size: 15, relativeTo: .subheadline).weight(.semibold))
                         .foregroundStyle(Tokens.inkSecondary)
                         .frame(minWidth: Tokens.minTapTarget, minHeight: Tokens.minTapTarget)
@@ -48,12 +50,18 @@ struct OnboardingView: View {
         // The shared buttons and chips read the accent from the environment;
         // the tour is shown before RootView sets it.
         .environment(\.accent, accent)
+        .recordsOnce(.tourStarted(replay: replay))
         .onAppear {
             #if DEBUG
             // `-onboardingPage 2` opens on the second page (pages count from 1).
             if let page = ScreenshotDefaults.onboardingPage { step = min(max(page - 1, 0), Self.lastStep) }
             #endif
         }
+    }
+
+    private func leave(_ how: UsageEvent.TourEnd, _ then: () -> Void) {
+        Usage.shared.record(.tourFinished(how: how, page: step + 1, replay: replay))
+        then()
     }
 
     private var progressDots: some View {
@@ -221,15 +229,15 @@ struct OnboardingView: View {
                 if step < Self.lastStep {
                     withAnimation(.easeOut(duration: 0.22)) { step += 1 }
                 } else {
-                    onFirstSave()
+                    leave(.first_save, onFirstSave)
                 }
             }
             .buttonStyle(.clayPrimary)
             if step == 0 {
-                Button("Already have an account? Sign in", action: onSignIn)
+                Button("Already have an account? Sign in") { leave(.sign_in, onSignIn) }
                     .buttonStyle(.clayQuiet)
             } else if step == Self.lastStep {
-                Button("I'll do it later", action: onFinish)
+                Button("I'll do it later") { leave(.later, onFinish) }
                     .buttonStyle(.clayQuiet)
             }
         }

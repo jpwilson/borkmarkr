@@ -342,6 +342,14 @@ struct SaveLimitReason: Identifiable, Equatable {
     static let add = SaveLimitReason(kind: .add)
     static let addSheet = SaveLimitReason(kind: .addSheet)
     static let waiting = SaveLimitReason(kind: .waiting)
+
+    var usage: UsageEvent.WallReason {
+        switch kind {
+        case .add: .add
+        case .addSheet: .add_sheet
+        case .waiting: .waiting
+        }
+    }
 }
 
 /// The wall. Shown when a save has nowhere to go, and never otherwise.
