@@ -120,13 +120,13 @@ struct RevisitView: View {
                     )
                 }
             }
-            .sheet(item: $detail) { DetailSheet(bookmark: $0).environment(\.accent, accent) }
+            .sheet(item: $detail) { DetailSheet(bookmark: $0, from: .revisit).environment(\.accent, accent) }
             .sheet(item: $openQuest) { quest in
                 MissionDetailSheet(mission: quest, account: account).environment(\.accent, accent)
             }
             .sheet(isPresented: $showingAuth) {
                 if let account {
-                    AuthSheet(account: account, mode: .signUp).environment(\.accent, accent)
+                    AuthSheet(account: account, mode: .signUp, from: .revisit).environment(\.accent, accent)
                 }
             }
             .sheet(isPresented: $showingInsights) {
@@ -155,6 +155,7 @@ struct RevisitView: View {
         .task(id: "\(bookmarks.count)-\(quests.count)-\(openTotal)") { await rebuild() }
         .sheet(isPresented: Binding(get: { goingThrough != nil }, set: { if !$0 { goingThrough = nil } })) {
             RevisitQueueSheet(bookmarks: goingThrough ?? [])
+                .recordsOnce(.revisitQueueOpened(count: goingThrough?.count ?? 0))
                 .environment(\.accent, accent)
         }
         .onAppear {
@@ -517,6 +518,6 @@ private struct NeverOpenedList: View {
         .background(Tokens.paper)
         .navigationTitle("Saved, never opened")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $detail) { DetailSheet(bookmark: $0).environment(\.accent, accent) }
+        .sheet(item: $detail) { DetailSheet(bookmark: $0, from: .revisit).environment(\.accent, accent) }
     }
 }

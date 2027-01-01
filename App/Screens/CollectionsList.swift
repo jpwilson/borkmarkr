@@ -47,9 +47,10 @@ struct CollectionsList: View {
         .presentationDetents([.large])
         .claySheet()
         .task(id: signedIn) { await load() }
+        .recordsOnce(.collectionsListOpened)
         .sheet(isPresented: $showingAuth) {
             if let account {
-                AuthSheet(account: account, mode: .signIn)
+                AuthSheet(account: account, mode: .signIn, from: .collection)
                     .environment(\.accent, accent)
             }
         }
@@ -143,6 +144,7 @@ struct CollectionsList: View {
                 if row.isOpen(), let url = row.url {
                     Button {
                         UIPasteboard.general.string = url
+                        Usage.shared.record(.collectionLinkCopied)
                         Haptics.tap()
                         withAnimation(Motion.gentle) { copiedID = row.id }
                     } label: {
@@ -384,7 +386,7 @@ struct SharedCollectionSheet: View {
         .task { await load() }
         .sheet(isPresented: $showingAuth) { [authMode] in
             if let account {
-                AuthSheet(account: account, mode: authMode)
+                AuthSheet(account: account, mode: authMode, from: .collection)
                     .environment(\.accent, accent)
             }
         }
@@ -618,6 +620,7 @@ struct SharedCollectionSheet: View {
             _ = await account.syncAndWait(context: context)
             Haptics.success()
             withAnimation(Motion.gentle) { saved = result }
+            Usage.shared.record(.collectionSaved(added: result.added))
             onSaved(result.added)
         } catch {
             #if DEBUG

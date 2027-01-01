@@ -166,6 +166,8 @@ enum Store {
         var saved = 0
         var waiting = 0
         var alreadyHad = 0
+        /// What `Usage` counts about each, at the time it was shared.
+        var events: [(event: UsageEvent, at: Date)] = []
     }
 
     /// Called by the app on launch and foreground. Drains every queued draft
@@ -187,6 +189,7 @@ enum Store {
 
         var result = Drain()
         var liveCount = self.liveCount(in: context)
+        var isEmpty = self.isEmpty(context)
 
         // Oldest share first, so a batch that crosses the limit fills the last
         // free slots in the order they were sent rather than in whatever order
@@ -211,8 +214,17 @@ enum Store {
             // a slot it is already occupying.
             let wasLive = isLive(Bookmark.stableID(for: draft.url), in: context)
 
+            let sharedAt = created(file)
             guard let bookmark = try? save(draft, in: context) else { continue }
             try? FileManager.default.removeItem(at: file)
+
+            let isFirst = isEmpty
+            isEmpty = false
+            defer {
+                result.events.append((.bookmarkAdded(
+                    platform: bookmark.platform, via: draft.fromShortcut == true ? .shortcut : .share,
+                    isFirst: isFirst, duplicate: wasLive, waiting: bookmark.isWaiting), sharedAt))
+            }
 
             guard !wasLive else {
                 result.alreadyHad += 1
@@ -282,6 +294,13 @@ enum Store {
             predicate: #Predicate { $0.deletedAt == nil && $0.waitingSince == nil }
         )
         return (try? context.fetchCount(descriptor)) ?? 0
+    }
+
+    /// Nothing saved at all, waiting or not.
+    @MainActor
+    static func isEmpty(_ context: ModelContext) -> Bool {
+        let descriptor = FetchDescriptor<Bookmark>(predicate: #Predicate { $0.deletedAt == nil })
+        return (try? context.fetchCount(descriptor)) == 0
     }
 
     @MainActor
@@ -534,6 +553,8 @@ struct BookmarkDraft: Codable, Sendable {
     /// everywhere else, and in older inbox files.
     var tagsRemoved: [String]? = nil
     var titleEdited: Bool? = nil
+    /// From the "Save a link" shortcut rather than the share sheet.
+    var fromShortcut: Bool? = nil
 }
 
 extension BookmarkDraft {

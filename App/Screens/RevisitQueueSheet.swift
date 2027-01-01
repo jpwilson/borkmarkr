@@ -149,6 +149,7 @@ struct RevisitQueueSheet: View {
         bookmark.deletedAt = .now
         bookmark.touch()
         try? context.save()
+        Usage.shared.record(.bookmarkDeleted(platform: bookmark.platform))
         // The next bork slides into this position; nothing to advance.
         withAnimation(Motion.gentle) { _ = removed.insert(bookmark.id) }
     }

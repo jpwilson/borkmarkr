@@ -101,6 +101,7 @@ struct CollectSheet: View {
         .presentationDetents([.large])
         .claySheet()
         .interactiveDismissDisabled(stage == .working)
+        .recordsOnce(.collectOpened(count: bookmarks.count))
         .task(id: signedIn) {
             await loadDisplayName()
             #if DEBUG
@@ -112,7 +113,7 @@ struct CollectSheet: View {
         }
         .sheet(isPresented: $showingAuth) { [authMode] in
             if let account {
-                AuthSheet(account: account, mode: authMode)
+                AuthSheet(account: account, mode: authMode, from: .collection)
                     .environment(\.accent, accent)
             }
         }
@@ -297,6 +298,7 @@ struct CollectSheet: View {
                     FilterChip(copied ? "Copied" : "Copy", isOn: copied,
                                symbol: copied ? "checkmark" : "doc.on.doc") {
                         UIPasteboard.general.string = created.url
+                        Usage.shared.record(.collectionLinkCopied)
                         Haptics.tap()
                         withAnimation(Motion.gentle) { copied = true }
                     }
@@ -429,6 +431,7 @@ struct CollectSheet: View {
             )
             let reply = try await Supabase.rpc("collection_create", bodyJSON: body, session: session)
             created = try CollectionShare.created(from: reply)
+            Usage.shared.record(.collectionCreated(count: ids.count))
             Haptics.success()
             withAnimation(Motion.gentle) { stage = .done }
             onCreated()

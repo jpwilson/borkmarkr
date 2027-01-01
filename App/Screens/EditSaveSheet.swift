@@ -96,13 +96,20 @@ struct EditSaveSheet: View {
     private func finish() {
         guard let filing, !filing.isClosed else { return dismiss() }
         let line = filing.done()
+        countFiling(filing)
         dismiss()
         onSaved(line, { filing.undo() })
     }
 
     private func closeIfSwiped() {
         guard let filing, !filing.isClosed else { return }
-        onSaved(filing.dismissed(), { filing.undo() })
+        let line = filing.dismissed()
+        countFiling(filing)
+        onSaved(line, { filing.undo() })
+    }
+
+    private func countFiling(_ filing: FilingState) {
+        if let event = filing.filedEvent(in: .edit) { Usage.shared.record(event) }
     }
 
     // MARK: All topics, new side quest

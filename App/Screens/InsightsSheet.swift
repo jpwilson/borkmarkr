@@ -43,6 +43,7 @@ struct InsightsSheet: View {
             }
         }
         .background(Tokens.paper)
+        .recordsOnce(.insightsOpened)
         .task(id: window) { await refresh() }
         .presentationDetents([.large])
         .claySheet()

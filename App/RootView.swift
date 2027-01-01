@@ -75,8 +75,13 @@ struct RootView: View {
     /// rather than in the Library because the + button, the Add sheet and a
     /// share that landed over the limit all raise the same one sheet.
     @State private var wall: SaveLimitReason?
+    /// What was tapped on the wall; nil when it was swiped away.
+    @State private var wallChoice: UsageEvent.WallChoice?
     @State private var showingWallAuth = false
     @State private var wallAuthMode: AuthSheet.Mode = .signUp
+    @State private var wallAuthFrom = UsageEvent.AuthWhere.wall
+    /// The tour was asked for again from You, so it isn't a first run.
+    @State private var replayingTour = false
     @State private var toast: String?
     /// "Undo" after a filing, "Sort" after shares arrive.
     @State private var toastAction: ToastAction?
@@ -151,7 +156,10 @@ struct RootView: View {
                     account: account
                 )
                 case .revisit: RevisitView(account: account)
-                case .you: YouView(onReplayTour: { hasOnboarded = false }, account: account)
+                case .you: YouView(onReplayTour: {
+                    replayingTour = true
+                    hasOnboarded = false
+                }, account: account)
                 }
             }
             // Pinned to the screen's width. A ZStack is as wide as its widest
@@ -227,12 +235,16 @@ struct RootView: View {
             TriageSheet(deck: deck, account: account)
                 .environment(\.accent, accent)
         }
-        .sheet(item: $wall) { _ in
+        .sheet(item: $wall, onDismiss: {
+            Usage.shared.record(.wallAnswered(wallChoice ?? .closed))
+            wallChoice = nil
+        }) { reason in
             SaveLimitWall(
                 liveCount: borkCount,
-                onSignUp: { wall = nil; presentWallAuth(.signUp) },
-                onSignIn: { wall = nil; presentWallAuth(.signIn) },
+                onSignUp: { wallChoice = .sign_up; wall = nil; presentWallAuth(.signUp) },
+                onSignIn: { wallChoice = .sign_in; wall = nil; presentWallAuth(.signIn) },
                 onMakeRoom: {
+                    wallChoice = .make_room
                     wall = nil
                     pendingSave = nil
                     tab = .library
@@ -246,10 +258,11 @@ struct RootView: View {
                     }
                 }
             )
+            .recordsOnce(.wallShown(reason.usage))
             .environment(\.accent, accent)
         }
-        .sheet(isPresented: $showingWallAuth) { [wallAuthMode] in
-            AuthSheet(account: account, mode: wallAuthMode)
+        .sheet(isPresented: $showingWallAuth) { [wallAuthMode, wallAuthFrom] in
+            AuthSheet(account: account, mode: wallAuthMode, from: wallAuthFrom)
                 .environment(\.accent, accent)
         }
         .sheet(item: $collectionRoute, onDismiss: announceCollectionSaves) { route in
@@ -276,12 +289,14 @@ struct RootView: View {
         .fullScreenCover(isPresented: .constant(!hasOnboarded), onDismiss: {
             // The Add sheet waits for the tour to be gone, or it is dropped.
             // A shared link that was waiting comes first.
+            replayingTour = false
             guard addsAfterTour else { return }
             addsAfterTour = false
-            if pendingCollection == nil, collectionRoute == nil { requestAdd() }
+            if pendingCollection == nil, collectionRoute == nil { requestAdd(afterTour: true) }
         }) {
             OnboardingView(
                 accent: accent,
+                replay: replayingTour,
                 onFinish: { hasOnboarded = true },
                 onFirstSave: {
                     addsAfterTour = true
@@ -291,7 +306,7 @@ struct RootView: View {
                     hasOnboarded = true
                     // A shared link waiting behind the tour comes first; its
                     // sheet has its own Sign in.
-                    if pendingCollection == nil { presentWallAuth(.signIn) }
+                    if pendingCollection == nil { presentWallAuth(.signIn, from: .tour) }
                 }
             )
             .environment(\.accent, accent)
@@ -391,6 +406,7 @@ struct RootView: View {
             drain()
             Store.admitWaiting(in: context, signedIn: account.isSignedIn)
             refreshBorkCount()
+            if scenePhase == .active { countVisit() }
             Task { await account.sync(context: context) }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -398,6 +414,8 @@ struct RootView: View {
             // Share Extension's next dial.
             if phase == .background {
                 QuickFileBridge.refreshSnapshot(context: context)
+                UsageVisit.left()
+                UsageUpload.shared.flushBeforeSuspending()
             }
             // The Share Extension queues saves while we're backgrounded; pick
             // them up the moment we're visible again.
@@ -407,6 +425,7 @@ struct RootView: View {
                 // in this one before it was backgrounded.
                 Store.admitWaiting(in: context, signedIn: account.isSignedIn)
                 refreshBorkCount()
+                countVisit()
                 Task { await account.sync(context: context) }
             }
         }
@@ -446,7 +465,17 @@ struct RootView: View {
         .onChange(of: pendingTopic) { _, value in
             if value != nil { tab = .browse }
         }
-        .onChange(of: tab) { _, _ in refreshBorkCount() }
+        .onChange(of: tab) { _, now in
+            refreshBorkCount()
+            Usage.shared.record(.tabSwitched(now))
+        }
+    }
+
+    /// Counts a visit (if it is one) and sends what was waiting, the share
+    /// sheet's events included.
+    private func countVisit() {
+        UsageVisit.opened(signedIn: account.isSignedIn, library: borkCount)
+        UsageUpload.shared.flush()
     }
 
     /// The + button, from the dock and from the empty Library.
@@ -463,15 +492,18 @@ struct RootView: View {
     /// count at twenty and put the wall straight back up on the next +: the
     /// one escape hatch the sheet offers did not work. `liveCount` counts in
     /// SQL, and this runs on a tap.
-    private func requestAdd() {
+    private func requestAdd(afterTour: Bool) {
         let live = Store.liveCount(in: context)
         borkCount = live
         if SaveLimit.shouldWall(liveCount: live, signedIn: account.isSignedIn) {
             wall = .add
         } else {
             showingAdd = true
+            Usage.shared.record(.addOpened(afterTour: afterTour))
         }
     }
+
+    private func requestAdd() { requestAdd(afterTour: false) }
 
     /// Present the link that was opened, once nothing is in the way. The
     /// wall, the Add sheet and the auth sheet all yield — someone tapped a
@@ -502,8 +534,9 @@ struct RootView: View {
         showToast(added == 1 ? "1 new bookmark" : "\(added) new bookmarks")
     }
 
-    private func presentWallAuth(_ mode: AuthSheet.Mode) {
+    private func presentWallAuth(_ mode: AuthSheet.Mode, from: UsageEvent.AuthWhere = .wall) {
         wallAuthMode = mode
+        wallAuthFrom = from
         // Let the wall finish dismissing; SwiftUI drops a presentation raised
         // into another sheet's transition.
         Task { @MainActor in
@@ -523,6 +556,7 @@ struct RootView: View {
 
     private func drain() {
         let result = Store.drainInbox(into: context, signedIn: account.isSignedIn)
+        for entry in result.events { Usage.shared.record(entry.event, at: entry.at) }
         // The Share Extension ranks from a snapshot of your filings; the
         // shares just drained may have been filed on its dial.
         QuickFileBridge.scheduleSnapshot(context: context)

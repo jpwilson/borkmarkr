@@ -527,7 +527,7 @@ Offline by defaultEvery feature works without an account or a connection. Your l
 
 Optional sign-inWant backup and sync? Sign in with your email and a six-digit code. No password to create.
 
-No ads, no trackingThe app asks for zero permissions and has no ad or analytics SDKs. It stores links, not content — opening a bork sends you to the original post.
+No ads, no trackingThe app asks for zero permissions and has no ad or analytics SDKs. Newer versions count which features get used, never what you save, and one switch turns that off. It stores links, not content — opening a bork sends you to the original post.
 
 Read the privacy policy
 
@@ -739,7 +739,8 @@ you have signed in.
 ### Does bookmarker track me?
 
 The iPhone app asks for zero permissions and ships with no ad or analytics SDKs; your library is on your
-device. This website uses PostHog for product analytics and session replay with inputs masked, which the
+device. Versions after 1.5.1 count which features get used, never what you save, write or search for, and a
+switch in the You tab turns that off. This website uses PostHog for product analytics and session replay with inputs masked, which the
 privacy policy discloses. Your saves are never sold and are not visible to anyone else
 unless you deliberately share a collection.
 
@@ -2765,7 +2766,7 @@ Get the app
 
 ## bookmarker — Privacy Policy
 
-Last updated 23 December 2026
+Last updated 31 December 2026
 
 bookmarker saves links you choose to save. This policy describes what is stored, where, and who can see it.
 
@@ -2789,13 +2790,25 @@ Signing in is how we verify who you are. We use your email address to identify y
 
 - No advertising, and no advertising identifiers.
 
-- No analytics or tracking SDKs in the iPhone app.
+- No analytics or tracking company’s code inside the iPhone app. Versions after 1.5.1 count which features are used, without your content and without your name, and you can turn that off: see “How the iPhone app is used” below.
 
 - No selling or sharing of your data with anyone.
 
 - No tracking you across other apps or websites.
 
 - No access to your contacts, photos, location, or microphone.
+
+### How the iPhone app is used
+
+Versions of the iPhone app up to and including 1.5.1 send no usage data. Later versions count what people do in the app, so we can see what works and what gets in the way: for example, that the welcome tour was finished, that a link was saved from TikTok with the share sheet, that our suggested topic was changed, or that a search found something.
+
+What is sent is the name of the action and a few broad details: which platform a link came from, which of our built-in topics it was filed under, a yes or no, a rough range such as “11 to 20 bookmarks”, the time, and the app’s version. Topics you made yourself are only ever called “custom”, and built-in topics that could say something personal, such as health, beliefs or pregnancy, are only ever called “private”.
+
+What is never sent: links, titles, captions, notes, tags, the names of your own topics, side quests or collections, what you search for, your email address, or your account ID. Each installation has a random number, so that we can tell ten people doing something once from one person doing it ten times. It is not Apple’s advertising identifier, it is not connected to your account, and it is not used to follow you in other apps or on websites, ours included.
+
+The counts are kept by PostHog, in the United States, on our behalf. We ask PostHog not to build a profile of you, not to look up where you are, and not to record your IP address with them. They are not used for advertising, and they are not sold or shared.
+
+To stop it, turn off “Share usage data” in the You tab. Nothing more is sent, anything waiting to be sent is deleted, and the random number is thrown away. Because the counts are not connected to your account, we cannot look up or delete the ones already sent for a particular person.
 
 ### Automatic filing
 
@@ -2813,7 +2826,7 @@ If you are signed in, the app can summarise what you have been saving lately. To
 
 ### Checking the AI’s work
 
-Every request our server sends to an AI model — to file a link, write your library highlights, name or sum up a side quest, or draw a picture for a topic you made — is logged with Langfuse, a service that keeps these logs for us. Each entry holds what was sent, such as the link and its title or caption, and the answer that came back (for a picture, just its file type and size), along with how long it took and what it cost. We use the log to check the quality and the cost of the AI features — whether links are being filed in the right place, for example — and for nothing else.
+Every request our server sends to an AI model — to file a link, write your library highlights, name or sum up a side quest, or draw a picture for a topic you made — is logged with Langfuse, a service that keeps these logs for us. Each entry holds what was sent, such as the link and its title or caption, and the answer that came back (for a picture, just its file type and size), along with how long it took and what it cost. We use the log to check the quality and the cost of the AI features — whether links are being filed in the right place, for example — and for nothing else. The language model provider we use also reports the size, speed, cost and success of each request to PostHog, without what was sent or what came back, and without who asked.
 
 The log holds no account details: not your email address, not your account ID, and not your IP address, so an entry does not say whose request it was. For the same reason, entries cannot be looked up by account, and deleting your account does not remove ones already logged. The log is not used for advertising, and it is not sold or shared.
 

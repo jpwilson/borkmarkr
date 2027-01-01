@@ -724,6 +724,7 @@ struct TopicPickerSheet: View {
         if canAdd(formatted, to: topic) {
             context.insert(CustomSubtopic(categoryID: topic.id, name: formatted))
             try? context.save()
+            Usage.shared.record(.subtopicAdded)
             Haptics.success()
         } else {
             Haptics.tap()
@@ -778,6 +779,7 @@ struct TopicPickerSheet: View {
         let topic = CustomTopic(name: formatted, hue: CustomTopic.nextHue(existing: customTopics))
         context.insert(topic)
         try? context.save()
+        Usage.shared.record(.topicCreated)
         choice = Choice(topicID: topic.id, subtopic: nil)
         expanded = topic.id
         showMade(topic.id)

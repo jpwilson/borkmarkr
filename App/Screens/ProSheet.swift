@@ -9,10 +9,10 @@ import SwiftUI
 /// footnote says exactly that, so nobody thinks they have just bought
 /// something.
 ///
-/// The app sends nothing itself. Its listing promises "No ads. No tracking.
-/// No analytics.", so the counting is the website's. And Safari rather than
-/// an in-app browser, because the age-rating answers rely on there being
-/// none.
+/// Who reserves a price is the website's to count. The app counts only that
+/// this sheet was seen and which plan was tapped (`Usage`), and only with
+/// "Share usage data" on. And Safari rather than an in-app browser, because
+/// the age-rating answers rely on there being none.
 ///
 /// Two doors, told apart by `from` in the link: the Library at 100, 250 and
 /// 500 borks (`ProNudge`), and the You tab's row.
@@ -59,6 +59,7 @@ struct ProSheet: View {
         .background(Tokens.paper)
         .presentationDetents([.height(height)])
         .claySheet()
+        .recordsOnce(.proOpened(from: origin))
     }
 
     private var header: some View {
@@ -83,6 +84,7 @@ struct ProSheet: View {
     /// Opens the plan's page in Safari and closes the sheet.
     private func planButton(_ plan: Plan) -> some View {
         Button {
+            Usage.shared.record(.proPlanTapped(plan, from: origin))
             openURL(plan.link(from: origin))
             dismiss()
         } label: {
@@ -97,7 +99,7 @@ struct ProSheet: View {
 extension ProSheet {
     /// Which door the sheet was opened from. The website counts it beside
     /// the plan; `web-you` and `web-milestone` are its own.
-    enum Origin: String {
+    enum Origin: String, CaseIterable {
         case milestone = "app-milestone"
         case you = "app-you"
     }

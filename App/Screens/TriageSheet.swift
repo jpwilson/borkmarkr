@@ -155,6 +155,7 @@ struct TriageSheet: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .background(Tokens.paper.ignoresSafeArea())
+        .recordsOnce(.sortOpened)
         .presentationDetents([.large])
         .claySheet()
         .onAppear(perform: start)
@@ -672,6 +673,13 @@ struct TriageSheet: View {
         card.filingSource = "user"
         card.touch()
         try? context.save()
+        let verdict = before.source == "user" ? UsageEvent.Verdict.own
+            : .init(guessed: before.categoryID, chosen: candidate.categoryID)
+        Usage.shared.record(.bookmarkFiled(
+            in: .sort, how: .done, platform: card.platform, verdict: verdict,
+            topic: UsageTopic(candidate.categoryID),
+            guessed: UsageTopic(verdict == .own ? nil : before.categoryID),
+            tagsEdited: false, note: card.hasNote))
 
         picks.append(FilingHistoryItem(categoryID: candidate.categoryID, subcategory: candidate.subcategory,
                                        author: card.author, url: card.url, at: .now))
@@ -713,6 +721,7 @@ struct TriageSheet: View {
         card.deletedAt = .now
         card.touch()
         try? context.save()
+        Usage.shared.record(.bookmarkDeleted(platform: card.platform))
         handled.insert(card.id)
         history.append(.removed(card))
         withAnimation(.easeOut(duration: 0.18)) { position += 1 }

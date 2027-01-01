@@ -13,6 +13,7 @@ enum BorkOpener {
         // library is as blind as the platform bookmarks it replaces.
         bookmark.markOpened()
         try? context.save()
+        Usage.shared.record(.originalOpened(platform: bookmark.platform))
         openURL(url)
     }
 }
@@ -135,5 +136,6 @@ private struct BorkActionsModifier: ViewModifier {
         bookmark.deletedAt = .now
         bookmark.touch()
         try? context.save()
+        Usage.shared.record(.bookmarkDeleted(platform: bookmark.platform))
     }
 }

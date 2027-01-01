@@ -14,6 +14,9 @@ struct YouView: View {
     /// the Share Extension is the one that reads it.
     @AppStorage(QuickFileSettings.askAfterShareKey, store: QuickFileSettings.store)
     private var askAfterShare = true
+    /// Also in the App Group: the Share Extension obeys it (`Usage`).
+    @AppStorage(Usage.sharingKey, store: Usage.sharedDefaults)
+    private var sharesUsage = true
 
     @Query(filter: #Predicate<Bookmark> { $0.deletedAt == nil })
     private var bookmarks: [Bookmark]
@@ -55,6 +58,7 @@ struct YouView: View {
                 collectionsBlock
                 appearance
                 spreadTheWord
+                privacy
                 help
             }
             .padding(.horizontal, Tokens.gutter)
@@ -71,7 +75,7 @@ struct YouView: View {
             ImportSheet { _ in }.environment(\.accent, accent)
         }
         .sheet(isPresented: $showingAuth) { [authMode] in
-            AuthSheet(account: account, mode: authMode).environment(\.accent, accent)
+            AuthSheet(account: account, mode: authMode, from: .you).environment(\.accent, accent)
         }
         .confirmationDialog("Delete your account?", isPresented: $confirmingDelete,
                             titleVisibility: .visible) {
@@ -148,7 +152,10 @@ struct YouView: View {
                                   ? Tokens.inkSecondary : Tokens.destructive)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Sign out") { account.signOut() }
+                    Button("Sign out") {
+                        account.signOut()
+                        Usage.shared.record(.signedOut)
+                    }
                         .buttonStyle(.clayQuiet)
             }
             .padding(.vertical, -8)
@@ -213,6 +220,7 @@ struct YouView: View {
         defer { deletingAccount = false }
         do {
             try await account.deleteAccount()
+            Usage.shared.record(.accountDeleted)
             Haptics.success()
         } catch {
             #if DEBUG
@@ -484,6 +492,40 @@ struct YouView: View {
                 .buttonStyle(PressableStyle())
             }
             .cardSurface(radius: Tokens.cardRadius)
+        }
+    }
+
+    // MARK: Privacy
+
+    /// Off stops it at once and throws away whatever was waiting to be sent.
+    private var privacy: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            YouSectionLabel("Privacy")
+            Toggle(isOn: $sharesUsage.animation(.easeOut(duration: 0.18))) {
+                HStack(spacing: 12) {
+                    YouRowWell(symbol: "chart.bar")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Share usage data")
+                            .textRole(.cardTitle, color: Tokens.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(sharesUsage
+                             ? "Which features get used. Never what you save, write or search for, or who you are"
+                             : "Off. Nothing about how you use the app is sent")
+                            .textRole(.meta)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .tint(accent.base)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: Tokens.slimRowHeight)
+            .cardSurface(radius: Tokens.cardRadius)
+            .accessibilityIdentifier("share-usage-data")
+            .onChange(of: sharesUsage) { _, on in
+                Haptics.select()
+                if !on { UsageUpload.shared.stop() }
+            }
         }
     }
 
