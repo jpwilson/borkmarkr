@@ -9,7 +9,7 @@
 .p-hero p { font-size: clamp(16px, 2vw, 19px); line-height: 1.45; color: var(--ink-2); margin: 0; text-wrap: balance; }
 
 .p-status { max-width: 620px; margin: 0 auto 24px; padding: 14px 18px; border-radius: var(--r-card); background: var(--tint);
-  color: var(--ink); text-align: center; font-weight: 600; }
+  color: var(--ink); text-align: center; text-wrap: balance; font-weight: 600; }
 
 .p-plans { display: grid; gap: 16px; }
 .p-card { position: relative; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--hairline);
