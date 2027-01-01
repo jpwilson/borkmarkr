@@ -20,6 +20,6 @@ export function appleDownMail(body) {
   return cause && {
     cause,
     subject: `🔴 Bookmarker purchases need you: ${cause}`,
-    text: `${WHAT_TO_DO[cause]}\n\nNothing is lost: purchases are kept and tried again every hour. But someone who has paid may not have Pro yet, or may lose it at their next renewal.\n\nYou'll get at most one of these a day for each cause.\n\n— the notify function`,
+    text: `${WHAT_TO_DO[cause]}\n\nNothing is lost: purchases are kept and tried again every hour. But someone who has paid may not have Pro yet, or may lose it at their next renewal.\n\nYou'll get at most one of these a day for each cause.\n\nSent by the notify function.`,
   };
 }
