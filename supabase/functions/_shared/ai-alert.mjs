@@ -26,7 +26,12 @@ export const causeOf = (status) => HTTP_CAUSES[status] ?? null;
 /** Tell the owner. `cause` null does nothing. */
 export function alertAIDown({ feature, cause, status = null }, env = (name) => Deno.env.get(name)) {
   if (!cause) return null;
-  const sending = post({ kind: "ai_down", feature, cause, status }, env);
+  return tellOwner({ kind: "ai_down", feature, cause, status }, env);
+}
+
+/** Hand `notify` something the owner should know, without waiting for it. */
+export function tellOwner(body, env = (name) => Deno.env.get(name)) {
+  const sending = post(body, env);
   globalThis.EdgeRuntime?.waitUntil?.(sending);
   return sending;
 }
@@ -35,7 +40,7 @@ async function post(body, env) {
   try {
     const base = env("SUPABASE_URL"), token = env("NOTIFY_TOKEN");
     if (!base || !token) {
-      console.error("ai alert not sent: SUPABASE_URL or NOTIFY_TOKEN missing");
+      console.error("owner alert not sent: SUPABASE_URL or NOTIFY_TOKEN missing");
       return false;
     }
     const response = await fetch(`${base}/functions/v1/notify`, {
@@ -44,10 +49,10 @@ async function post(body, env) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
-    if (!response.ok) console.error("ai alert refused", response.status);
+    if (!response.ok) console.error("owner alert refused", response.status);
     return response.ok;
   } catch (error) {
-    console.error("ai alert failed", error instanceof Error ? error.message : error);
+    console.error("owner alert failed", error instanceof Error ? error.message : error);
     return false;
   }
 }
